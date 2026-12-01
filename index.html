@@ -1,0 +1,805 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>لیگ فوتبال مدرسه | نسخه فوتبالی</title>
+  <style>
+    :root{
+      --bg1:#fff7fb;
+      --bg2:#fef2f7;
+      --pink:#ff4fa0;
+      --pink-2:#ff8fc4;
+      --pink-3:#ffd7ea;
+      --violet:#d8b8ff;
+      --ink:#24172a;
+      --muted:#775f72;
+      --line:rgba(255,255,255,.38);
+      --line-2:rgba(255,132,193,.18);
+      --glass:rgba(255,255,255,.42);
+      --glass-strong:rgba(255,255,255,.62);
+      --shadow:0 18px 40px rgba(170, 66, 123, .14);
+      --shadow-soft:0 12px 28px rgba(170, 66, 123, .10);
+      --radius:28px;
+      --radius-sm:18px;
+      --success:#1ba672;
+      --warning:#f39c12;
+      --danger:#df4d6b;
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{
+      margin:0;
+      min-height:100vh;
+      font-family: Tahoma, Arial, sans-serif;
+      color:var(--ink);
+      background:
+        radial-gradient(circle at 12% 10%, rgba(255,173,214,.66), transparent 24%),
+        radial-gradient(circle at 88% 12%, rgba(216,184,255,.56), transparent 26%),
+        radial-gradient(circle at 50% 82%, rgba(255,228,240,.9), transparent 30%),
+        linear-gradient(180deg, #fffafd 0%, #fff6fb 45%, #fff2f8 100%);
+      overflow-x:hidden;
+    }
+    body::before, body::after{
+      content:"";
+      position:fixed;
+      inset:auto;
+      width:300px;height:300px;
+      border-radius:50%;
+      filter:blur(26px);
+      opacity:.55;
+      z-index:0;
+      pointer-events:none;
+    }
+    body::before{top:-90px;right:-70px;background:rgba(255,144,196,.45)}
+    body::after{bottom:-110px;left:-80px;background:rgba(199,162,255,.38)}
+    a{color:inherit;text-decoration:none}
+    .app{display:flex;min-height:100vh;position:relative;z-index:1}
+    .sidebar{
+      width:300px;flex:0 0 300px;padding:26px 18px 26px 20px;
+      position:sticky;top:0;height:100vh;
+    }
+    .glass{
+      background:var(--glass);
+      border:1px solid rgba(255,255,255,.52);
+      box-shadow:var(--shadow);
+      backdrop-filter:blur(26px) saturate(150%);
+      -webkit-backdrop-filter:blur(26px) saturate(150%);
+    }
+    .sidebar-card{
+      height:100%;border-radius:34px;padding:22px 18px 18px;
+      display:flex;flex-direction:column;gap:18px;
+    }
+    .brand{
+      display:flex;align-items:center;gap:14px;padding:6px 8px 12px;
+    }
+    .brand-logo{
+      width:54px;height:54px;border-radius:20px;
+      background:linear-gradient(135deg, rgba(255,79,160,.95), rgba(255,183,217,.8));
+      display:grid;place-items:center;font-size:24px;color:#fff;
+      box-shadow:0 12px 26px rgba(255,79,160,.22);
+    }
+    .brand h1{margin:0;font-size:20px}
+    .brand p{margin:4px 0 0;color:var(--muted);font-size:12px;line-height:1.8}
+    .menu-title,.small-title{
+      padding:0 10px;color:#916b86;font-size:12px;font-weight:700;letter-spacing:.2px
+    }
+    .nav{display:grid;gap:10px}
+    .nav button{
+      border:0;outline:0;background:transparent;color:var(--ink);
+      padding:14px 16px;border-radius:22px;display:flex;align-items:center;gap:12px;
+      font-size:14px;font-weight:700;transition:.22s ease;cursor:pointer;text-align:right;
+    }
+    .nav button .ico{
+      width:34px;height:34px;border-radius:14px;display:grid;place-items:center;
+      background:rgba(255,255,255,.42);box-shadow:inset 0 1px 0 rgba(255,255,255,.7);
+      font-size:16px;
+    }
+    .nav button.active, .nav button:hover{
+      background:linear-gradient(135deg, rgba(255,255,255,.74), rgba(255,226,239,.8));
+      box-shadow:var(--shadow-soft);
+      transform:translateY(-1px);
+    }
+    .nav button.active .ico, .nav button:hover .ico{
+      background:linear-gradient(135deg, rgba(255,89,163,.95), rgba(255,176,217,.82));
+      color:#fff;
+    }
+    .sidebar-foot{margin-top:auto;display:grid;gap:10px}
+    .mini-note{
+      padding:16px;border-radius:22px;background:rgba(255,255,255,.38);border:1px solid rgba(255,255,255,.42);
+      color:var(--muted);font-size:12px;line-height:1.9;
+    }
+    .main{flex:1;min-width:0;padding:28px 24px 38px 0}
+    .shell{max-width:1320px;margin:0 auto;display:grid;gap:20px}
+    .topbar{
+      display:flex;align-items:center;justify-content:space-between;gap:16px;
+      padding:14px 18px;border-radius:28px;
+    }
+    .crumb{font-size:13px;color:var(--muted)}
+    .crumb b{color:var(--ink);font-size:15px}
+    .top-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    .pill{
+      display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border-radius:999px;
+      background:rgba(255,255,255,.52);border:1px solid rgba(255,255,255,.55);font-size:12px;
+      color:var(--muted);font-weight:700;
+    }
+    .page{display:none;gap:20px}
+    .page.active{display:grid}
+    .hero{
+      border-radius:34px;padding:28px;display:grid;grid-template-columns:1.4fr .95fr;gap:18px;overflow:hidden;position:relative;
+    }
+    .hero::before{
+      content:"";position:absolute;inset:auto -50px -60px auto;width:220px;height:220px;border-radius:50%;
+      background:radial-gradient(circle, rgba(255,179,213,.55), transparent 65%);
+      pointer-events:none;
+    }
+    .hero h2{margin:0 0 10px;font-size:33px;line-height:1.35}
+    .hero p{margin:0;color:var(--muted);line-height:2;font-size:14px}
+    .hero-badges,.badges{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+    .badge{
+      padding:10px 14px;border-radius:999px;background:rgba(255,255,255,.48);border:1px solid rgba(255,255,255,.55);
+      font-size:12px;font-weight:700;color:#7d5470;
+    }
+    .stats-grid,.info-grid,.cards-2,.cards-3,.cards-4{display:grid;gap:18px}
+    .stats-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+    .cards-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .cards-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .cards-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+    .info-grid{grid-template-columns:1.2fr .8fr}
+    .card{
+      border-radius:30px;padding:20px;position:relative;overflow:hidden;
+    }
+    .card::after{
+      content:"";position:absolute;inset:0;background:linear-gradient(180deg, rgba(255,255,255,.13), rgba(255,255,255,0));pointer-events:none;
+    }
+    .stat-card{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:122px}
+    .stat-card small{display:block;color:var(--muted);font-size:12px;margin-bottom:8px}
+    .stat-card strong{font-size:34px;display:block}
+    .orb{
+      width:62px;height:62px;border-radius:22px;display:grid;place-items:center;font-size:24px;color:#fff;
+      background:linear-gradient(135deg, rgba(255,79,160,.95), rgba(255,178,216,.78));
+      box-shadow:0 14px 26px rgba(255,79,160,.22);
+    }
+    .section-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+    .section-title h3{margin:0;font-size:18px}
+    .section-title p{margin:4px 0 0;color:var(--muted);font-size:12px}
+    .soft-btn{
+      border:0;background:rgba(255,255,255,.52);border:1px solid rgba(255,255,255,.55);color:#7c5670;
+      padding:9px 14px;border-radius:16px;font-weight:700;font-size:12px;cursor:pointer;
+    }
+    .standings{display:grid;gap:12px}
+    .team-row{
+      padding:14px;border-radius:22px;background:rgba(255,255,255,.38);border:1px solid rgba(255,255,255,.48);
+      display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;
+    }
+    .rank{
+      width:44px;height:44px;border-radius:16px;display:grid;place-items:center;font-weight:800;
+      background:linear-gradient(135deg, rgba(255,255,255,.85), rgba(255,226,239,.8));
+      color:#9f416f
+    }
+    .team-row h4{margin:0 0 6px;font-size:16px}
+    .team-row p{margin:0;color:var(--muted);font-size:12px}
+    .progress{height:10px;border-radius:999px;background:rgba(255,255,255,.6);overflow:hidden;margin-top:10px}
+    .progress span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--pink),var(--pink-2))}
+    .points{font-size:24px;font-weight:800;text-align:left}
+    .muted{color:var(--muted)}
+    .list{display:grid;gap:12px}
+    .match-item,.timeline-item,.loan-item,.history-item,.rule-item,.captain-card,.team-card,.player-card,.removed-card{
+      padding:16px;border-radius:22px;background:rgba(255,255,255,.38);border:1px solid rgba(255,255,255,.48);
+    }
+    .match-item{display:grid;gap:12px}
+    .match-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+    .fixture{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px}
+    .club{font-weight:800;font-size:16px}
+    .club.left{text-align:left}
+    .score{
+      min-width:74px;padding:10px 14px;border-radius:18px;text-align:center;font-size:18px;font-weight:800;
+      background:linear-gradient(135deg, rgba(255,255,255,.92), rgba(255,233,242,.85));
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.8);
+    }
+    .tag{
+      display:inline-flex;align-items:center;gap:6px;padding:7px 10px;border-radius:999px;
+      font-size:11px;font-weight:800;background:rgba(255,255,255,.58);color:#885d79;border:1px solid rgba(255,255,255,.55);
+    }
+    .table-wrap{overflow:auto}
+    table{width:100%;border-collapse:separate;border-spacing:0 10px;min-width:730px}
+    th{font-size:12px;color:#8c6580;padding:0 12px 8px}
+    td{
+      padding:14px 12px;background:rgba(255,255,255,.38);border-top:1px solid rgba(255,255,255,.5);
+      border-bottom:1px solid rgba(255,255,255,.5);font-size:14px
+    }
+    td:first-child{border-right:1px solid rgba(255,255,255,.5);border-radius:18px 0 0 18px}
+    td:last-child{border-left:1px solid rgba(255,255,255,.5);border-radius:0 18px 18px 0}
+    .team-card h4,.player-card h4,.captain-card h4,.removed-card h4{margin:0 0 8px}
+    .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+    .chip{
+      padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.54);border:1px solid rgba(255,255,255,.52);
+      font-size:12px;font-weight:700;color:#6e5266
+    }
+    .captain-banner{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+    .captain-name{font-size:18px;font-weight:800}
+    .meta{display:grid;gap:6px;color:var(--muted);font-size:12px;line-height:1.9}
+    .filters{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+    .searchbox, .selectbox{
+      height:46px;padding:0 16px;border-radius:18px;border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.48);
+      color:var(--ink);outline:0;min-width:0
+    }
+    .searchbox{width:320px;max-width:100%}
+    .players-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+    .player-top{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+    .avatar{
+      width:48px;height:48px;border-radius:18px;display:grid;place-items:center;font-weight:800;color:#fff;
+      background:linear-gradient(135deg, rgba(255,79,160,.95), rgba(255,176,217,.82));
+      box-shadow:0 10px 20px rgba(255,79,160,.2)
+    }
+    .price{font-size:13px;font-weight:800;color:#9d3f71}
+    .empty{padding:28px;text-align:center;color:var(--muted);line-height:1.9}
+    .rules{display:grid;gap:14px}
+    .rule-item h4,.history-item h4{margin:0 0 8px;font-size:15px}
+    .rule-item p,.history-item p,.timeline-item p,.loan-item p,.removed-card p{margin:0;color:var(--muted);line-height:1.95;font-size:13px}
+    .timeline{display:grid;gap:14px}
+    .timeline-item .date{display:inline-flex;margin-bottom:10px}
+    .result-list{display:grid;gap:8px;margin-top:12px}
+    .result-list li{font-size:13px;color:var(--ink);line-height:1.9}
+    .notice{
+      padding:18px 20px;border-radius:22px;background:linear-gradient(135deg, rgba(255,255,255,.72), rgba(255,238,245,.74));
+      border:1px solid rgba(255,255,255,.55);font-size:13px;line-height:2;color:#7a5a70
+    }
+    .footer-note{padding:18px 20px;font-size:12px;color:#8d6881;line-height:2}
+    .mobile-bar{display:none}
+
+    @media (max-width:1200px){
+      .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .cards-3,.players-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .hero{grid-template-columns:1fr}
+      .info-grid{grid-template-columns:1fr}
+    }
+    @media (max-width:960px){
+      .app{display:block}
+      .sidebar{display:none}
+      .main{padding:18px 12px 94px}
+      .shell{max-width:100%}
+      .topbar{border-radius:24px}
+      .cards-2,.cards-4,.players-grid{grid-template-columns:1fr}
+      .stats-grid{grid-template-columns:1fr 1fr}
+      .mobile-bar{
+        display:grid;grid-template-columns:repeat(6,1fr);gap:8px;position:fixed;left:10px;right:10px;bottom:10px;z-index:9;
+        padding:10px;border-radius:24px;background:rgba(255,255,255,.48);backdrop-filter:blur(24px) saturate(150%);-webkit-backdrop-filter:blur(24px) saturate(150%);
+        border:1px solid rgba(255,255,255,.62);box-shadow:var(--shadow);
+      }
+      .mobile-bar button{border:0;background:transparent;color:#7b5d72;font-size:11px;font-weight:700;display:grid;place-items:center;gap:5px;padding:6px 0;border-radius:14px}
+      .mobile-bar button span:first-child{font-size:18px}
+      .mobile-bar button.active{background:rgba(255,255,255,.65);color:#d04f90}
+    }
+    @media (max-width:640px){
+      .hero{padding:22px}
+      .hero h2{font-size:26px}
+      .stats-grid{grid-template-columns:1fr}
+      .filters{align-items:stretch}
+      .searchbox,.selectbox{width:100%}
+      .fixture{grid-template-columns:1fr;gap:8px}
+      .club,.club.left{text-align:center}
+      .score{justify-self:center}
+      table{min-width:620px}
+    }
+  
+:root{color-scheme:dark;--ink:#f2f7f6;--muted:#aabbbf;--pink:#38dfa0;--pink-2:#69c6ed;--glass:rgba(21,36,45,.69);--glass-strong:rgba(26,44,55,.88);--shadow:0 20px 55px #0005;--shadow-soft:0 10px 24px #0003;--line:rgba(170,220,220,.15)}
+body{background:radial-gradient(ellipse at 9% 0%,#153c3a 0%,transparent 42%),radial-gradient(ellipse at 90% 15%,#182e49 0%,transparent 48%),linear-gradient(145deg,#071419,#0b1720 55%,#0a1e22);background-attachment:fixed}
+body::before{background:#166a65;opacity:.23;filter:blur(70px)}body::after{background:#225da0;opacity:.25;filter:blur(80px)}
+.glass{background:linear-gradient(140deg,rgba(49,75,85,.42),rgba(14,29,39,.76));border:1px solid #bdefff22;box-shadow:inset 0 1px 0 #ffffff13,0 16px 40px #0003;backdrop-filter:blur(24px) saturate(135%);-webkit-backdrop-filter:blur(24px) saturate(135%)}
+.brand-logo,.orb,.avatar,.nav button.active .ico,.nav button:hover .ico{background:linear-gradient(140deg,#71f3ba,#24a984);color:#08251d;box-shadow:0 8px 26px #23dca124}
+.nav button.active,.nav button:hover{background:linear-gradient(125deg,#2c765c55,#254b6055);box-shadow:inset 0 0 0 1px #77eac535;color:#a8ffdb}.nav button .ico,.mini-note,.pill,.badge,.tag,.chip,.soft-btn,.rank,.team-row,.match-item,.timeline-item,.loan-item,.history-item,.rule-item,.captain-card,.team-card,.player-card,.removed-card,td{background:rgba(178,224,230,.055);border-color:#bdefff20;color:var(--ink)}
+.menu-title,.small-title,.footer-note,th,.price,.crumb,.pill,.tag,.chip,.soft-btn,.badge{color:#a5c9ca}.price{color:#76e9b5}.rank{color:#65e8ae}.score{background:#0b1c25;color:#effff8;box-shadow:inset 0 1px 0 #ffffff20}.progress{background:#07171d}.hero::before{background:radial-gradient(circle,#31b99430,transparent 70%)}.notice{background:#183c3b55;border:1px solid #7af0c02b;color:#b9d8d1}.searchbox,.selectbox,input,select,textarea{background:#0b1a23;color:var(--ink);border:1px solid #a9d8e52b}.mobile-bar{background:rgba(10,25,33,.88);border-color:#a9d8e53b;box-shadow:0 10px 35px #0008}.mobile-bar button{color:#a7b9bf}.mobile-bar button.active{background:#2ad99a24;color:#75efb7}.card::after{background:linear-gradient(145deg,#ffffff06,transparent 50%)}
+.player-card{cursor:pointer;transition:transform .18s,border-color .18s;text-align:right;width:100%;font:inherit}.player-card:hover{transform:translateY(-3px);border-color:#6bf2be88}.player-card:focus-visible,button:focus-visible{outline:2px solid #77edc4;outline-offset:3px}.primary-action{font:inherit;font-weight:bold;background:#64e6ac;color:#08241b;border:0;border-radius:14px;padding:12px 18px;cursor:pointer}.primary-action:hover{background:#91f5c8}.soft-btn{font:inherit;font-size:13px}.profile-hero{display:flex;align-items:center;gap:22px;flex-wrap:wrap;padding:26px;border-radius:28px}.profile-hero .avatar{width:88px;height:88px;font-size:35px;border-radius:28px}.profile-hero h2{margin:0 0 8px;font-size:28px}.profile-hero .profile-heading{flex:1;min-width:120px}.profile-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.profile-stat{padding:18px;border-radius:20px;background:#a5d9df0b;border:1px solid #bdefff19}.profile-stat b{display:block;font-size:24px;margin-top:8px;color:#8aefc5}.profile-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.profile-field{padding:13px;border-bottom:1px solid #a9d8e51a;min-width:0;overflow-wrap:anywhere}.profile-field span,.field-label{display:block;color:var(--muted);font-size:12px;margin-bottom:8px}.profile-field strong{font-size:15px;line-height:1.9}.profile-field input,.profile-field select,.profile-field textarea{width:100%;padding:12px;border-radius:12px;font:inherit;font-size:16px;min-width:0}.profile-field textarea{min-height:78px;resize:vertical}.profile-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.form-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.form-actions button{min-height:44px}.status-message{color:#86eabf;min-height:20px;font-size:13px}.top-actions .pill:first-child{color:#79e7b5}.nav{gap:4px}.nav button{padding:10px 12px}.sidebar-card{overflow:auto}.more-menu{display:none;position:fixed;bottom:90px;left:12px;right:12px;z-index:10;padding:14px;border-radius:22px;gap:8px}.more-menu.open{display:grid}.more-menu button{min-height:44px}.admin-panel{display:grid;gap:14px}.admin-panel .soft-btn{cursor:pointer}.captain-card .captain-name{color:#e9fff7}
+@media(max-width:960px){.main{padding-bottom:calc(105px + env(safe-area-inset-bottom))}.mobile-bar{bottom:calc(10px + env(safe-area-inset-bottom));grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}.mobile-bar button{min-height:48px;font-size:10px}.cards-3,.players-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.topbar{flex-wrap:wrap}.top-actions{gap:6px}.top-actions .pill{padding:7px 10px}.hero h2{font-size:25px}}
+@media(max-width:640px){.main{padding-top:12px}.shell,.page{gap:12px}.card{padding:15px;border-radius:22px}.hero{padding:16px;border-radius:24px}.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.stat-card{min-height:94px}.stat-card strong{font-size:25px}.orb{width:36px;height:36px;font-size:17px;border-radius:12px}.cards-3{grid-template-columns:1fr}.players-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.player-card{padding:12px}.player-top{gap:8px}.player-top h4{font-size:13px;overflow-wrap:anywhere}.player-top .avatar{width:34px;height:34px;border-radius:12px;flex-shrink:0}.price{font-size:12px}.profile-fields{grid-template-columns:1fr}.profile-stats{gap:7px}.profile-stat{padding:12px}.profile-stat b{font-size:19px}.profile-hero{padding:18px;gap:12px}.profile-hero .avatar{width:60px;height:60px;font-size:24px}.profile-hero h2{font-size:23px}.fixture{grid-template-columns:1fr auto 1fr}.club,.club.left{font-size:15px}.top-actions .pill:first-child{display:none}.topbar .pill{font-size:10px}.team-row{padding:10px;gap:8px}.points{font-size:20px}.rank{width:35px;height:35px}.section-title h3{font-size:16px}.section-title{flex-wrap:wrap}}
+
+[hidden]{display:none!important}.support-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.support-actions a{padding:10px 15px;border-radius:12px;background:#1f604e;color:#e3fff3;font-size:13px;font-weight:bold}.support-hours{white-space:pre-line;line-height:2}.admin-panel input,.admin-panel textarea,.admin-panel select{display:block;width:100%;padding:12px;border-radius:12px;font:inherit;margin:7px 0 12px}.admin-panel form{max-width:680px}.admin-panel textarea{min-height:100px;resize:vertical}.admin-panel label{display:block;color:#b8d5d3;font-size:13px}.admin-panel input[type=checkbox]{display:inline;width:auto}.admin-panel details{border:1px solid #bdefff22;border-radius:16px;padding:14px;margin:12px 0}.admin-panel summary{cursor:pointer;font-weight:bold}.admin-panel .editor-item{padding:12px;background:#0b1a23;border-radius:14px;margin:12px 0}.admin-panel .form-actions{margin-top:10px}.admin-panel .danger{color:#ffb1b1}.more-menu{max-height:70vh;overflow:auto}.online-status{white-space:normal}.news-text{white-space:pre-wrap;overflow-wrap:anywhere}.support-phone{direction:ltr;display:inline-block;font-weight:bold}.admin-panel button{min-height:42px}.profile-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+</style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="sidebar-card glass">
+        <div class="brand">
+          <div class="brand-logo">⚽</div>
+          <div>
+            <h1>لیگ فوتبال مدرسه</h1>
+            <p>مرکز مسابقات مدرسه<br>فصل ۱۴۰۵</p>
+          </div>
+        </div>
+
+        <div class="menu-title">صفحه‌ها</div>
+        <nav class="nav" id="desktopNav">
+          <button data-page="dashboard"><span class="ico">⌂</span><span>داشبورد</span></button>
+          <button data-page="table"><span class="ico">▦</span><span>جدول لیگ</span></button>
+          <button data-page="matches"><span class="ico">⚽</span><span>بازی‌ها و برنامه</span></button>
+          <button data-page="teams"><span class="ico">🛡️</span><span>تیم‌ها</span></button>
+          <button data-page="players"><span class="ico">👥</span><span>بازیکنان</span></button>
+          <button data-page="transfers"><span class="ico">⇄</span><span>نقل‌وانتقالات</span></button>
+          <button data-page="news"><span class="ico">▤</span><span>اخبار لیگ</span></button><button data-page="draw"><span class="ico">🎲</span><span>قرعه‌کشی</span></button><button data-page="support"><span class="ico">☎</span><span>پشتیبانی</span></button><button data-page="rules"><span class="ico">📘</span><span>قوانین و تاریخچه</span></button><button data-page="admin"><span class="ico">⚙</span><span>پنل مدیریت</span></button>
+        </nav>
+
+        <div class="sidebar-foot">
+          <div class="small-title">نکته</div>
+          <div class="mini-note">اطلاعات این نسخه فقط از روی پرونده مرجع شما وارد شده است. هرجا دادهٔ قطعی نداشتیم، چیزی اختراع نشده و با برچسب «نامشخص / نیازمند ثبت» نگه داشته شده است.</div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="shell">
+        <header class="topbar glass">
+          <div>
+            <div class="crumb">لیگ فوتبال مدرسه / <b id="crumb">داشبورد</b></div>
+          </div>
+          <div class="top-actions">
+            <div class="pill">● مرکز فوتبال</div>
+            <div class="pill" id="datePill">📅</div>
+            <div class="pill">🏁 هدف قهرمانی: رسیدن به ۱۰۰ امتیاز</div>
+          </div>
+        </header>
+
+        <section class="page active" id="dashboardPage">
+          <section class="hero glass">
+            <div>
+              <h2>لیگ فوتبال مدرسه</h2>
+              <p>
+                این نسخه بر اساس پرونده مرجع لیگ ساخته شده و شامل جدول رسمی، برنامه بازی‌ها، تیم‌ها، بازیکنان،
+                قوانین نقل‌وانتقالات و تاریخچه مهم لیگ است. تیم ۸/۴ از بخش‌های فعال حذف شده و فقط در آرشیو تاریخی اشاره شده است.
+              </p>
+              <div class="hero-badges" id="heroBadges"></div>
+            </div>
+            <div class="card glass" style="border-radius:28px; padding:18px;">
+              <div class="section-title">
+                <div>
+                  <h3>اسنپ‌شات رسمی لیگ</h3>
+                  <p>آخرین امتیازات اعلام‌شده</p>
+                </div>
+              </div>
+              <div class="standings" id="dashboardStandings"></div>
+            </div>
+          </section>
+
+          <section class="stats-grid" id="statsGrid"></section>
+
+          <section class="info-grid">
+            <div class="card glass">
+              <div class="section-title">
+                <div>
+                  <h3>آخرین برنامه ثبت‌شده (آرشیو)</h3>
+                  <p>برنامه تاریخی؛ به معنی برنامه امروز نیست</p>
+                </div>
+                <button class="soft-btn" data-page-link="matches">مشاهده همه</button>
+              </div>
+              <div class="list" id="nextMatches"></div>
+            </div>
+
+            <div class="card glass">
+              <div class="section-title">
+                <div>
+                  <h3>کاپیتان‌ها</h3>
+                  <p>مرجع ارتباطی تیم‌ها</p>
+                </div>
+              </div>
+              <div class="list" id="captainsList"></div>
+            </div>
+          </section>
+
+          <section class="cards-2">
+            <div class="card glass">
+              <div class="section-title">
+                <div>
+                  <h3>وضعیت آماری</h3>
+                  <p>فقط داده‌های قطعی نمایش داده می‌شوند</p>
+                </div>
+              </div>
+              <div class="notice">
+                آمار گل‌های فردی در دسترس نیست و عمداً ثبت نمی‌شود. تعداد جام‌ها از پرونده بازیکنان قابل مشاهده است.
+              </div>
+            </div>
+            <div class="card glass">
+              <div class="section-title">
+                <div>
+                  <h3>یادداشت وضعیت فعلی</h3>
+                  <p>نکات مهم پرونده</p>
+                </div>
+              </div>
+              <div class="rules" id="quickNotes"></div>
+            </div>
+          </section>
+        </section>
+
+        <section class="page" id="tablePage">
+          <div class="card glass">
+            <div class="section-title">
+              <div>
+                <h3>جدول رسمی لیگ</h3>
+                <p>آخرین اطلاعات اعلام‌شده مدیران</p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>رتبه</th>
+                    <th>تیم</th>
+                    <th>امتیاز واقعی</th>
+                    <th>بودجه باقی‌مانده</th>
+                    <th>پیشرفت تا ۱۰۰ امتیاز</th>
+                    <th>کاپیتان</th>
+                  </tr>
+                </thead>
+                <tbody id="tableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="cards-3">
+            <div class="card glass">
+              <div class="section-title"><div><h3>هدف قهرمانی</h3><p>اولین تیمی که به ۱۰۰ برسد</p></div></div>
+              <div class="standings" id="raceTo100"></div>
+            </div>
+            <div class="card glass">
+              <div class="section-title"><div><h3>بودجه‌ها</h3><p>نسخه جدید قوانین از ۱ آذر</p></div></div>
+              <div class="rules">
+                <div class="rule-item"><h4>بودجه فعلی ثبت‌شده</h4><p><span id="budgetSummary"></span></p></div>
+                <div class="rule-item"><h4>ریست ماهانه</h4><p>در ابتدای هر ماه بودجه دقیقاً روی ۱۰ میلیون تومان تنظیم می‌شود و موجودی قبلی منتقل نمی‌شود.</p></div>
+                <div class="rule-item"><h4>امتیاز مستقل از بودجه</h4><p>نقل‌وانتقالات امتیاز جدول لیگ را کم یا زیاد نمی‌کنند.</p></div>
+              </div>
+            </div>
+            <div class="card glass">
+              <div class="section-title"><div><h3>یادآوری</h3><p>چیزهایی که نباید اشتباه شوند</p></div></div>
+              <div class="rules">
+                <div class="rule-item"><h4>تیم ۸/۴ فعال نیست</h4><p>در جدول و برنامه مسابقات فعلی نباید وارد شود.</p></div>
+                <div class="rule-item"><h4>تعداد کل مسابقات ثابت نیست</h4><p>اعداد ۵۲، ۵۵، ۷۶ و ۸۴ قطعی نیستند و نباید به‌عنوان سقف لیگ نمایش داده شوند.</p></div>
+                <div class="rule-item"><h4>امتیازدهی رسمی</h4><p>برد ۳ امتیاز، مساوی ۱ امتیاز و باخت ۰ امتیاز.</p></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="page" id="matchesPage">
+          <div class="cards-2">
+            <div class="card glass">
+              <div class="section-title"><div><h3>برنامه یکشنبه ۸ آذر ۱۴۰۵</h3><p>رسمی و زمان‌بندی‌شده</p></div></div>
+              <div class="list" id="schedule8Azar"></div>
+            </div>
+            <div class="card glass">
+              <div class="section-title"><div><h3>قرعه ۲ و ۳ آذر ۱۴۰۵</h3><p>برنامه دو روز متوالی</p></div></div>
+              <div class="table-wrap">
+                <table style="min-width:540px">
+                  <thead>
+                    <tr>
+                      <th>زنگ تفریح</th>
+                      <th>دوشنبه ۲ آذر</th>
+                      <th>سه‌شنبه ۳ آذر</th>
+                    </tr>
+                  </thead>
+                  <tbody id="drawTable"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="card glass">
+            <div class="section-title"><div><h3>گزارش‌ها و نتایج تاریخی</h3><p>فقط مواردی که در پرونده به‌صراحت آمده‌اند</p></div></div>
+            <div class="timeline" id="historyTimeline"></div>
+          </div>
+        </section>
+
+        <section class="page" id="teamsPage">
+          <div class="cards-3" id="teamsGrid"></div>
+          <div class="card glass">
+            <div class="section-title"><div><h3>تیم حذف‌شده / آرشیوی</h3><p>برای جلوگیری از اشتباه در برنامه و جدول</p></div></div>
+            <div class="removed-card">
+              <h4>۸/۴</h4>
+              <p>این تیم به‌طور کامل از لیگ و برنامه مسابقات حذف شده است و نباید در جدول، برنامه بازی‌ها یا شبیه‌سازی آینده قرار بگیرد. فقط سابقه برخی بازیکنان آن در تاریخچه نقل‌وانتقالات نگه داشته می‌شود.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="page" id="playersPage">
+          <div class="card glass">
+            <div class="section-title">
+              <div>
+                <h3>فهرست بازیکنان فعال</h3>
+                <p>آخرین پرونده‌های ثبت‌شده</p>
+              </div>
+            </div>
+            <div class="filters">
+              <input class="searchbox" id="playerSearch" placeholder="جست‌وجوی بازیکن..." />
+              <select class="selectbox" id="teamFilter">
+                <option value="all">همه تیم‌ها</option>
+                <option value="۸/۱">۸/۱</option>
+                <option value="۸/۲">۸/۲</option>
+                <option value="۸/۳">۸/۳</option>
+              </select>
+            </div>
+            <div class="players-grid" id="playersGrid" style="margin-top:16px"></div>
+          </div>
+
+          <div class="cards-2">
+            <div class="card glass">
+              <div class="section-title"><div><h3>بازیکنان حذف‌شده از لیگ</h3><p>فقط سابقه؛ نه بازیکن فعال</p></div></div>
+              <div class="rules" id="removedPlayers"></div>
+            </div>
+            <div class="card glass">
+              <div class="section-title"><div><h3>وضعیت و محرومیت‌ها</h3><p>آخرین وضعیت ثبت‌شده</p></div></div>
+              <div class="rules" id="playerStatus"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="page" id="profilePage"><div class="profile-toolbar"><button class="soft-btn" data-page-link="players">بازگشت به بازیکنان</button><span class="muted">پرونده اختصاصی بازیکن</span></div><div id="profileContent"></div></section>
+<section class="page" id="adminPage"><div class="card glass admin-panel"><div class="section-title"><h3>پنل مدیریت لیگ</h3></div><div id="adminMode" class="notice"></div><div id="authBox"></div><div id="adminEditor" hidden></div><div id="adminStatus" class="status-message" role="status" aria-live="polite"></div></div></section>
+<section class="page" id="supportPage"><div class="hero glass"><div><h2>پشتیبانی و ارتباطات</h2><p>ساعات پاسخ‌گویی به وقت ایران</p></div></div><div class="cards-2" id="supportCards"></div><div class="card glass"><div class="section-title"><h3>کانال‌های اطلاع‌رسانی</h3></div><div class="cards-3" id="channelCards"></div></div></section>
+<section class="page" id="newsPage"><div class="card glass"><div class="section-title"><h3>اخبار و گزارش‌های لیگ</h3></div><div class="list" id="newsList"></div></div></section>
+<section class="page" id="drawPage"><div class="card glass"><div class="section-title"><h3>قرعه‌کشی و برنامه مسابقات</h3></div><div class="list" id="drawList"></div></div></section>
+<section class="page" id="transfersPage">
+          <div class="cards-2">
+            <div class="card glass">
+              <div class="section-title"><div><h3>آخرین جابه‌جایی‌های مهم</h3><p>خلاصه مستقیم از پرونده</p></div></div>
+              <div class="rules" id="latestTransfers"></div>
+            </div>
+            <div class="card glass">
+              <div class="section-title"><div><h3>قرضی فعال / پایان‌یافته</h3><p>مرور قراردادها</p></div></div>
+              <div class="list" id="loansList"></div>
+            </div>
+          </div>
+
+          <div class="card glass">
+            <div class="section-title"><div><h3>دفترچه رویدادهای نقل‌وانتقالاتی تاریخی</h3><p>برای فهم گذشته؛ نه برگشت‌دادن بازیکن به تیم قدیمی</p></div></div>
+            <div class="cards-2" id="transferHistory"></div>
+          </div>
+        </section>
+
+        <section class="page" id="rulesPage">
+          <div class="cards-2">
+            <div class="card glass">
+              <div class="section-title"><div><h3>قوانین نقل‌وانتقالات</h3><p>نسخه فعلی از ۱ آذر</p></div></div>
+              <div class="rules" id="transferRules"></div>
+            </div>
+            <div class="card glass">
+              <div class="section-title"><div><h3>قوانین بازی و داوری گل‌کوچک</h3><p>ثبت‌شده در پرونده مرجع</p></div></div>
+              <div class="rules" id="gameRules"></div>
+            </div>
+          </div>
+
+          <div class="card glass">
+            <div class="section-title"><div><h3>راهنمای ثبت و استفاده از داده‌ها</h3><p>برای ادامه کار روی سایت</p></div></div>
+            <div class="notice">
+              پرونده اختصاصی بازیکنان از فهرست بازیکنان قابل دسترسی است. ویرایش آنلاین فقط با حساب مدیر مجاز است. نتایج و جدول توسط مدیران ثبت می‌شوند.
+            </div>
+            <div class="footer-note">
+              منبع این نسخه: پرونده <b>پرونده_مرجع_لیگ_فوتبال_برای_Work</b> که شما آپلود کردی.
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <nav class="mobile-bar" id="mobileNav">
+    <button data-page="dashboard"><span>⌂</span><span>خانه</span></button>
+    <button data-page="table"><span>▦</span><span>جدول</span></button>
+    <button data-page="matches"><span>⚽</span><span>بازی‌ها</span></button>
+    
+    <button data-page="players"><span>👥</span><span>بازیکنان</span></button>
+    <button id="moreBtn" aria-expanded="false"><span>☰</span><span>بیشتر</span></button>
+  </nav>
+
+<div class="more-menu glass" id="moreMenu"><button class="soft-btn" data-page="teams">تیم‌ها</button><button class="soft-btn" data-page="transfers">نقل‌وانتقالات</button><button class="soft-btn" data-page="rules">قوانین و تاریخچه</button><button class="soft-btn" data-page="news">اخبار لیگ</button><button class="soft-btn" data-page="draw">قرعه‌کشی</button><button class="soft-btn" data-page="support">پشتیبانی</button><button class="soft-btn" data-page="admin">پنل مدیریت</button></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>window.LEAGUE_CONFIG={"url":"https://tzcmwolpvoygelavuxwz.supabase.co","anonKey":"sb_publishable_hMB2y-crpSpao8340NlDTQ_XrzVu_0j"};</script><script>
+    const pages = {
+      dashboard: {label:'داشبورد', el:'dashboardPage'},
+      table: {label:'جدول لیگ', el:'tablePage'},
+      matches: {label:'بازی‌ها و برنامه', el:'matchesPage'},
+      teams: {label:'تیم‌ها', el:'teamsPage'},
+      players: {label:'بازیکنان', el:'playersPage'},
+      transfers: {label:'نقل‌وانتقالات', el:'transfersPage'},
+      rules: {label:'قوانین و تاریخچه', el:'rulesPage'},
+      profile:{label:'پرونده بازیکن',el:'profilePage'},admin:{label:'پنل مدیریت',el:'adminPage'},support:{label:'پشتیبانی',el:'supportPage'},news:{label:'اخبار لیگ',el:'newsPage'},draw:{label:'قرعه‌کشی',el:'drawPage'},
+    };
+
+    const $ = s => document.querySelector(s);
+    const $$ = s => Array.from(document.querySelectorAll(s));
+    const toFaDigits = value => String(value).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
+
+    function renderBasics(){
+      $('#datePill').textContent = '📅 ' + new Date().toLocaleDateString('fa-IR');
+      $('#heroBadges').innerHTML = [
+        `🏆 ${toFaDigits(league.meta.championTarget)} امتیاز برای قهرمانی`,
+        `👥 ${toFaDigits(league.meta.currentPlayersCount)} بازیکن فعال`,
+        `🛡️ ${toFaDigits(league.meta.activeTeamsCount)} تیم فعال`,
+        'فصل ۱۴۰۵'
+      ].map(t=>`<span class="badge">${t}</span>`).join('');
+
+      const stats = [
+        {title:'تیم‌های فعال', value:league.meta.activeTeamsCount, icon:'🛡️'},
+        {title:'بازیکنان فعال', value:league.meta.currentPlayersCount, icon:'👥'},
+        {title:'بالاترین امتیاز فعلی', value:league.teams[0]?.points||0, icon:'🏁'},
+        {title:'مجموع بودجه تیم‌ها', value:league.teams.reduce((n,t)=>n+budgetNumber(t.budget),0), suffix:'میلیون', icon:'💸'},
+      ];
+      $('#statsGrid').innerHTML = stats.map(s=>`
+        <div class="card glass stat-card">
+          <div><small>${esc(s.title)}</small><strong>${toFaDigits(s.value)}${s.suffix ? ' <span style="font-size:15px">'+s.suffix+'</span>' : ''}</strong></div>
+          <div class="orb">${esc(s.icon)}</div>
+        </div>
+      `).join('');
+
+      $('#dashboardStandings').innerHTML = league.teams.map(t=>standingRow(t)).join('');
+      $('#captainsList').innerHTML = league.captains.map(c=>`
+        <div class="captain-card">
+          <div class="captain-banner"><span class="tag">${esc(c.team)}</span><span class="captain-name">${esc(c.name)}</span></div>
+          <div class="meta"><div>${esc(c.note)}</div><div>مرجع هماهنگی تیم ${esc(c.team)}</div></div>
+        </div>
+      `).join('');
+      $('#nextMatches').innerHTML = league.schedule8Azar.map(m=>`
+        <div class="match-item">
+          <div class="match-top"><span class="tag">${esc(m.break)}</span><span class="tag">${esc(m.type)}</span></div>
+          <div class="fixture"><div class="club">${esc(m.fixture.split(' مقابل ')[0])}</div><div class="score">vs</div><div class="club left">${esc(m.fixture.split(' مقابل ')[1]||'—')}</div></div>
+          <div class="muted" style="font-size:12px">${esc(m.pre)}</div>
+        </div>
+      `).join('');
+      $('#quickNotes').innerHTML = league.quickNotes.map(n=>`<div class="rule-item"><p>${esc(n)}</p></div>`).join('');
+    }
+
+    function standingRow(team){
+      const progress = Math.min(100, team.points / league.meta.championTarget * 100);
+      return `
+        <div class="team-row">
+          <div class="rank">${toFaDigits(team.rank)}</div>
+          <div>
+            <h4>${esc(team.name)}</h4>
+            <p>کاپیتان: ${esc(team.captain)} · بودجه: ${esc(team.budget)}</p>
+            <div class="progress"><span style="width:${progress}%"></span></div>
+          </div>
+          <div class="points">${toFaDigits(team.points)}</div>
+        </div>
+      `;
+    }
+
+    function renderTable(){
+      $('#tableBody').innerHTML = league.teams.map(t=>`
+        <tr>
+          <td>${toFaDigits(t.rank)}</td>
+          <td><strong>${esc(t.name)}</strong></td>
+          <td>${toFaDigits(t.points)}</td>
+          <td>${esc(t.budget)}</td>
+          <td>${toFaDigits(Math.round((t.points/league.meta.championTarget)*100))}٪</td>
+          <td>${esc(t.captain)}</td>
+        </tr>
+      `).join('');
+      $('#raceTo100').innerHTML = league.teams.map(t=>standingRow(t)).join('');
+    }
+
+    function renderMatches(){
+      $('#schedule8Azar').innerHTML = league.schedule8Azar.map(m=>{
+        const [home, away] = m.fixture.split(' مقابل ');
+        return `
+          <div class="match-item">
+            <div class="match-top"><span class="tag">${esc(m.break)}</span><span class="tag">${esc(m.type)}</span></div>
+            <div class="fixture"><div class="club">${esc(home)}</div><div class="score">vs</div><div class="club left">${esc(away||'—')}</div></div>
+            <div class="muted" style="font-size:12px">${esc(m.pre)}</div>
+          </div>`;
+      }).join('');
+      $('#drawTable').innerHTML = league.draw23Azar.map(r=>`
+        <tr><td>${esc(r.break)}</td><td>${esc(r.mon)}</td><td>${esc(r.tue)}</td></tr>
+      `).join('');
+      $('#historyTimeline').innerHTML = league.resultsHistory.map(item=>`
+        <div class="timeline-item">
+          <span class="tag date">${esc(item.date)}</span>
+          <p>${esc(item.summary)}</p>
+          <ul class="result-list">${item.results.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+        </div>
+      `).join('');
+    }
+
+    function renderTeams(){
+      $('#teamsGrid').innerHTML = league.teams.map(t=>`
+        <div class="team-card glass card">
+          <div class="section-title" style="margin-bottom:8px"><div><h3>${esc(t.name)}</h3><p>کاپیتان: ${esc(t.captain)}</p></div><span class="tag">${toFaDigits(t.points)} امتیاز</span></div>
+          <div class="meta"><div>بودجه باقی‌مانده: ${esc(t.budget)}</div><div>${esc(t.note)}</div></div>
+          <div class="chips">${t.players.map(p=>`<span class="chip">${esc(p)}</span>`).join('')}</div>
+        </div>
+      `).join('');
+    }
+
+    function renderTransfers(){
+      $('#latestTransfers').innerHTML = league.latestTransfers.map(t=>`<div class="rule-item"><h4>${esc(t.title)}</h4><p>${esc(t.text)}</p></div>`).join('');
+      $('#loansList').innerHTML = league.loans.map(l=>`
+        <div class="loan-item">
+          <div class="match-top"><span class="tag">${esc(l.player)}</span><span class="tag">${esc(l.state)}</span></div>
+          <p>مالک: ${esc(l.owner)}</p>
+          <p>تیم میزبان: ${esc(l.host)}</p>
+          <p>مدت قرارداد: ${esc(l.term)}</p>
+        </div>
+      `).join('');
+      $('#transferHistory').innerHTML = league.transferHistory.map(h=>`<div class="history-item"><h4>${esc(h.title)}</h4><p>${esc(h.text)}</p></div>`).join('');
+    }
+
+    function renderRules(){
+      $('#transferRules').innerHTML = league.transferRules.map((r,i)=>`<div class="rule-item"><h4>بند ${toFaDigits(i+1)}</h4><p>${esc(r)}</p></div>`).join('');
+      $('#gameRules').innerHTML = league.gameRules.map((r,i)=>`<div class="rule-item"><h4>قانون ${toFaDigits(i+1)}</h4><p>${esc(r)}</p></div>`).join('');
+    }
+
+
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const display=v=>v===undefined||v===null||v===''?'ثبت نشده':esc(v);
+const budgetNumber=s=>Number(String(s).replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).match(/[\d.]+/)?.[0]||0);
+const copy=v=>JSON.parse(JSON.stringify(v));
+const safeLink=v=>{try{const u=new URL(v);return ['https:','tel:'].includes(u.protocol)?esc(u.href):''}catch{return ''}};
+let state=null,league=null,revision=0,admin=false,session=null,client=null,activationToken=null,busy=false;
+const config=window.LEAGUE_CONFIG||{};
+const online=!!(config.url&&config.anonKey&&window.supabase);
+const preview=!!window.LEAGUE_PREVIEW;
+const fields=[['name','نام بازیکن'],['nickname','لقب فوتبالی'],['number','شماره پیراهن','number'],['team','تیم فعلی','team'],['position','پست اصلی'],['secondPosition','پست دوم'],['foot','پای تخصصی','foot'],['joined','تاریخ ورود به لیگ'],['price','قیمت فعلی (میلیون تومان)','price'],['contract','نوع قرارداد','contract'],['firstTeam','اولین تیم در لیگ'],['previous','تیم‌های قبلی','textarea'],['biggestTransfer','گران‌ترین انتقال (میلیون تومان)','price'],['lastTransfer','تاریخ آخرین انتقال'],['captainHistory','سابقه کاپیتانی'],['cups','تعداد جام‌های کسب‌شده','number']];
+function rebuild(){league=copy(state.league);league.players=league.players.map(p=>{const a={...p,...(state.profiles[p.id]||{}),id:p.id};delete a.goals;a.priceText=a.price===''?'ثبت نشده':toFaDigits(a.price)+' میلیون';return a});league.teams.sort((a,b)=>b.points-a.points);league.teams.forEach((t,i)=>{t.rank=i+1;t.players=league.players.filter(p=>p.team===t.name).map(p=>p.name)});league.meta.currentPlayersCount=state.league.meta.currentPlayersCount=league.players.length||state.league.meta.currentPlayersCount;}
+function renderAll(){rebuild();renderBasics();renderTable();renderMatches();renderTeams();renderPlayers();renderTransfers();renderRules();renderExtra();$('#budgetSummary').textContent=league.teams.map(t=>t.name+' : '+t.budget).join(' | ');}
+function renderPlayers(){ $('#removedPlayers').innerHTML=league.removedPlayers.map(p=>`<div class="rule-item"><h4>${esc(p.name)}</h4><p>قیمت پایه تاریخی: ${esc(p.price)}<br>${esc(p.note)}</p></div>`).join('');$('#playerStatus').innerHTML=league.statuses.map(p=>`<div class="rule-item"><h4>${esc(p.title)}</h4><p>${esc(p.text)}</p></div>`).join('');applyPlayerFilter(); }
+function applyPlayerFilter(){const q=$('#playerSearch').value.trim(),team=$('#teamFilter').value;const list=league.players.filter(p=>(!q||[p.name,p.nickname,p.position].some(x=>String(x||'').includes(q)))&&(team==='all'||p.team===team));$('#playersGrid').innerHTML=list.length?list.map(p=>`<button class="player-card" data-profile="${esc(p.id)}"><div class="player-top"><div class="avatar">${esc(p.name.charAt(0))}</div><div><h4>${esc(p.name)}</h4><div class="muted">${esc(p.team)} · ${display(p.position)}</div></div></div><div class="price">${esc(p.priceText)} تومان</div><div class="meta">جام: ${display(p.cups)} · مشاهده پرونده ←</div></button>`).join(''):`<div class="empty">${!league.players.length?'پرونده‌ها هنوز برای انتشار عمومی تأیید نشده‌اند.':'بازیکنی پیدا نشد.'}</div>`;$$('[data-profile]').forEach(b=>b.onclick=()=>navigate('profile/'+b.dataset.profile))}
+function renderTeams(){$('#teamsGrid').innerHTML=league.teams.map(t=>`<div class="team-card glass card"><div class="section-title"><div><h3>${esc(t.name)}</h3><p>کاپیتان: ${esc(t.captain)}</p></div><span class="tag">${toFaDigits(t.points)} امتیاز</span></div><div class="meta">بودجه: ${esc(t.budget)}</div><div class="chips">${league.players.filter(p=>p.team===t.name).map(p=>`<button class="chip soft-btn" data-profile="${esc(p.id)}">${esc(p.name)}</button>`).join('')}</div></div>`).join('');$('#teamsGrid').querySelectorAll('[data-profile]').forEach(b=>b.onclick=()=>navigate('profile/'+b.dataset.profile))}
+function renderExtra(){
+ const links=(p)=>[['whatsapp','پیام در واتساپ'],['telegram','پیام در تلگرام'],['call','تماس تلفنی']].filter(([k])=>safeLink(p[k])).map(([k,label])=>`<a href="${safeLink(p[k])}" target="_blank" rel="noopener noreferrer">${label}</a>`).join('');
+ $('#supportCards').innerHTML=state.support.length?state.support.map(p=>`<div class="card glass"><div class="section-title"><h3>${esc(p.icon)} ${esc(p.title)}</h3></div><p class="muted support-hours">${esc(p.hours)}</p>${p.phone?`<span class="support-phone">${esc(p.phone)}</span>`:''}<div class="support-actions">${links(p)}</div></div>`).join(''):'<div class="notice">اطلاعات تماس پس از تأیید اجازه انتشار نمایش داده می‌شود.</div>';
+ $('#channelCards').innerHTML=state.channels.length?state.channels.map(c=>`<div class="rule-item"><h4>${esc(c.platform)}</h4><p>${esc(c.title)}</p><div class="support-actions">${safeLink(c.url)?`<a href="${safeLink(c.url)}" target="_blank" rel="noopener noreferrer">عضویت ←</a>`:''}</div></div>`).join(''):'<div class="empty">لینک‌های عضویت هنوز عمومی نشده‌اند.</div>';
+ $('#newsList').innerHTML=state.news.length?state.news.slice().reverse().map(n=>`<article class="timeline-item"><span class="tag">${esc(n.date)}</span><h3>${esc(n.title)}</h3><p class="news-text">${esc(n.text)}</p></article>`).join(''):'<div class="empty">هنوز خبری ثبت نشده است.</div>';
+ $('#drawList').innerHTML=(league.draw23Azar||[]).map(r=>`<div class="rule-item"><h4>زنگ ${esc(r.break)}</h4><p>دوشنبه ۲ آذر: ${esc(r.mon)}<br>سه‌شنبه ۳ آذر: ${esc(r.tue)}</p></div>`).join('')+'<div class="notice">قرعه‌کشی ثبت‌شده مربوط به آرشیو است. برنامه جدید پس از ثبت مدیر نمایش داده می‌شود.</div>'+(state.draws||[]).map(r=>`<div class="rule-item"><h4>${esc(r.date)} · ${esc(r.title)}</h4><p class="news-text">${esc(r.text)}</p></div>`).join('');
+}
+function profileField(p,[key,label,type],form){const v=p[key]??'';if(!form)return `<div class="profile-field"><span>${label}</span><strong>${display(v)}</strong></div>`;const opts=type==='team'?league.teams.map(t=>t.name):type==='foot'?['راست','چپ','هر دو']:type==='contract'?['دائمی','قرضی']:null;let input=opts?`<select name="${key}" ${key==='team'?'required':''}><option value="">نامشخص</option>${[...new Set([...opts,...(v&&!opts.includes(v)?[v]:[])])].map(x=>`<option value="${esc(x)}" ${x===v?'selected':''}>${esc(x)}</option>`).join('')}</select>`:type==='textarea'?`<textarea name="${key}" maxlength="1000">${esc(v)}</textarea>`:`<input name="${key}" value="${esc(v)}" ${['number','price'].includes(type)?`type="number" min="0" step="${type==='price'?'0.01':'1'}"`:'type="text" maxlength="250"'} ${key==='name'?'required':''} placeholder="ثبت نشده">`;return `<label class="profile-field"><span>${label}</span>${input}</label>`;}
+function showProfile(id,form=false){const p=league.players.find(p=>p.id===id);if(!p){navigate('players');return}form=form&&admin;const groups=[['مشخصات بازیکن',fields.slice(0,8)],['قرارداد و نقل‌وانتقالات',fields.slice(8,15)],['افتخارات',fields.slice(15)]];$('#profileContent').innerHTML=`<div class="profile-hero glass"><div class="avatar">${esc(p.name.charAt(0))}</div><div class="profile-heading"><div class="muted">PLAYER PROFILE · ${esc(p.id.toUpperCase())}</div><h2>${esc(p.name)}</h2><span class="tag">${esc(p.team)}</span> <span class="tag">${display(p.position)}</span></div>${admin?`<button id="profileEdit" class="primary-action">${form?'لغو ویرایش':'✎ ویرایش پرونده'}</button>`:''}</div><div class="profile-stats" style="margin:14px 0"><div class="profile-stat"><span class="muted">ارزش · میلیون</span><b>${display(p.price)}</b></div><div class="profile-stat"><span class="muted">جام‌ها</span><b>${display(p.cups)}</b></div></div><form id="profileForm">${groups.map(([label,fs])=>`<div class="card glass" style="margin-bottom:14px"><div class="section-title"><h3>${label}</h3></div><div class="profile-fields">${fs.map(f=>profileField(p,f,form)).join('')}</div></div>`).join('')}${form?'<div class="form-actions"><button class="primary-action" type="submit">ذخیره تغییرات</button></div>':''}</form><div id="profileStatus" role="status" class="status-message"></div>`;
+ if(admin)$('#profileEdit').onclick=()=>showProfile(id,!form);if(form)$('#profileForm').onsubmit=async e=>{e.preventDefault();const values=Object.fromEntries(new FormData(e.target));values.name=values.name.trim();if(!values.name||league.players.some(x=>x.id!==id&&x.name===values.name)){ $('#profileStatus').textContent='نام خالی یا تکراری است.';return;}for(const k of ['number','price','biggestTransfer','cups'])if(values[k]!==''){values[k]=Number(values[k]);if(!Number.isFinite(values[k])||values[k]<0){$('#profileStatus').textContent='مقدار عددی نامعتبر است.';return;}}const n=copy(state);n.profiles[id]=values;try{await save(n);showProfile(id);$('#profileStatus').textContent=preview?'در پیش‌نمایش محلی ذخیره شد.':'در دیتابیس آنلاین ذخیره شد.'}catch(err){$('#profileStatus').textContent=err.message}};
+}
+function navigate(route){if(location.hash==='#'+route)routePage();else location.hash=route}
+function routePage(){if(!state)return;const [page,id]=(location.hash.slice(1)||'dashboard').split('/');const key=pages[page]?page:'dashboard';Object.entries(pages).forEach(([k,v])=>document.getElementById(v.el).classList.toggle('active',k===key));$$('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===(key==='profile'?'players':key)));$('#crumb').textContent=pages[key].label;$('#moreMenu').classList.remove('open');$('#moreBtn').setAttribute('aria-expanded','false');$('#moreBtn').classList.toggle('active',['teams','transfers','rules','admin','support','news','draw'].includes(key));if(key==='profile')showProfile(id);if(key==='admin')renderAdmin();window.scrollTo(0,0)}
+function attachNav(){$$('[data-page]').forEach(b=>b.onclick=()=>navigate(b.dataset.page));$$('[data-page-link]').forEach(b=>b.onclick=()=>navigate(b.dataset.pageLink));$('#moreBtn').onclick=()=>$('#moreBtn').setAttribute('aria-expanded',String($('#moreMenu').classList.toggle('open')));window.addEventListener('hashchange',routePage);$('#playerSearch').oninput=applyPlayerFilter;$('#teamFilter').onchange=applyPlayerFilter;}
+function message(t){$('#adminStatus').textContent=t}
+async function fetchState(){const {data,error}=await client.rpc('get_league');if(error)throw Error(error.message);if(!data?.state)throw Error('دیتابیس هنوز داده اولیه ندارد.');state=data.state;revision=data.revision;}
+async function save(n){if(!admin)throw Error('فقط مدیر مجاز به ویرایش است.');if(busy)throw Error('یک ذخیره دیگر در جریان است.');busy=true;try{if(preview){localStorage.setItem('league-v4-private-preview',JSON.stringify(n));state=n;}else{const {data,error}=await client.rpc('save_league',{new_state:n,expected_revision:revision});if(error)throw Error(error.message);revision=data;state=n;}renderAll();}finally{busy=false}}
+function downloadBackup(){const a=document.createElement('a');const u=URL.createObjectURL(new Blob([JSON.stringify({version:4,state},null,2)],{type:'application/json'}));a.href=u;a.download='league-full-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),2000)}
+const textInput=(name,label,value='',type='text')=>`<label>${label}<input name="${name}" type="${type}" value="${esc(value)}" required ${type==='password'?'autocomplete="new-password"':''}></label>`;
+
+const authLanding=location.origin+location.pathname;
+const initialAuthParams=new URLSearchParams(location.hash.slice(1));
+const initialAuthQuery=new URLSearchParams(location.search);
+const authReturnType=initialAuthParams.get('type')||initialAuthQuery.get('type')||'';
+const authReturnError=initialAuthParams.get('error_code')||initialAuthQuery.get('error_code')||initialAuthParams.get('error')||initialAuthQuery.get('error')||'';
+let passwordSetup=false, authNotice='';
+const emailOK=e=>typeof e==='string'&&e.includes('@')&&e.length<=254;
+const goodPassword=p=>typeof p==='string'&&p.length>=12&&new TextEncoder().encode(p).length<=72;
+function passwordForm(label){return '<form id="newPasswordForm"><h4>'+label+'</h4>'+textInput('password','رمز جدید','','password')+textInput('confirm','تکرار رمز جدید','','password')+'<button class="primary-action">ذخیره رمز جدید</button></form>'}
+function adminAuthForm(){return '<form id="loginForm">'+textInput('email','ایمیل حساب مدیر','','email')+textInput('password','رمز عبور','','password')+'<button class="primary-action">ورود</button></form><hr><form id="recoverForm"><h4>تعیین یا بازیابی رمز عبور</h4><p>اگر لینک دعوت قبلی مصرف شده است، ایمیل همان حساب را وارد کنید.</p>'+textInput('email','ایمیل حساب','','email')+'<button class="soft-btn">ارسال لینک جدید</button></form>'}
+async function refreshAuthView(){const result=await client.auth.getUser();session=(await client.auth.getSession()).data.session;admin=!passwordSetup&&!result.error&&result.data.user?.app_metadata?.league_admin===true;await fetchState();renderAll();navigate('admin');renderAdmin();}
+function renderAdmin(){
+ const box=$('#authBox'),ed=$('#adminEditor');ed.hidden=!admin||passwordSetup;ed.innerHTML='';box.innerHTML='';
+ $('#adminMode').textContent=preview?'پیش‌نمایش خصوصی؛ ویرایش فقط در این مرورگر ذخیره می‌شود.':online?'ورود امن با ایمیل تأییدشده و رمز شخصی.':'اتصال آنلاین برقرار نیست.';
+ if(preview){box.innerHTML='<button id="previewToggle" class="soft-btn">'+(admin?'خروج از حالت آزمایشی':'فعال کردن ویرایش آزمایشی')+'</button>';$('#previewToggle').onclick=()=>{admin=!admin;renderAdmin()};}
+ else if(online&&passwordSetup&&session){
+ box.innerHTML=passwordForm('تعیین رمز حساب')+'<button id="cancelSetup" class="soft-btn">خروج و دریافت لینک جدید</button>';
+ $('#newPasswordForm').onsubmit=async e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.target));if(!goodPassword(v.password)||v.password!==v.confirm){message('رمز باید حداقل ۱۲ نویسه باشد و تکرار آن یکسان باشد.');return}try{const res=await client.auth.updateUser({password:v.password});if(res.error)throw res.error;await client.auth.signOut({scope:'global'});session=null;passwordSetup=false;admin=false;await fetchState();renderAll();renderAdmin();message('رمز ذخیره شد. اکنون با ایمیل و رمز جدید وارد شوید.')}catch(err){message('ذخیره رمز انجام نشد؛ لینک تازه دریافت کنید.')}};
+ $('#cancelSetup').onclick=async()=>{await client.auth.signOut();session=null;passwordSetup=false;admin=false;await fetchState();renderAll();renderAdmin()};
+ }else if(online&&!admin){
+ box.innerHTML=adminAuthForm();
+ $('#loginForm').onsubmit=async e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.target));try{await login(v.email,v.password)}catch(err){message(err.message)}};
+ $('#recoverForm').onsubmit=async e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.target));if(!emailOK(v.email)){message('ایمیل معتبر وارد کنید.');return}const btn=e.target.querySelector('button');btn.disabled=true;try{const res=await client.auth.resetPasswordForEmail(v.email.trim(),{redirectTo:authLanding});if(res.error){message('ارسال لینک انجام نشد؛ کمی بعد دوباره امتحان کنید.');return}message('اگر این ایمیل ثبت شده باشد، لینک تعیین رمز ارسال می‌شود. آخرین ایمیل را باز کنید.')}catch{message('ارتباط با سرویس ورود برقرار نشد.')}finally{btn.disabled=false}};
+ }else if(online&&admin){
+ box.innerHTML='<button id="logout" class="soft-btn">خروج از حساب</button><details><summary>تغییر رمز حساب خودم</summary><form id="changeForm">'+textInput('current','رمز فعلی','','password')+textInput('password','رمز جدید','','password')+textInput('confirm','تکرار رمز جدید','','password')+'<button class="primary-action">تغییر رمز</button></form></details>';
+ $('#logout').onclick=async()=>{await client.auth.signOut();session=null;admin=false;await fetchState();renderAll();renderAdmin()};
+ $('#changeForm').onsubmit=async e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.target));if(!goodPassword(v.password)||v.password!==v.confirm||v.password===v.current){message('رمز جدید معتبر و متفاوت انتخاب کنید.');return}try{const user=(await client.auth.getUser()).data.user;if(!user?.email)throw Error();const proof=await client.auth.signInWithPassword({email:user.email,password:v.current});if(proof.error||proof.data.user?.id!==user.id)throw Error();const changed=await client.auth.updateUser({password:v.password});if(changed.error)throw changed.error;await client.auth.signOut({scope:'global'});session=null;admin=false;await fetchState();renderAll();renderAdmin();message('رمز تغییر کرد. دوباره وارد شوید.')}catch{message('تغییر رمز انجام نشد. رمز فعلی را بررسی کنید.')}};
+ }
+ if(admin&&!passwordSetup)renderEditor();
+ if(authNotice){message(authNotice);authNotice=''}
+}
+async function login(email,password){if(!emailOK(email))throw Error('ایمیل معتبر وارد کنید.');const res=await client.auth.signInWithPassword({email:email.trim(),password});if(res.error)throw Error('ایمیل یا رمز اشتباه است.');if(res.data.user?.app_metadata?.league_admin!==true){await client.auth.signOut();throw Error('این حساب هنوز مجوز مدیریت ندارد.')}session=res.data.session;admin=true;await fetchState();renderAll();renderAdmin();message('ورود مدیر موفق بود.');}
+const collections=[['news','اخبار و گزارش روزانه',[['date','تاریخ'],['title','عنوان'],['text','متن','textarea']]],['draws','قرعه‌کشی جدید',[['date','تاریخ'],['title','عنوان'],['text','برنامه','textarea']]],['support','مسئولان پشتیبانی',[['title','عنوان'],['icon','نماد'],['hours','ساعات','textarea'],['phone','شماره'],['whatsapp','لینک واتساپ'],['telegram','لینک تلگرام'],['call','لینک تماس']]],['channels','کانال‌ها',[['platform','پیام‌رسان'],['title','عنوان'],['url','لینک']]],['league.resultsHistory','نتایج مسابقات',[['date','تاریخ'],['summary','خلاصه'],['results','نتایج (هر سطر یک نتیجه)','array']]],['league.schedule8Azar','برنامه ثبت‌شده',[['break','زنگ'],['fixture','بازی (با عبارت مقابل)'],['type','نوع'],['pre','توضیحات']]],['league.latestTransfers','نقل‌وانتقالات جدید',[['title','عنوان'],['text','شرح','textarea']]],['league.transferHistory','تاریخچه انتقال',[['title','عنوان'],['text','شرح','textarea']]],['league.loans','قرضی‌ها',[['player','بازیکن'],['owner','مالک'],['host','میزبان'],['term','مدت'],['state','وضعیت']]],['league.statuses','وضعیت‌ها',[['title','عنوان'],['text','شرح','textarea']]],['league.captains','کاپیتان‌ها',[['team','تیم'],['name','نام'],['note','توضیح']]]];
+function access(o,path){return path.split('.').reduce((v,k)=>v?.[k],o)}
+function assign(o,path,v){const keys=path.split('.');const k=keys.pop();keys.reduce((a,x)=>a[x],o)[k]=v}
+function renderEditor(){const ed=$('#adminEditor');ed.hidden=false;ed.innerHTML=`<details open><summary>جدول لیگ و بودجه‌ها</summary><form id="teamsForm">${league.teams.map((t,i)=>`<div class="editor-item"><h4>${esc(t.name)}</h4><label>امتیاز<input name="points${i}" type="number" min="0" step="1" required value="${t.points}"></label><label>بودجه (میلیون تومان)<input name="budget${i}" type="number" min="0" step="0.01" required value="${budgetNumber(t.budget)}"></label><label>کاپیتان<input name="captain${i}" value="${esc(t.captain)}" required></label></div>`).join('')}<button class="primary-action">ذخیره جدول</button></form></details><div class="form-actions"><button class="soft-btn" data-page-link="players" id="goPlayers">ویرایش پرونده بازیکنان</button><button class="soft-btn" id="backup">دریافت پشتیبان کامل JSON</button></div>${collections.map(([path,label,fs],i)=>`<details><summary>${label}</summary><div id="col${i}"></div><button class="soft-btn" data-add="${i}">افزودن مورد</button><button class="primary-action" data-save="${i}">ذخیره این بخش</button></details>`).join('')}<details><summary>انتشار اطلاعات شخصی و راه‌های ارتباطی</summary><p class="muted">فقط پس از رضایت بازیکنان، صاحبان شماره‌ها و مسئولان گروه‌ها، نمایش عمومی را فعال کنید.</p><label><input id="pubPlayers" type="checkbox" ${state.publishPlayers?'checked':''}> نمایش عمومی پرونده‌ها و نام‌ها</label><label><input id="pubContacts" type="checkbox" ${state.publishContacts?'checked':''}> نمایش عمومی شماره‌ها و لینک‌های دعوت</label><button class="primary-action" id="publishSave">ذخیره تنظیمات انتشار</button></details>`;
+ const finish=async n=>{try{await save(n);renderAdmin();message(preview?'در مرورگر ذخیره شد.':'در سرور ذخیره شد.')}catch(err){message(err.message)}};
+ $('#teamsForm').onsubmit=e=>{e.preventDefault();const n=copy(state),v=Object.fromEntries(new FormData(e.target));league.teams.forEach((t,i)=>{const a=n.league.teams.find(x=>x.name===t.name);a.points=Number(v['points'+i]);a.budget=toFaDigits(Number(v['budget'+i]))+' میلیون تومان';a.captain=v['captain'+i];});finish(n)};$('#goPlayers').onclick=()=>navigate('players');$('#backup').onclick=downloadBackup;$('#publishSave').onclick=()=>{const n=copy(state);n.publishPlayers=$('#pubPlayers').checked;n.publishContacts=$('#pubContacts').checked;finish(n)};
+ collections.forEach(([path,label,fs],i)=>{const host=$('#col'+i);const item=(r={})=>{const div=document.createElement('div');div.className='editor-item';div.innerHTML=fs.map(([k,l,t])=>`<label>${l}${t==='textarea'||t==='array'?`<textarea data-field="${k}">${esc(t==='array'?(r[k]||[]).join('\n'):r[k])}</textarea>`:`<input data-field="${k}" value="${esc(r[k])}">`}</label>`).join('')+'<button class="soft-btn danger" type="button">حذف این مورد</button>';div.querySelector('button').onclick=()=>div.remove();host.append(div)};(access(state,path)||[]).forEach(item);$(`[data-add="${i}"]`).onclick=()=>item();$(`[data-save="${i}"]`).onclick=()=>{const arr=Array.from(host.children).map(div=>Object.fromEntries(fs.map(([k,l,t])=>{const v=div.querySelector(`[data-field="${k}"]`).value;return [k,t==='array'?v.split('\n').filter(Boolean):v]})));const n=copy(state);assign(n,path,arr);finish(n)}});
+}
+async function start(){attachNav();try{if(preview){state=copy(window.LEAGUE_PREVIEW);try{const old=JSON.parse(localStorage.getItem('league-v4-private-preview'));if(old?.league&&old?.profiles)state=old}catch{};}else if(online){client=window.supabase.createClient(config.url,config.anonKey);const {data}=await client.auth.getSession();session=data.session;const authReturn=!!authReturnError||['invite','recovery'].includes(authReturnType)||initialAuthQuery.has('code');passwordSetup=!!session&&!authReturnError&&authReturn;admin=!passwordSetup&&session?.user?.app_metadata?.league_admin===true;if(authReturn){if(!passwordSetup)authNotice='این لینک مصرف شده یا معتبر نیست. از بخش بازیابی رمز، لینک جدید بگیرید.';history.replaceState(null,'',authLanding+'#admin');}await fetchState();}else throw Error('ابتدا آدرس Supabase و کلید عمومی آن را در config.js وارد کنید.');renderAll();routePage();if(online){setInterval(async()=>{if(admin||busy||passwordSetup)return;try{const old=revision;await fetchState();if(old!==revision){renderAll();routePage()}}catch{}},20000);}}catch(err){$('#dashboardPage').innerHTML=`<div class="notice">${esc(err.message)}</div>`;$('#crumb').textContent='اتصال به سایت';}}
+start();
+</script></body></html>
