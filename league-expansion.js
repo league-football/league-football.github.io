@@ -33,10 +33,49 @@ function exH2HView(){
  const stat=(l,a,b)=>'<tr><td>'+exN(a)+'</td><th>'+l+'</th><td>'+exN(b)+'</td></tr>';
  return '<div class="stats-selects"><label>تیم اول<select id="h2hA">'+exOptions(items,h2hA)+'</select></label><label>تیم دوم<select id="h2hB">'+exOptions(items,h2hB)+'</select></label><label>نوع مسابقه<select id="h2hType">'+exTypeOptions(h2hType)+'</select></label></div><div class="stats-versus"><div>'+teamCrest(h2hA)+'<b>'+esc(h2hA)+'</b></div><div><strong>'+exN(s.played)+'</strong><small>بازی ثبت‌شده</small></div><div>'+teamCrest(h2hB)+'<b>'+esc(h2hB)+'</b></div></div>'+(s.played?'<table class="league-compact stats-compare"><thead><tr><th>تیم '+esc(h2hA)+'</th><th>آمار</th><th>تیم '+esc(h2hB)+'</th></tr></thead><tbody>'+stat('برد',s.wins,s.losses)+stat('مساوی',s.draws,s.draws)+stat('باخت',s.losses,s.wins)+stat('گل زده',s.gf,s.ga)+stat('گل خورده',s.ga,s.gf)+'</tbody></table><div class="cards-2"><div class="rule-item"><h4>بزرگ‌ترین برد '+esc(h2hA)+'</h4><p>'+big(s.biggestA)+'</p></div><div class="rule-item"><h4>بزرگ‌ترین برد '+esc(h2hB)+'</h4><p>'+big(s.biggestB)+'</p></div></div><h4>آخرین نتایج رودررو</h4><div class="list">'+fixtureCards(s.matches.slice(0,10),'')+'</div>':'<div class="empty">نتیجه رسمی ساختاریافته‌ای برای این مقایسه ثبت نشده است.</div>');
 }
+
+function exCupRound(m){return m.stage==='final'?'final':['semi','semi-return'].includes(m.stage)?'semi':''}
+function exCupKey(m){const r=exCupRound(m);return r&&[1,2].includes(Number(m.cupLegs))&&[1,2].includes(Number(m.cupLeg))?JSON.stringify([r,...[m.home,m.away].sort(),m.cupTie||'']):''}
+function exCupMeta(v,m,rows){
+ if(m.type!=='جام حذفی'||!exCupRound(m))return {};
+ const legs=String(v.cupLegs||''),leg=String(v.cupLeg||''),tie=String(v.cupTie||'').trim();
+ if(!legs&&!leg&&!tie&&!v.cupPenaltyFinal)return {};
+ if(!['1','2'].includes(legs)||!['1','2'].includes(leg)||Number(leg)>Number(legs)||!/^[-A-Za-z0-9۰-۹]{0,24}$/.test(tie))throw Error('تعداد بازی‌ها، شماره بازی یا شناسه رویارویی معتبر نیست.');
+ if(m.stage==='semi-return'&&(legs!=='2'||leg!=='2'))throw Error('برای نیمه‌نهایی برگشت، شماره بازی دوم را انتخاب کنید.');
+ if(v.cupPenaltyFinal&&(!validPlayed(m)||Number(leg)!==Number(legs)||m.homePenalties==null||m.awayPenalties==null||m.homePenalties===m.awayPenalties))throw Error('پنالتی قطعی باید در بازی پایانی و با نتیجه غیرمساوی ثبت شود.');
+ const out={cupLegs:Number(legs),cupLeg:Number(leg),cupTie:tie,cupPenaltyFinal:v.cupPenaltyFinal==='on'};
+ const candidate={...m,...out},key=exCupKey(candidate);
+ const same=rows.filter(x=>x.id!==m.id&&x.type==='جام حذفی'&&exCupKey(x)===key);
+ if(same.some(x=>Number(x.cupLegs)!==out.cupLegs||Number(x.cupLeg)===out.cupLeg))throw Error('شماره بازی تکراری یا تعداد بازی‌های رویارویی ناسازگار است.');
+ return out;
+}
+function exCupTies(rows){
+ const groups=new Map(),unassigned=[];
+ for(const m of rows.filter(x=>x.type==='جام حذفی')){const key=exCupKey(m);if(!key){unassigned.push(m);continue}if(!groups.has(key))groups.set(key,[]);groups.get(key).push(m)}
+ const ties=[];
+ for(const [key,items] of groups){
+  const ms=items.slice().sort((a,b)=>a.cupLeg-b.cupLeg),first=ms[0],expected=Number(first.cupLegs),teams=[first.home,first.away],result={key,round:exCupRound(first),teams,expected,matches:ms,aggregate:[0,0],played:0,winner:null,loser:null,penaltyPending:false,valid:true};
+  if(![1,2].includes(expected)||ms.some(m=>Number(m.cupLegs)!==expected||Number(m.cupLeg)<1||Number(m.cupLeg)>expected||!teams.includes(m.home)||!teams.includes(m.away)||m.home===m.away)||new Set(ms.map(m=>Number(m.cupLeg))).size!==ms.length){result.valid=false;ties.push(result);continue}
+  for(const m of ms.filter(validPlayed)){const r=exTeamResult(m,teams[0]);result.played++;result.aggregate[0]+=r.gf;result.aggregate[1]+=r.ga}
+  if(result.played===expected&&ms.length===expected){
+   const [a,b]=result.aggregate,last=ms[ms.length-1];
+   if(a!==b){result.winner=teams[a>b?0:1]}
+   else{
+    const hp=last.homePenalties,ap=last.awayPenalties,validPenalties=hp!=null&&ap!=null&&/^\d{1,2}$/.test(String(hp))&&/^\d{1,2}$/.test(String(ap));
+    if(last.cupPenaltyFinal===true&&validPenalties&&Number(hp)!==Number(ap))result.winner=Number(hp)>Number(ap)?last.home:last.away;
+    else result.penaltyPending=true;
+   }
+   if(result.winner)result.loser=teams.find(t=>t!==result.winner);
+  }
+  ties.push(result);
+ }
+ return {ties,unassigned};
+}
 function exCupView(){
- const cup=fixtures().filter(m=>m.type==='جام حذفی'),stages=[['semi','نیمه‌نهایی'],['semi-return','نیمه‌نهایی ـ برگشت'],['final','فینال']];
- const result=stages.map(([id,label])=>'<div class="stats-bracket-stage"><h4>'+label+'</h4>'+fixtureCards(cup.filter(m=>m.stage===id),'در انتظار ثبت رسمی')+'</div>').join('');
- return '<p class="muted">فقط مراحل دارای برچسب رسمی نمایش داده می‌شوند. صعود، حذف و مجموع رفت‌وبرگشت تا ثبت شناسه رویارویی و وضعیت نهایی مشخص نمی‌شوند.</p><div class="stats-bracket">'+result+'</div>'+(cup.some(m=>!stages.some(([id])=>id===m.stage))?'<h4>مسابقات جام بدون مرحله مشخص</h4>'+fixtureCards(cup.filter(m=>!stages.some(([id])=>id===m.stage)),''):'');
+ const cup=exCupTies(fixtures()),rounds=[['semi','نیمه‌نهایی'],['final','فینال']],finals=cup.ties.filter(t=>t.round==='final'),unassignedFinals=cup.unassigned.filter(m=>exCupRound(m)==='final');
+ const champion=finals.length===1&&!unassignedFinals.length&&finals[0].winner?finals[0].winner:null;
+ const tieCard=t=>'<div class="stats-tie"><div class="stats-versus"><div>'+teamCrest(t.teams[0])+'<b>'+esc(t.teams[0])+'</b></div><div><strong dir="ltr">'+(t.played?exN(t.aggregate[0])+' – '+exN(t.aggregate[1]):'—')+'</strong><small>مجموع '+exN(t.played)+' از '+exN(t.expected)+' بازی</small></div><div>'+teamCrest(t.teams[1])+'<b>'+esc(t.teams[1])+'</b></div></div>'+(t.valid?fixtureCards(t.matches,''):'<p class="notice">ساختار رویارویی نیازمند اصلاح مدیر است.</p>')+(t.winner?'<p class="stats-winner">✓ '+esc(t.winner)+(t.round==='final'?' · برنده فینال':' · صعودکننده')+'</p><p class="muted">'+esc(t.loser)+' · حذف‌شده</p>':t.penaltyPending?'<p class="muted">نتیجه نهایی پنالتی در انتظار ثبت رسمی است.</p>':'<p class="muted">رویارویی هنوز کامل نشده است.</p>')+'</div>';
+ return (champion?'<div class="stats-honor-heading"><span>🏆</span><div><h3>قهرمان جام حذفی</h3><p>تیم '+esc(champion)+'</p></div></div>':'')+'<p class="muted">مجموع نتایج از بازی‌های دارای شماره و ساختار رسمی محاسبه می‌شود.</p><div class="stats-bracket stats-bracket-two">'+rounds.map(([id,label])=>'<div class="stats-bracket-stage"><h4>'+label+'</h4>'+cup.ties.filter(t=>t.round===id).map(tieCard).join('')+fixtureCards(cup.unassigned.filter(m=>exCupRound(m)===id),'در انتظار ثبت رسمی')+'</div>').join('')+'</div>'+(cup.unassigned.some(m=>!exCupRound(m))?'<h4>مسابقات جام بدون مرحله مشخص</h4>'+fixtureCards(cup.unassigned.filter(m=>!exCupRound(m)),''):'');
 }
 function exRecordsView(){
  const r=exRecords(fixtures(),league.teams.map(t=>t.name),recordsType);
