@@ -539,11 +539,11 @@ body::before{background:#166a65;opacity:.23;filter:blur(70px)}body::after{backgr
 <section class="page" id="drawPage"><div class="card glass"><div class="section-title"><h3>قرعه‌کشی و برنامه مسابقات</h3></div><div class="list" id="drawList"></div></div></section>
 <section class="page" id="transfersPage">
           <div class="card glass">
-            <div class="section-title"><div><h3>قرضی‌ها</h3><p>قراردادهای قرضی فعال و پایان‌یافته</p></div></div>
+            <div class="section-title"><div><h3>قرضی‌های فعال</h3><p>قراردادهای جاری</p></div></div>
             <div class="list" id="loansList"></div>
           </div>
           <div class="card glass">
-            <div class="section-title"><div><h3>محرومان و وضعیت بازیکنان</h3></div></div>
+            <div class="section-title"><div><h3>محرومان و وضعیت فعلی بازیکنان</h3></div></div>
             <div class="list" id="transferStatuses"></div>
           </div>
           <div class="card glass">
@@ -551,12 +551,11 @@ body::before{background:#166a65;opacity:.23;filter:blur(70px)}body::after{backgr
             <div class="list" id="transferSaleList"></div>
           </div>
           <div class="card glass">
-            <div class="section-title"><div><h3>آخرین جابه‌جایی‌های مهم</h3><p>خلاصه مستقیم از پرونده</p></div></div>
-            <div class="rules" id="latestTransfers"></div>
-          </div>
-          <div class="card glass">
-            <div class="section-title"><div><h3>دفترچه رویدادهای نقل‌وانتقالاتی تاریخی</h3><p>برای فهم گذشته؛ نه برگشت‌دادن بازیکن به تیم قدیمی</p></div></div>
-            <div class="cards-2" id="transferHistory"></div>
+            <div class="section-title"><div><h3>آرشیو نقل‌وانتقالات و وضعیت‌های قبلی</h3><p>سوابق گذشته؛ جدا از وضعیت فعلی</p></div></div>
+            <details><summary>محرومیت‌های رفع‌شده و وضعیت‌های پایان‌یافته</summary><div class="list" id="archivedStatuses"></div></details>
+            <details><summary>قرضی‌های پایان‌یافته</summary><div class="list" id="archivedLoans"></div></details>
+            <details><summary>جابه‌جایی‌های ثبت‌شده</summary><div class="rules" id="latestTransfers"></div></details>
+            <details><summary>تاریخچه خرید و فروش و نقل‌وانتقالات</summary><div class="cards-2" id="transferHistory"></div></details>
           </div>
         </section>
 
@@ -717,26 +716,40 @@ function displayStoredDate(v){return jalaliInput(v)||String(v??'')}
       `).join('');
     }
 
-    function renderTransfers(){
-      const statuses=Array.isArray(league.statuses)?league.statuses:[];
-      const isSale=p=>/لیست\s*فروش/.test(String(p.text||'')+' '+String(p.title||''));
-      const statusCard=p=>`<div class="rule-item"><h4>${esc(p.title)}</h4><p>${esc(p.text)}</p></div>`;
-      $('#transferStatuses').innerHTML=statuses.filter(p=>!isSale(p)).map(statusCard).join('')||'<div class="empty">وضعیت دیگری برای نمایش ثبت نشده است.</div>';
-      $('#transferSaleList').innerHTML=statuses.filter(isSale).map(statusCard).join('')||'<div class="empty">بازیکنی برای نمایش در لیست فروش ثبت نشده است.</div>';
+    function transferStatusArchived(p){
+  const v=String(p.text||'')+' '+String(p.title||'');
+  return /رفع\s*محرومیت|محرومیت.{0,30}(رفع شد|پایان یافت|تمام شد)|در آخرین فهرست محرومان نیست|پایان قرض|حذف کامل از لیگ|خارج شده از لیگ|فروش انجام شد|از لیست فروش خارج|خروج از لیست فروش/.test(v);
+}
+function transferLoanArchived(l,today){
+  const v=String(l.state||'').replace(/\u200c/g,' ');
+  if(/پایان\s*(یافته|قرض|قرارداد)|بازگشته|بازگشت انجام شد|تمام شد|فسخ|منقضی/.test(v))return true;
+  const months=['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
+  const date=englishDigits(v).match(/بازگشت\s+(?:در\s+)?(?:[^\d]+\s+)?(\d{1,2})\s+(فروردین|اردیبهشت|خرداد|تیر|مرداد|شهریور|مهر|آبان|آذر|دی|بهمن|اسفند)(?:\s+(\d{4}))?/);
+  if(!date)return false;
+  const year=date[3]||englishDigits(l.term||'').match(/\b(1[34]\d{2})\b/)?.[1];
+  if(!year)return false;
+  const end=jalaliToISO(year+'/'+(months.indexOf(date[2])+1)+'/'+date[1]);
+  return !!end&&end<today;
+}
+function renderTransfers(){
+ const statuses=Array.isArray(league.statuses)?league.statuses:[];
+ const isSale=p=>/لیست\s*فروش/.test(String(p.text||'')+' '+String(p.title||''));
+ const current=statuses.filter(p=>!transferStatusArchived(p));
+ const statusCard=p=>`<div class="rule-item"><h4>${esc(p.title)}</h4><p>${esc(p.text)}</p></div>`;
+ const empty=t=>'<div class="empty">'+esc(t)+'</div>';
+ $('#transferStatuses').innerHTML=current.filter(p=>!isSale(p)).map(statusCard).join('')||empty('محرومیت یا وضعیت فعلی دیگری ثبت نشده است.');
+ $('#transferSaleList').innerHTML=current.filter(isSale).map(statusCard).join('')||empty('بازیکنی در لیست فروش ثبت نشده است.');
+ $('#archivedStatuses').innerHTML=statuses.filter(transferStatusArchived).map(statusCard).join('')||empty('سابقه‌ای ثبت نشده است.');
+ const loans=Array.isArray(league.loans)?league.loans:[];
+ const loanCard=l=>`<div class="loan-item"><div class="match-top"><span class="tag">${esc(l.player)}</span><span class="tag">${esc(l.state)}</span></div><p>مالک: ${esc(l.owner)}</p><p>تیم میزبان: ${esc(l.host)}</p><p>مدت قرارداد: ${esc(l.term)}</p></div>`;
+ const today=todayISO();
+ $('#loansList').innerHTML=loans.filter(l=>!transferLoanArchived(l,today)).map(loanCard).join('')||empty('قرضی فعالی ثبت نشده است.');
+ $('#archivedLoans').innerHTML=loans.filter(l=>transferLoanArchived(l,today)).map(loanCard).join('')||empty('قرضی پایان‌یافته‌ای ثبت نشده است.');
+ $('#latestTransfers').innerHTML=(league.latestTransfers||[]).map(statusCard).join('')||empty('سابقه‌ای ثبت نشده است.');
+ $('#transferHistory').innerHTML=(league.transferHistory||[]).map(h=>`<div class="history-item"><h4>${esc(h.title)}</h4><p>${esc(h.text)}</p></div>`).join('')||empty('سابقه‌ای ثبت نشده است.');
+}
 
-      $('#latestTransfers').innerHTML = league.latestTransfers.map(t=>`<div class="rule-item"><h4>${esc(t.title)}</h4><p>${esc(t.text)}</p></div>`).join('');
-      $('#loansList').innerHTML = league.loans.map(l=>`
-        <div class="loan-item">
-          <div class="match-top"><span class="tag">${esc(l.player)}</span><span class="tag">${esc(l.state)}</span></div>
-          <p>مالک: ${esc(l.owner)}</p>
-          <p>تیم میزبان: ${esc(l.host)}</p>
-          <p>مدت قرارداد: ${esc(l.term)}</p>
-        </div>
-      `).join('');
-      $('#transferHistory').innerHTML = league.transferHistory.map(h=>`<div class="history-item"><h4>${esc(h.title)}</h4><p>${esc(h.text)}</p></div>`).join('');
-    }
-
-    function renderRules(){
+function renderRules(){
       $('#transferRules').innerHTML = league.transferRules.map((r,i)=>`<div class="rule-item"><h4>بند ${toFaDigits(i+1)}</h4><p>${esc(r)}</p></div>`).join('');
       $('#gameRules').innerHTML = league.gameRules.map((r,i)=>`<div class="rule-item"><h4>قانون ${toFaDigits(i+1)}</h4><p>${esc(r)}</p></div>`).join('');
     }
