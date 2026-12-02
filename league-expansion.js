@@ -94,10 +94,11 @@ function exMarketValueView(){
  return '<p class="muted">ارزش مجازی ثبت‌شده توسط مدیر؛ هیچ فرمول خودکاری اعمال نمی‌شود. قیمت فعلی با مبلغ انتقال یکسان فرض نشده است.</p><div class="stats-record-grid">'+league.teams.map(t=>{const ps=league.players.filter(p=>p.team===t.name),known=priced.filter(x=>x.p.team===t.name);return '<div class="stats-record"><small>ارزش ثبت‌شده تیم '+esc(t.name)+'</small>'+(known.length?'<strong>'+exN(known.reduce((n,x)=>n+x.value,0))+'</strong><b>میلیون تومان مجازی</b><small>'+exN(known.length)+' از '+exN(ps.length)+' بازیکن دارای ارزش ثبت‌شده</small>':'<p class="muted">ثبت نشده</p>')+'</div>'}).join('')+'</div>'+(priced.length?'<table class="league-compact"><thead><tr><th>بازیکن</th><th>تیم</th><th>ارزش (میلیون)</th></tr></thead><tbody>'+priced.map(x=>'<tr><td>'+esc(x.p.name)+'</td><td>'+esc(x.p.team)+'</td><td>'+exN(x.value)+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">ارزشی ثبت نشده است.</div>');
 }
 function renderExpansionStats(){
- const tabs=$('#statsTabs'),root=$('#statsContent');if(!tabs||!root||!league)return;const items=[['h2h','رودررو'],['cup','جام حذفی'],['records','رکوردها'],['players','مقایسه بازیکنان'],['values','ارزش مجازی'],['honors','تالار افتخارات']];
+ const tabs=$('#statsTabs'),root=$('#statsContent');if(!tabs||!root||!league)return;const items=[['h2h','رودررو'],['cup','جام حذفی'],['records','رکوردها'],['players','مقایسه بازیکنان'],['values','ارزش مجازی'],['honors','تالار افتخارات'],['reports','گزارش و اشتراک‌گذاری']];
  tabs.innerHTML=items.map(([k,label])=>'<button type="button" class="soft-btn '+(expansionTab===k?'selected':'')+'" data-stats-tab="'+k+'">'+label+'</button>').join('');
  tabs.querySelectorAll('[data-stats-tab]').forEach(b=>b.onclick=()=>{expansionTab=b.dataset.statsTab;renderExpansionStats()});
- root.innerHTML=({h2h:exH2HView,cup:exCupView,records:exRecordsView,players:exPlayerView,values:exMarketValueView,honors:exHonorsView}[expansionTab]||exH2HView)();
+ root.innerHTML=({h2h:exH2HView,cup:exCupView,records:exRecordsView,players:exPlayerView,values:exMarketValueView,honors:exHonorsView,reports:exReportsView}[expansionTab]||exH2HView)();
+ if(expansionTab==='reports')bindExReports();
  for(const [id,set] of [['h2hA',v=>h2hA=v],['h2hB',v=>h2hB=v],['h2hType',v=>h2hType=v],['recordsType',v=>recordsType=v],['compareA',v=>compareA=v],['compareB',v=>compareB=v]]){const el=document.getElementById(id);if(el)el.onchange=()=>{set(el.value);renderExpansionStats()}}
 }
 function exICSEscape(v){return String(v??'').replace(/\\/g,'\\\\').replace(/\r\n|\r|\n/g,'\\n').replace(/;/g,'\\;').replace(/,/g,'\\,')}
@@ -179,4 +180,62 @@ async function reviewAct(args,form){
  try{const data=await connectionWrite('league','league_review_action',args);if(!reviewAllowedData(data))throw Error('پاسخ سرویس معتبر نیست. ابتدا اطلاعات را تازه کنید.');if(epoch!==reviewEpoch||reviewSessionId()!==uid||!reviewOnPage())return false;reviewData=data;if(args.action==='submit')reviewDraft=null;renderReview();status.textContent='درخواست یا تصمیم در سامانه ثبت شد.';return true}
  catch(e){if(epoch===reviewEpoch&&reviewOnPage())status.textContent=e.message||'عملیات انجام نشد.';return false}
  finally{busy=false;if(epoch===reviewEpoch)reviewWorking=false;if(button)button.disabled=false;renderConnection()}
+}
+
+/* Device-local appearance preference, install prompt, no cached private data. */
+const themeKey='league-theme-v1';
+let deferredInstall=null,themeChoice='dark';
+function exTheme(value,systemDark){return value==='light'?'light':value==='system'?(systemDark?'dark':'light'):'dark'}
+function exThemeRead(){try{const v=localStorage.getItem(themeKey);return ['dark','light','system'].includes(v)?v:'dark'}catch{return 'dark'}}
+function applyLeagueTheme(v){themeChoice=['dark','light','system'].includes(v)?v:'dark';const dark=typeof matchMedia==='function'?matchMedia('(prefers-color-scheme: dark)').matches:true,actual=exTheme(themeChoice,dark);document.documentElement.dataset.theme=actual;const meta=document.querySelector('meta[name=theme-color]');if(meta)meta.content=actual==='dark'?'#0b1720':'#eef5f1';try{localStorage.setItem(themeKey,themeChoice)}catch{}}
+function renderAppSettings(){const select=$('#themePreference'),install=$('#installLeagueApp'),status=$('#appInstallStatus');if(!select||!install||!status)return;select.value=themeChoice;select.onchange=()=>applyLeagueTheme(select.value);
+ const standalone=(typeof matchMedia==='function'&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
+ install.disabled=standalone;install.textContent=standalone?'برنامه در حالت نصب‌شده اجرا می‌شود':'نصب برنامه لیگ';
+ install.onclick=async()=>{if(!deferredInstall){status.textContent='از گزینه نصب یا افزودن به صفحه اصلی در منوی مرورگر استفاده کنید.';return}try{const p=deferredInstall;deferredInstall=null;await p.prompt();const r=await p.userChoice;status.textContent=r.outcome==='accepted'?'درخواست نصب پذیرفته شد.':'نصب لغو شد.'}catch{status.textContent='نصب از این مرورگر در دسترس نیست.'}};
+}
+function attachAppTools(){applyLeagueTheme(exThemeRead());const shortcut=$('#appSettingsShortcut');if(shortcut)shortcut.onclick=()=>navigate('settings');if(typeof matchMedia==='function'){const media=matchMedia('(prefers-color-scheme: dark)');media.addEventListener?.('change',()=>{if(themeChoice==='system')applyLeagueTheme('system')})}
+ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e});window.addEventListener('appinstalled',()=>{deferredInstall=null;if(location.hash==='#settings')renderAppSettings()});
+ if(!preview&&location.origin==='https://league-football.github.io'&&'serviceWorker' in navigator){navigator.serviceWorker.register('./league-sw.js',{updateViaCache:'none'}).then(reg=>{reg.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})})}).catch(()=>{})}
+}
+/* Reports intentionally use a narrow sporting data projection, not full state. */
+const exReportTypes={daily:'گزارش روزانه مسابقات',table:'جدول رسمی لیگ',transfers:'نقل‌وانتقالات ثبت‌شده',schedule:'برنامه مسابقات هفته',cup:'نتایج جام حذفی',scorers:'جدول آقای گلی',season:'گزارش وضعیت فصل',honors:'افتخارات ثبت‌شده',records:'رکوردهای ثبت‌شده',weekly:'منتخبان هفته',match:'نتیجه یک مسابقه'};
+let exReportKind='table',exReportDate='',exReportMatch='';
+function exSportText(v){return String(v??'').replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi,'[اطلاعات حذف شد]').replace(/https?:\/\/\S+|(?:\+?۹۸|\+?98|۰|0)?[۹9][۰-۹0-9]{9}/g,'[اطلاعات حذف شد]').slice(0,500)}
+function exReportData(kind,date,matchId){
+ const teams=league.teams,rows=fixtures(),published=state.publishPlayers===true,score=m=>validPlayed(m)?exN(m.homeScore)+' – '+exN(m.awayScore):m.status==='cancelled'?'لغوشده':'برنامه‌ریزی‌شده',matches=ms=>ms.map(m=>[faDate(m.date)+' · زنگ '+exN(m.slot),m.home+' – '+m.away,score(m),m.type+(stageLabel(m)?' · '+stageLabel(m):'')+(m.homePenalties!=null&&m.awayPenalties!=null?' · پنالتی '+exN(m.homePenalties)+' – '+exN(m.awayPenalties):'')]);
+ let cols=[],data=[],note='بر اساس اطلاعات رسمی ثبت‌شده در سایت لیگ.';
+ if(kind==='daily'||kind==='schedule'||kind==='cup'||kind==='match'){
+  cols=['تاریخ و زنگ','تیم‌ها','نتیجه','مسابقات'];const start=activeFixtureWeek(),end=addDaysISO(start,7);
+  const filtered=kind==='daily'?rows.filter(m=>m.date===date&&validPlayed(m)):kind==='schedule'?rows.filter(m=>m.date>=start&&m.date<end&&m.status==='scheduled'):kind==='cup'?rows.filter(m=>m.type==='جام حذفی'):rows.filter(m=>m.id===matchId);
+  data=matches(filtered);if(kind==='schedule')note+=' ساعت دقیق، فقط در تقویم و در صورت ثبت رسمی درج می‌شود.';
+ }else if(kind==='table'||kind==='season'){cols=['رتبه','تیم','امتیاز','جام'];data=teams.map(t=>[exN(t.rank),t.name,exN(t.points),exKnown(t.cups)?exN(t.cups):'ثبت نشده']);if(kind==='season')note='گزارش وضعیت فعلی فصل؛ گزارش پایان فصل پس از بسته‌شدن رسمی فصل تهیه می‌شود.'}
+ else if(kind==='scorers'){cols=['رتبه','بازیکن','تیم','گل'];data=published?rankGoalPlayers(league.players).map(p=>[exN(p.goalRank),p.name,p.team,exN(p.goalTotal)]):[]}
+ else if(kind==='transfers'){cols=['عنوان','گزارش ثبت‌شده'];data=published?(league.latestTransfers||[]).map(x=>[exSportText(x.title),exSportText(x.text)]):[];note='گزارش متنی ثبت‌شده؛ مبالغ ساختاریافته‌ای که ثبت نشده‌اند محاسبه نمی‌شوند.'}
+ else if(kind==='honors'){cols=['تیم','تعداد جام ثبت‌شده'];data=teams.filter(t=>exKnown(t.cups)).map(t=>[t.name,exN(t.cups)])}
+ else if(kind==='records'){const r=exRecords(rows,teams.map(t=>t.name));cols=['رکورد','مقدار','تیم'];data=[['خط حمله',r.attack,'gf'],['کمترین گل خورده',r.defense,'ga'],['کلین‌شیت',r.clean,'clean'],['تفاضل گل',r.gd,'gd'],['روند برد',r.winRun,'winRun']].filter(x=>x[1].length).map(([l,x,k])=>[l,exN(x[0][k]),x.map(t=>t.name).join('، ')]);note='فقط از نتایج رسمی ساختاریافته محاسبه شده است.'}
+ else if(kind==='weekly'){cols=['عنوان','منتخب'];const a=activeAward();if(a){const t=teams.find(t=>t.name===a.team),p=published?league.players.find(p=>p.id===a.playerId):null;if(t)data.push(['تیم منتخب',t.name]);if(p)data.push(['بهترین بازیکن',p.name]);note='منتخبان اعلام‌شده هفته '+faDate(a.week)}}
+ return {title:exReportTypes[kind]||'گزارش لیگ',date:faDate(todayISO()),cols,data:data.map(r=>r.map(exSportText)),note};
+}
+function exReportsView(){if(!exReportDate)exReportDate=todayISO();const matches=fixtures();if(!matches.some(m=>m.id===exReportMatch))exReportMatch=matches[0]?.id||'';return '<div class="stats-selects"><label>نوع گزارش<select id="exReportKind">'+exOptions(Object.entries(exReportTypes),exReportKind)+'</select></label><label>روز گزارش (تاریخ شمسی)<input id="exReportDate" value="'+esc(jalaliInput(exReportDate))+'" placeholder="۱۴۰۵/۰۹/۱۴"></label><label>انتخاب مسابقه<select id="exReportMatch">'+exOptions(matches.map(m=>[m.id,faDate(m.date)+' · '+m.home+' – '+m.away]),exReportMatch)+'</select></label></div><p class="muted">خروجی چاپ A4 و ذخیره PDF از پنجره چاپ مرورگر؛ تصویر PNG برای اشتراک‌گذاری.</p><div class="stats-actions"><button type="button" id="exPrintButton" class="primary-action">چاپ / ذخیره PDF</button><button type="button" id="exShareButton" class="soft-btn">ساخت تصویر اشتراک‌گذاری</button></div><p id="exReportStatus" role="status" class="muted"></p><div id="exReportPreview">'+exReportHTML(exReportData(exReportKind,exReportDate,exReportMatch),false)+'</div>'}
+function exReportHTML(r,print){return '<article class="ex-report '+(print?'ex-report-paper':'')+'"><header><img src="league-icon.webp?v=1" alt="لوگوی لیگ" width="56" height="56"><div><h2>'+esc(r.title)+'</h2><p>مرکز رسمی مسابقات فوتبال · '+esc(r.date)+'</p></div></header>'+(r.data.length?'<table><thead><tr>'+r.cols.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+r.data.map(row=>'<tr>'+row.map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>').join('')+'</tbody></table>':'<p>داده رسمی برای این گزارش ثبت نشده است.</p>')+'<p class="report-note">'+esc(r.note)+'</p></article>'}
+function exReadReportControls(){const raw=$('#exReportDate').value;const d=jalaliToISO(raw);if(!d){$('#exReportStatus').textContent='تاریخ شمسی معتبر وارد کنید.';return null}exReportDate=d;exReportKind=$('#exReportKind').value;exReportMatch=$('#exReportMatch').value;return exReportData(exReportKind,exReportDate,exReportMatch)}
+function bindExReports(){const update=()=>{const r=exReadReportControls();if(r)$('#exReportPreview').innerHTML=exReportHTML(r,false)};for(const id of ['exReportKind','exReportDate','exReportMatch'])$('#'+id).onchange=update;
+ $('#exPrintButton').onclick=async()=>{const r=exReadReportControls();if(!r)return;const host=$('#leaguePrintReport');host.innerHTML=exReportHTML(r,true);host.hidden=false;try{await Promise.race([document.fonts?.ready||Promise.resolve(),new Promise(resolve=>setTimeout(resolve,3000))]);const im=host.querySelector('img');if(im?.decode)await im.decode().catch(()=>{});window.print()}finally{host.hidden=true;host.innerHTML=''}};
+ $('#exShareButton').onclick=async()=>{const r=exReadReportControls();if(!r)return;const status=$('#exReportStatus');status.textContent='در حال ساخت تصویر…';try{await exMakeShare(r);status.textContent='تصویر آماده شد.'}catch{status.textContent='ساخت تصویر در این مرورگر انجام نشد.'}};
+}
+async function exMakeShare(r){
+ const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');if(!ctx)throw Error('canvas unavailable');await Promise.race([document.fonts?.ready||Promise.resolve(),new Promise(resolve=>setTimeout(resolve,3000))]);
+ const w=1080,margin=60,cell=(w-2*margin)/Math.max(1,r.cols.length);ctx.font='500 27px Vazirmatn, Arial';ctx.direction='rtl';
+ const wrap=(v,max)=>{let lines=[],line='';for(const word of String(v).split(/\s+/)){const next=line?line+' '+word:word;if(ctx.measureText(next).width>max&&line){lines.push(line);line=word}else line=next;if(ctx.measureText(line).width>max){let part='';for(const ch of line){if(ctx.measureText(part+ch).width>max&&part){lines.push(part);part=ch}else part+=ch}line=part}}if(line)lines.push(line);return lines.length?lines:['—']};
+ const visible=r.data.slice(0,60),wrapped=visible.map(row=>row.map(v=>wrap(v,cell-24))),heights=wrapped.map(row=>Math.max(58,...row.map(lines=>lines.length*38+22))),height=Math.min(16000,320+heights.reduce((n,x)=>n+x,0)+100);
+ canvas.width=w;canvas.height=height;ctx.fillStyle='#0b1720';ctx.fillRect(0,0,w,height);ctx.fillStyle='#173b37';ctx.fillRect(0,0,w,190);ctx.fillStyle='#78e5b3';ctx.fillRect(60,188,960,4);
+ const logo=new Image();logo.src='league-icon.webp?v=1';try{await logo.decode();ctx.drawImage(logo,900,32,110,110)}catch{}
+ ctx.direction='rtl';ctx.textAlign='right';ctx.fillStyle='#eef9f4';ctx.font='700 43px Vazirmatn, Arial';ctx.fillText(r.title,870,82,800);ctx.font='400 26px Vazirmatn, Arial';ctx.fillStyle='#b8d5d3';ctx.fillText('لیگ فوتبال · '+r.date,870,130,800);
+ let y=220;ctx.font='700 27px Vazirmatn, Arial';ctx.fillStyle='#78e5b3';r.cols.forEach((v,i)=>ctx.fillText(v,w-margin-i*cell-12,y+36,cell-24));y+=58;
+ ctx.font='500 27px Vazirmatn, Arial';for(let i=0;i<wrapped.length&&y+heights[i]<height-85;i++){ctx.fillStyle=i%2?'#152b34':'#10232d';ctx.fillRect(margin,y,w-2*margin,heights[i]-3);ctx.fillStyle='#eef9f4';wrapped[i].forEach((lines,j)=>lines.forEach((v,k)=>ctx.fillText(v,w-margin-j*cell-12,y+38+k*38,cell-24)));y+=heights[i]}
+ if(!visible.length){ctx.fillStyle='#b8d5d3';ctx.fillText('داده رسمی ثبت نشده است.',w-margin,y+40)}
+ ctx.fillStyle='#b8d5d3';ctx.font='400 21px Vazirmatn, Arial';ctx.fillText(r.data.length>visible.length?'بخشی از گزارش · '+exN(visible.length)+' ردیف از '+exN(r.data.length):'اطلاعات رسمی ثبت‌شده · league-football.github.io',w-margin,height-35,w-2*margin);
+ const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!blob)throw Error('no image');const file=new File([blob],'league-report.png',{type:'image/png'});
+ if(navigator.canShare?.({files:[file]})&&navigator.share){try{await navigator.share({files:[file],title:r.title});return}catch(e){if(e.name==='AbortError')return}}
+ const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download='league-report.png';a.click();setTimeout(()=>URL.revokeObjectURL(u),2000)
 }

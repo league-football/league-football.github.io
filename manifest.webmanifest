@@ -1,0 +1,26 @@
+{
+  "id": "/",
+  "name": "لیگ فوتبال | مرکز رسمی مسابقات",
+  "short_name": "لیگ فوتبال",
+  "lang": "fa",
+  "dir": "rtl",
+  "start_url": "./#dashboard",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b1720",
+  "theme_color": "#0b1720",
+  "icons": [
+    {
+      "src": "league-app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "league-icon.webp",
+      "sizes": "128x128",
+      "type": "image/webp",
+      "purpose": "any"
+    }
+  ]
+}

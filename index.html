@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>لیگ فوتبال | مرکز رسمی مسابقات</title>
+  <title>لیگ فوتبال | مرکز رسمی مسابقات</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0b1720"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="apple-touch-icon" href="league-icon.webp">
   <link rel="icon" type="image/webp" sizes="128x128" href="league-icon.webp?v=1" />
   <style>
     :root{
@@ -436,7 +436,7 @@ body::before{background:#166a65;opacity:.23;filter:blur(70px)}body::after{backgr
           <div>
             <div class="crumb">لیگ فوتبال مدرسه / <b id="crumb">داشبورد</b></div>
           </div>
-          <div class="top-actions"><img class="top-league-logo" src="league-icon.webp?v=1" width="36" height="36" alt="لوگوی لیگ">
+          <div class="top-actions"><button class="soft-btn" id="appSettingsShortcut" type="button" aria-label="تنظیمات نمایش و نصب">⚙ تنظیمات</button><img class="top-league-logo" src="league-icon.webp?v=1" width="36" height="36" alt="لوگوی لیگ">
             <div class="pill">● مرکز فوتبال</div>
             <div class="pill" id="datePill">📅</div>
             <div class="pill">🏁 هدف قهرمانی: رسیدن به ۱۰۰ امتیاز</div>
@@ -616,7 +616,7 @@ body::before{background:#166a65;opacity:.23;filter:blur(70px)}body::after{backgr
         <section class="page" id="profilePage"><div class="profile-toolbar"><button class="soft-btn" data-page-link="players">بازگشت به بازیکنان</button><span class="muted">پرونده اختصاصی بازیکن</span></div><div id="profileContent"></div></section>
 <section class="page" id="marketPage"><div class="card glass"><div class="section-title"><div><h3>مرکز نقل‌وانتقالات</h3><p>خرید و فروش با بودجه مجازی لیگ · بدون محدودیت زمانی استعلام</p></div><button type="button" class="soft-btn" id="marketRefresh">تازه‌سازی</button></div><div id="marketAccount"></div><div id="marketStatus" class="status-message" role="status" aria-live="polite"></div><div id="marketTabs" class="market-tabs"></div><div id="marketContent"></div></div></section>
 <section class="page" id="analyticsPage"><div class="card glass"><div class="section-title"><div><h3>مرکز آمار و رکوردهای لیگ</h3><p>محاسبه از نتایج رسمی ساختاریافته؛ آرشیو متنی قدیمی در آمار خودکار لحاظ نشده است.</p></div></div><div class="stats-tabs" id="statsTabs"></div><div id="statsContent"></div></div></section><section class="page" id="reviewPage"><div class="card glass"><div class="section-title"><div><h3>درخواست بررسی رسمی</h3><p>محتوای درخواست‌ها فقط برای ثبت‌کننده مجاز و مدیران قابل مشاهده است.</p></div><button type="button" class="soft-btn" id="reviewRefresh">تازه‌سازی</button></div><div id="reviewStatus" class="status-message" role="status" aria-live="polite"></div><div id="reviewContent"></div></div></section><section class="page" id="adminPage"><div class="card glass admin-panel"><div class="section-title"><h3>پنل مدیریت لیگ</h3></div><div id="adminMode" class="notice"></div><div id="authBox"></div><div id="adminStatus" class="status-message" role="status" aria-live="polite"></div><div id="adminEditor" hidden></div></div></section>
-<section class="page" id="supportPage"><div class="hero glass"><div><h2>پشتیبانی و ارتباطات</h2><p>ساعات پاسخ‌گویی به وقت ایران</p></div></div><div class="card glass"><div class="section-title"><h3>مسئولان و وظایف رسمی لیگ</h3></div><div class="rules"><div class="rule-item"><h4>مدیریت لیگ</h4><p>تأیید نتایج، جدول، قوانین، اطلاعیه‌ها و تصمیم‌های رسمی.</p></div><div class="rule-item"><h4>مسئول برگزاری</h4><p>هماهنگی برنامه مسابقات و اطلاع‌رسانی تغییرات.</p></div><div class="rule-item"><h4>داوری</h4><p>اجرای قوانین مسابقه و گزارش نتیجه برای تأیید مدیریت.</p></div><div class="rule-item"><h4>کاپیتان‌ها</h4><p>هماهنگی تیم و پیگیری امور ورزشی مجاز.</p></div></div><p class="muted">اسامی و راه‌های ارتباطی رسمی پس از تأیید انتشار اعلام می‌شوند.</p></div><div class="cards-2" id="supportCards"></div><div class="card glass"><div class="section-title"><h3>کانال‌های اطلاع‌رسانی</h3></div><div class="cards-3" id="channelCards"></div></div></section>
+<section class="page" id="appSettingsPage"><div class="card glass"><div class="section-title"><h3>تنظیمات نمایش و نصب برنامه</h3></div><div class="stats-selects"><label>حالت نمایش<select id="themePreference"><option value="dark">تاریک (پیش‌فرض)</option><option value="light">روشن</option><option value="system">مطابق دستگاه</option></select></label></div><p id="appInstallStatus" class="muted" role="status"></p><button id="installLeagueApp" type="button" class="primary-action">نصب برنامه لیگ</button><p class="muted">در آیفون و آیپد: در Safari منوی اشتراک‌گذاری و سپس Add to Home Screen را انتخاب کنید. در Android و مرورگرهای دسکتاپ، در صورت پشتیبانی گزینه نصب برنامه در دسترس است.</p><p class="muted">اطلاعات خصوصی، نشست ورود و پاسخ‌های پایگاه داده در حافظه آفلاین برنامه ذخیره نمی‌شوند.</p></div></section><section class="page" id="supportPage"><div class="hero glass"><div><h2>پشتیبانی و ارتباطات</h2><p>ساعات پاسخ‌گویی به وقت ایران</p></div></div><div class="card glass"><div class="section-title"><h3>مسئولان و وظایف رسمی لیگ</h3></div><div class="rules"><div class="rule-item"><h4>مدیریت لیگ</h4><p>تأیید نتایج، جدول، قوانین، اطلاعیه‌ها و تصمیم‌های رسمی.</p></div><div class="rule-item"><h4>مسئول برگزاری</h4><p>هماهنگی برنامه مسابقات و اطلاع‌رسانی تغییرات.</p></div><div class="rule-item"><h4>داوری</h4><p>اجرای قوانین مسابقه و گزارش نتیجه برای تأیید مدیریت.</p></div><div class="rule-item"><h4>کاپیتان‌ها</h4><p>هماهنگی تیم و پیگیری امور ورزشی مجاز.</p></div></div><p class="muted">اسامی و راه‌های ارتباطی رسمی پس از تأیید انتشار اعلام می‌شوند.</p></div><div class="cards-2" id="supportCards"></div><div class="card glass"><div class="section-title"><h3>کانال‌های اطلاع‌رسانی</h3></div><div class="cards-3" id="channelCards"></div></div></section>
 <section class="page" id="newsPage"><div class="card glass"><div class="section-title"><h3>اخبار و گزارش‌های لیگ</h3></div><div class="list" id="newsList"></div></div></section>
 <section class="page" id="drawPage"><div class="card glass"><div class="section-title"><h3>قرعه‌کشی و برنامه مسابقات</h3></div><div class="list" id="drawList"></div></div></section>
 <section class="page" id="transfersPage">
@@ -667,7 +667,7 @@ body::before{background:#166a65;opacity:.23;filter:blur(70px)}body::after{backgr
     </main>
   </div>
 
-  <nav class="mobile-bar" id="mobileNav">
+  <section id="leaguePrintReport" aria-label="گزارش چاپی لیگ" hidden></section><nav class="mobile-bar" id="mobileNav">
     <button data-page="dashboard"><span>⌂</span><span>خانه</span></button>
     <button data-page="table"><span>▦</span><span>جدول</span></button>
     <button data-page="matches"><span>⚽</span><span>بازی‌ها</span></button>
@@ -676,7 +676,7 @@ body::before{background:#166a65;opacity:.23;filter:blur(70px)}body::after{backgr
     <button id="moreBtn" aria-expanded="false"><span>☰</span><span>بیشتر</span></button>
   </nav>
 
-<div class="more-menu glass" id="moreMenu"><button class="soft-btn" data-page="teams">تیم‌ها</button><button class="soft-btn" data-page="transfers">نقل‌وانتقالات</button><button class="soft-btn" data-page="market">✉ مرکز معاملات <span class="market-unread" hidden></span></button><button class="soft-btn" data-page="analytics">آمار و رکوردها</button><button class="soft-btn" data-page="rules">قوانین و تاریخچه</button><button class="soft-btn" data-page="news">اخبار لیگ</button><button class="soft-btn" data-page="draw">قرعه‌کشی</button><button class="soft-btn" data-page="support">پشتیبانی</button><button class="soft-btn" data-page="admin">پنل مدیریت</button></div>
+<div class="more-menu glass" id="moreMenu"><button class="soft-btn" data-page="teams">تیم‌ها</button><button class="soft-btn" data-page="transfers">نقل‌وانتقالات</button><button class="soft-btn" data-page="market">✉ مرکز معاملات <span class="market-unread" hidden></span></button><button class="soft-btn" data-page="analytics">آمار و رکوردها</button><button class="soft-btn" data-page="rules">قوانین و تاریخچه</button><button class="soft-btn" data-page="news">اخبار لیگ</button><button class="soft-btn" data-page="draw">قرعه‌کشی</button><button class="soft-btn" data-page="support">پشتیبانی</button><button class="soft-btn" data-page="admin">پنل مدیریت</button><button class="soft-btn" data-page="settings">تنظیمات و نصب</button></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>window.LEAGUE_CONFIG={"url":"https://tzcmwolpvoygelavuxwz.supabase.co","anonKey":"sb_publishable_hMB2y-crpSpao8340NlDTQ_XrzVu_0j"};</script><script src="league-pro.js?v=2"></script><script src="league-expansion.js?v=1"></script><script>
     const pages = {
       dashboard: {label:'داشبورد', el:'dashboardPage'},
@@ -686,7 +686,7 @@ body::before{background:#166a65;opacity:.23;filter:blur(70px)}body::after{backgr
       players: {label:'بازیکنان', el:'playersPage'},
       transfers: {label:'نقل‌وانتقالات', el:'transfersPage'},market:{label:'مرکز معاملات',el:'marketPage'},
       rules: {label:'قوانین و تاریخچه', el:'rulesPage'},
-      profile:{label:'پرونده بازیکن',el:'profilePage'},admin:{label:'پنل مدیریت',el:'adminPage'},support:{label:'پشتیبانی',el:'supportPage'},news:{label:'اخبار لیگ',el:'newsPage'},draw:{label:'قرعه‌کشی',el:'drawPage'},analytics:{label:'آمار و رکوردها',el:'analyticsPage'},review:{label:'درخواست بررسی',el:'reviewPage'},
+      profile:{label:'پرونده بازیکن',el:'profilePage'},admin:{label:'پنل مدیریت',el:'adminPage'},support:{label:'پشتیبانی',el:'supportPage'},news:{label:'اخبار لیگ',el:'newsPage'},draw:{label:'قرعه‌کشی',el:'drawPage'},analytics:{label:'آمار و رکوردها',el:'analyticsPage'},review:{label:'درخواست بررسی',el:'reviewPage'},settings:{label:'تنظیمات برنامه',el:'appSettingsPage'},
     };
 
     const $ = s => document.querySelector(s);
@@ -960,7 +960,7 @@ function showProfile(id,form=false){const p=league.players.find(p=>p.id===id);if
  if(!form)$('#profileContent').insertAdjacentHTML('beforeend',exCareerView(p));marketBind($('#profileContent'));if(admin)$('#profileEdit').onclick=()=>showProfile(id,!form);if(form)$('#profileForm').onsubmit=async e=>{e.preventDefault();const values=Object.fromEntries(new FormData(e.target));values.name=values.name.trim();if(!values.name||league.players.some(x=>x.id!==id&&x.name===values.name)){ $('#profileStatus').textContent='نام خالی یا تکراری است.';return;}for(const k of ['number','price','biggestTransfer','cups','goals'])if(values[k]!==''){values[k]=Number(values[k]);if(!Number.isFinite(values[k])||values[k]<0||(k==='goals'&&!Number.isSafeInteger(values[k]))){$('#profileStatus').textContent='مقدار عددی نامعتبر است.';return;}}const n=copy(state);n.profiles[id]=values;const base=n.league.players.find(x=>x.id===id);if(base&&n.league.teams.some(t=>t.name===values.team))base.team=values.team;try{await save(n);showProfile(id);$('#profileStatus').textContent=preview?'در پیش‌نمایش محلی ذخیره شد.':'در دیتابیس آنلاین ذخیره شد.'}catch(err){$('#profileStatus').textContent=err.message}};
 }
 function navigate(route){if(location.hash==='#'+route)routePage();else location.hash=route}
-function routePage(){if(!state&&!location.hash.startsWith('#admin'))return;const [page,id,mode]=(location.hash.slice(1)||'dashboard').split('/');const key=pages[page]?page:'dashboard';Object.entries(pages).forEach(([k,v])=>document.getElementById(v.el).classList.toggle('active',k===key));$$('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===(key==='profile'?'players':key==='team'?'teams':key)));$('#crumb').textContent=pages[key].label;$('#moreMenu').classList.remove('open');$('#moreBtn').setAttribute('aria-expanded','false');$('#moreBtn').classList.toggle('active',['team','teams','transfers','market','rules','admin','support','news','draw','analytics','review'].includes(key));if(key==='profile')showProfile(id);if(key==='team')showTeamDetail(id,mode==='edit');if(key==='market'){renderMarketPage();}if(key==='analytics')renderExpansionStats();if(key==='review')openReviewPage();else clearReviewCache();if(key==='admin'){adminSection=adminSections.some(x=>x[0]===id)?id:'home';renderAdmin();}window.scrollTo(0,0)}
+function routePage(){if(!state&&!location.hash.startsWith('#admin'))return;const [page,id,mode]=(location.hash.slice(1)||'dashboard').split('/');const key=pages[page]?page:'dashboard';Object.entries(pages).forEach(([k,v])=>document.getElementById(v.el).classList.toggle('active',k===key));$$('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===(key==='profile'?'players':key==='team'?'teams':key)));$('#crumb').textContent=pages[key].label;$('#moreMenu').classList.remove('open');$('#moreBtn').setAttribute('aria-expanded','false');$('#moreBtn').classList.toggle('active',['team','teams','transfers','market','rules','admin','support','news','draw','analytics','review','settings'].includes(key));if(key==='profile')showProfile(id);if(key==='team')showTeamDetail(id,mode==='edit');if(key==='market'){renderMarketPage();}if(key==='analytics')renderExpansionStats();if(key==='settings')renderAppSettings();if(key==='review')openReviewPage();else clearReviewCache();if(key==='admin'){adminSection=adminSections.some(x=>x[0]===id)?id:'home';renderAdmin();}window.scrollTo(0,0)}
 function attachNav(){$$('[data-page]').forEach(b=>b.onclick=()=>navigate(b.dataset.page));$$('[data-page-link]').forEach(b=>b.onclick=()=>navigate(b.dataset.pageLink));$('#moreBtn').onclick=()=>$('#moreBtn').setAttribute('aria-expanded',String($('#moreMenu').classList.toggle('open')));window.addEventListener('hashchange',routePage);$('#playerSearch').oninput=applyPlayerFilter;$('#teamFilter').onchange=applyPlayerFilter;}
 
 const emptyMarket=()=>({admin:false,captain_team:null,listings:[],managed_listings:[],requests:[],events:[],unread:0,published:false});
@@ -1344,7 +1344,7 @@ function renderWeeklyMatchEditor(finish){
 }
 
 async function start(){
- attachNav();attachConnectionEvents();
+ attachNav();attachAppTools();attachConnectionEvents();
  try{
   if(preview){state=copy(window.LEAGUE_PREVIEW);try{const old=JSON.parse(localStorage.getItem('league-v4-private-preview'));if(old?.league&&old?.profiles)state=old}catch{}}
   else if(online){
