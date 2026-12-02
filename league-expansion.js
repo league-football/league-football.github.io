@@ -239,3 +239,67 @@ async function exMakeShare(r){
  if(navigator.canShare?.({files:[file]})&&navigator.share){try{await navigator.share({files:[file],title:r.title});return}catch(e){if(e.name==='AbortError')return}}
  const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download='league-report.png';a.click();setTimeout(()=>URL.revokeObjectURL(u),2000)
 }
+
+/* Public generic alerts; only browser-local preference/read marker is persisted. */
+const noticeKinds={result:['نتیجه مسابقه منتشر یا اصلاح شد','matches'],schedule:['برنامه مسابقات به‌روزرسانی شد','matches'],cancelled:['یک مسابقه لغو شد','matches'],transfer:['نقل‌وانتقال جدید ثبت شد','transfers'],notice:['اطلاعیه رسمی لیگ به‌روزرسانی شد','news'],rules:['قوانین لیگ تغییر کرد','rules'],draw:['برنامه قرعه‌کشی منتشر شد','draw'],champion:['تیم به هدف قهرمانی رسید','table']};
+let noticeItems=[],noticeLoading=false,noticeReady=false,noticeMax=0,noticeTimer=false,noticeError=false;
+const noticePrefKey='league-notice-pref-v1',noticeSeenKey='league-notice-seen-v1',noticeDeviceKey='league-notice-device-v1';
+function exLocalGet(k,fallback=''){try{return localStorage.getItem(k)??fallback}catch{return fallback}}
+function exLocalPut(k,v){try{localStorage.setItem(k,String(v));return true}catch{return false}}
+function noticePref(){const p=exLocalGet(noticePrefKey,'all');return ['all','favorite','off'].includes(p)?p:'all'}
+function noticeSeen(){return Math.max(0,Number(exLocalGet(noticeSeenKey,'0'))||0)}
+function noticeFiltered(items=noticeItems,pref=noticePref(),fav=league?exFavoriteRead():''){if(pref==='off')return [];return items.filter(n=>Object.hasOwn(noticeKinds,n.kind)&&(pref!=='favorite'||!fav||(!n.home&&!n.away)||n.home===fav||n.away===fav))}
+function noticeCount(items=noticeItems){const seen=noticeSeen();return noticeFiltered(items).filter(n=>Number(n.id)>seen).length}
+function renderNoticeBell(){const b=$('#noticeBell'),badge=$('#noticeUnread');if(!b||!badge)return;b.onclick=()=>navigate('notices');const n=noticeCount();badge.hidden=n===0;badge.textContent=exN(Math.min(n,99))+(n>99?'+':'');b.setAttribute('aria-label','مرکز اعلان‌ها؛ '+exN(n)+' خوانده‌نشده')}
+function renderNotices(){
+ renderNoticeBell();const root=$('#noticeList');if(!root||location.hash!=='#notices')return;
+ const pref=$('#noticePreference'),status=$('#noticeStatus');pref.value=noticePref();pref.onchange=()=>{if(exLocalPut(noticePrefKey,pref.value)){renderNotices()}else status.textContent='ذخیره تنظیمات مرورگر ممکن نشد.'};
+ $('#noticeReadAll').onclick=()=>{exLocalPut(noticeSeenKey,Math.max(noticeSeen(),noticeMax));renderNotices()};$('#noticeRefresh').onclick=()=>refreshNotices();
+ const perm=$('#noticePermission');perm.textContent=exLocalGet(noticeDeviceKey)==='on'?'غیرفعال‌کردن اعلان دستگاه':'فعال‌کردن اعلان دستگاه';
+ perm.onclick=async()=>{if(exLocalGet(noticeDeviceKey)==='on'){exLocalPut(noticeDeviceKey,'off');renderNotices();return}if(!('Notification' in window)){status.textContent='این مرورگر اعلان دستگاه را پشتیبانی نمی‌کند.';return}try{const p=await Notification.requestPermission();if(p==='granted'){exLocalPut(noticeDeviceKey,'on');renderNotices();status.textContent='اعلان دستگاه در زمان باز بودن سایت فعال است.'}else status.textContent='اجازه اعلان از مرورگر دریافت نشد.'}catch{status.textContent='اجازه اعلان در این دستگاه در دسترس نیست.'}};
+ const items=noticeFiltered();status.textContent=noticeLoading?'در حال دریافت اعلان‌ها…':noticeError?'ارتباط با سرویس اعلان‌ها برقرار نیست.':noticePref()==='off'?'نمایش اعلان‌ها غیرفعال است.':'اعلان‌های عمومی ثبت‌شده پس از فعال‌سازی این قابلیت؛ ارسال پس‌زمینه هنوز فعال نیست.';
+ root.innerHTML=items.length?items.map(n=>'<button type="button" class="notice-entry" data-notice-route="'+noticeKinds[n.kind][1]+'"><span><b>'+esc(noticeKinds[n.kind][0])+'</b><small>'+esc([n.home,n.away].filter(Boolean).join(' – '))+' · '+esc(marketDate(n.created_at))+'</small></span>'+(Number(n.id)>noticeSeen()?'<i aria-label="خوانده نشده"></i>':'')+'</button>').join(''):'<p class="muted">اعلان قابل نمایش ثبت نشده است.</p>';
+ root.querySelectorAll('[data-notice-route]').forEach(b=>b.onclick=()=>navigate(b.dataset.noticeRoute));
+}
+async function refreshNotices(){
+ if(!online||!client||noticeLoading||connectionOffline()||document.hidden)return false;noticeLoading=true;renderNotices();
+ try{const {data,error}=await client.rpc('league_notices');if(error||!Array.isArray(data))throw Error('notices unavailable');const valid=data.filter(n=>Object.hasOwn(noticeKinds,n.kind)&&Number.isSafeInteger(Number(n.id))&&Number(n.id)>0);const max=Math.max(0,...valid.map(n=>Number(n.id)));
+  const newItems=noticeReady?noticeFiltered(valid).filter(n=>Number(n.id)>noticeMax):[];noticeItems=valid;noticeMax=Math.max(noticeMax,max);noticeReady=true;noticeError=false;
+  if(newItems.length&&exLocalGet(noticeDeviceKey)==='on'&&'Notification' in window&&Notification.permission==='granted'){const n=newItems[0],title=noticeKinds[n.kind][0];try{const reg=await navigator.serviceWorker?.getRegistration();if(reg)await reg.showNotification(title,{body:'برای مشاهده وارد سایت لیگ شوید.',icon:'league-icon.webp',tag:'league-notice-'+n.id});else new Notification(title,{body:'برای مشاهده وارد سایت لیگ شوید.',icon:'league-icon.webp'})}catch{}}
+  return true;
+ }catch{noticeError=true;return false}finally{noticeLoading=false;renderNotices()}
+}
+function startNoticeTimers(){if(noticeTimer)return;noticeTimer=true;refreshNotices();setInterval(()=>{if(!document.hidden&&!busy&&!authWorking)refreshNotices()},30000)}
+/* Private admin history and explicit reason before a state write. */
+function requestChangeReason(){
+ const dialog=$('#changeReasonDialog'),form=$('#changeReasonForm');
+ if(!dialog?.showModal||!form){const x=window.prompt('دلیل رسمی اصلاح اطلاعات (۳ تا ۵۰۰ نویسه)');return Promise.resolve(x&&x.trim().length>=3&&x.trim().length<=500?x.trim():null)}
+ return new Promise(resolve=>{let done=false;const finish=v=>{if(done)return;done=true;form.onsubmit=null;dialog.oncancel=null;dialog.onclose=null;$('#changeReasonCancel').onclick=null;dialog.close();resolve(v)};
+ form.reset();form.onsubmit=e=>{e.preventDefault();const v=form.elements.reason.value.trim();if(v.length>=3&&v.length<=500)finish(v)};dialog.oncancel=e=>{e.preventDefault();finish(null)};dialog.onclose=()=>finish(null);$('#changeReasonCancel').onclick=()=>finish(null);dialog.showModal()});
+}
+let activityEpoch=0,activityOwner=null,activityItems=[],activityLoading=false;
+function activityUID(){return !passwordSetup&&admin&&session?.user?.id?session.user.id:null}
+function clearActivity(){activityEpoch++;activityOwner=null;activityItems=[];activityLoading=false;const root=$('#activityContent'),status=$('#activityStatus');if(root)root.innerHTML='';if(status)status.textContent=''}
+const activityNames={teams:'تیم‌ها، امتیازات و بودجه‌ها',weeklyFixtures:'مسابقات',players:'بازیکنان',transferHistory:'نقل‌وانتقالات',gameRules:'قوانین بازی',transferRules:'قوانین نقل‌وانتقال',weeklyAwards:'منتخبان هفته',news:'اخبار',draws:'قرعه‌کشی',publishPlayers:'مجوز نمایش بازیکنان',publishContacts:'مجوز نمایش تماس'};
+function activityText(v){return v===null||v===undefined?'ثبت نشده':typeof v==='object'?JSON.stringify(v,null,2):String(v)}
+function activityDiffHTML(d){if(!d?.available)return '<p class="muted">نسخه قبل یا بعد این تغییر در آرشیو موجود نیست.</p>';return (d.changes||[]).map(x=>'<details class="rule-item"><summary>'+esc(activityNames[x.section]||x.section)+'</summary><div class="cards-2"><div><h4>پیش از تغییر</h4><pre>'+esc(activityText(x.old))+'</pre></div><div><h4>پس از تغییر</h4><pre>'+esc(activityText(x.new))+'</pre></div></div></details>').join('')||'<p class="muted">در بخش‌های قابل گزارش تغییری ثبت نشده است.</p>'}
+function renderActivity(){const root=$('#activityContent');if(!root||location.hash!=='#activity')return;const uid=activityUID();if(!uid){root.innerHTML='<div class="notice">این بخش فقط برای مدیران مجاز است.</div>';return}
+ if(activityOwner!==uid){root.innerHTML='<p class="muted">در حال بررسی دسترسی…</p>';return}
+ root.innerHTML='<form id="adminLabelForm" class="review-decision"><label>نام رسمی من در گزارش‌های خصوصی<input name="label" minlength="2" maxlength="60" required></label><button class="soft-btn" type="submit">ذخیره نام نمایشی</button></form><div class="stats-actions"><button id="activityReload" class="soft-btn" type="button">تازه‌سازی</button></div>'+activityItems.map(a=>'<article class="market-request"><h4>ثبت '+exN(a.revision)+' · '+esc(a.actor)+'</h4><p class="muted">'+esc(marketDate(a.date))+'</p><p>'+esc(a.reason||'دلیل در سوابق قدیمی ثبت نشده است.')+'</p><button class="soft-btn" type="button" data-activity-rev="'+esc(a.revision)+'">مشاهده تغییرات</button><div data-activity-detail="'+esc(a.revision)+'"></div></article>').join('')+(activityItems.length>=30?'<button id="activityMore" class="soft-btn" type="button">سوابق قدیمی‌تر</button>':'');
+ $('#activityReload').onclick=()=>loadActivity(false);const more=$('#activityMore');if(more)more.onclick=()=>loadActivity(true);
+ $('#adminLabelForm').onsubmit=async e=>{e.preventDefault();if(!activityUID()||connectionOffline())return;try{const v=e.target.elements.label.value.trim();if(v.length<2||v.length>60)return;const {data,error}=await client.rpc('league_admin_label',{label_arg:v});if(error||data!==true)throw Error();$('#activityStatus').textContent='نام نمایشی ثبت شد.';await loadActivity(false)}catch{$('#activityStatus').textContent='ثبت نام انجام نشد.'}};
+ root.querySelectorAll('[data-activity-rev]').forEach(b=>b.onclick=async()=>{const uid=activityUID(),epoch=activityEpoch;if(!uid)return;const target=root.querySelector('[data-activity-detail="'+b.dataset.activityRev+'"]');b.disabled=true;try{const {data,error}=await client.rpc('league_admin_activity_detail',{rev_arg:Number(b.dataset.activityRev)});if(error)throw Error();if(epoch===activityEpoch&&activityUID()===uid&&location.hash==='#activity')target.innerHTML=activityDiffHTML(data)}catch{if(epoch===activityEpoch)target.textContent='دریافت جزئیات انجام نشد.'}finally{b.disabled=false}});
+}
+async function loadActivity(more=false){const uid=activityUID();if(!uid||activityLoading||location.hash!=='#activity')return;const epoch=++activityEpoch;activityLoading=true;activityOwner=uid;if(!more)activityItems=[];renderActivity();try{const {data,error}=await client.rpc('league_admin_activity',{before_revision:more?activityItems.at(-1)?.revision:null});if(error||!Array.isArray(data))throw Error();if(epoch!==activityEpoch||activityUID()!==uid||location.hash!=='#activity')return;activityItems=more?activityItems.concat(data):data;$('#activityStatus').textContent='';renderActivity()}catch{if(epoch===activityEpoch)$('#activityStatus').textContent='دریافت گزارش خصوصی انجام نشد.'}finally{if(epoch===activityEpoch)activityLoading=false}}
+function openActivityPage(){const uid=activityUID();if(activityOwner&&activityOwner!==uid)clearActivity();renderActivity();if(uid&&!activityLoading&&activityOwner!==uid)loadActivity(false)}
+/* On-demand player value history; reasons are returned only to an authorized manager. */
+let valueEpoch=0;
+function clearValueView(){valueEpoch++;const root=$('#valueHistoryHost');if(root)root.innerHTML=''}
+function valueHistoryHTML(rows,allowReason){
+ const valid=rows.filter(x=>x.price!==null&&Number.isFinite(Number(x.price))&&Number(x.price)>=0);
+ if(!valid.length)return '<p class="muted">تاریخچه ارزش در دسترس نیست.</p>';
+ const max=Math.max(1,...valid.map(x=>Number(x.price))),w=330,h=145,x=i=>valid.length===1?165:25+i*280/(valid.length-1),y=v=>120-Number(v)/max*95;
+ const chart='<svg class="pro-chart" viewBox="0 0 330 145" role="img" aria-label="تاریخچه ارزش مجازی"><polyline points="'+valid.map((v,i)=>x(i)+','+y(v.price)).join(' ')+'" fill="none" stroke="#65e6ac" stroke-width="3"/>'+valid.map((v,i)=>'<circle cx="'+x(i)+'" cy="'+y(v.price)+'" r="4" fill="#65e6ac"><title>'+esc(exN(v.price))+'</title></circle>').join('')+'</svg>';
+ return chart+'<table class="league-compact"><thead><tr><th>زمان ثبت</th><th>ارزش (میلیون)</th><th>تغییر</th></tr></thead><tbody>'+valid.slice().reverse().map(v=>{const delta=v.old_price==null?null:Number(v.price)-Number(v.old_price);return '<tr><td>'+esc(v.date?marketDate(v.date):'تاریخ ثبت نشده')+'</td><td>'+exN(v.price)+'</td><td>'+esc(delta===null?'ثبت اولیه':(delta>0?'+':'')+exN(delta))+'</td></tr>'+(allowReason&&v.reason?'<tr><td colspan="3">'+esc(v.reason)+'</td></tr>':'')}).join('')+'</tbody></table><p class="muted">مقادیر از سوابق ثبت‌شده استخراج شده‌اند؛ تاریخ یا دلیل نامعلوم حدس زده نمی‌شود.</p>';
+}
+async function loadValueHistory(pid){const root=$('#valueHistoryHost');if(!root||!client||!online)return;const epoch=++valueEpoch,uid=session?.user?.id||null,wasAdmin=admin;try{const {data,error}=await client.rpc('league_value_history',{player_id_arg:pid});if(error||!Array.isArray(data))throw Error();if(epoch!==valueEpoch||location.hash!=='#profile/'+pid||uid!==(session?.user?.id||null)||wasAdmin!==admin)return;root.innerHTML='<h3>تاریخچه ارزش مجازی</h3>'+valueHistoryHTML(data,admin)}catch{if(epoch===valueEpoch&&location.hash==='#profile/'+pid)root.innerHTML='<h3>تاریخچه ارزش مجازی</h3><p class="muted">دریافت سوابق انجام نشد.</p>'}}
