@@ -1,0 +1,64 @@
+name: Live responsive browser verification
+on:
+  push:
+    branches: [qa-responsive-v42]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    container:
+      image: mcr.microsoft.com/playwright:v1.56.1-noble
+    steps:
+      - name: Install pinned browser test package
+        run: npm install --no-audit --no-fund --save-exact playwright@1.56.1
+      - name: Test live public site in mobile and iPad viewports
+        shell: bash
+        run: |
+          cat > test.cjs <<'EOF'
+          const {chromium,webkit,devices}=require('playwright');
+          const assert=require('node:assert/strict');
+          const url='https://league-football.github.io/?v=42';
+          const configs=[
+            ['Android phone',chromium,{...devices['Pixel 7']}],
+            ['iPhone',webkit,{...devices['iPhone 13']}],
+            ['iPad portrait',webkit,{...devices['iPad Pro 11'],viewport:{width:834,height:1194}}],
+            ['iPad landscape',webkit,{...devices['iPad Pro 11 landscape'],viewport:{width:1194,height:834}}]
+          ];
+          (async()=>{
+            let failures=0;
+            for(const [name,engine,settings] of configs){
+              const browser=await engine.launch({headless:true});
+              const context=await browser.newContext(settings);
+              const page=await context.newPage();
+              const errors=[];page.on('pageerror',()=>errors.push('runtime error'));
+              const check=async(label,fn)=>{try{assert.ok(await fn());console.log('PASS '+name+' / '+label)}catch{failures++;console.log('FAIL '+name+' / '+label)}};
+              try{
+                const response=await page.goto(url,{waitUntil:'domcontentloaded',timeout:45000});
+                await page.locator('#dashboardStandings .pro-race-card').first().waitFor({timeout:40000});
+                await check('live status and v42 source',async()=>response.ok()&&await page.locator('script[src="league-pro.js?v=2"]').count()===1);
+                await check('championship dashboard',async()=>await page.locator('#dashboardStandings .pro-race-card').count()===3);
+                await check('chart visible',async()=>await page.locator('#seasonProgress svg.pro-chart').isVisible());
+                await check('font loaded',async()=>await page.evaluate(async()=>{try{const f=await document.fonts.load('400 16px Vazirmatn','لیگ فوتبال');return f.length>0&&f.every(x=>x.status==='loaded')}catch{return false}}));
+                await check('dashboard fits viewport',async()=>await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+                for(const [route,id] of [['table','tablePage'],['matches','matchesPage'],['teams','teamsPage'],['players','playersPage'],['market','marketPage'],['admin','adminPage']]){
+                  await page.evaluate(r=>{location.hash=r},route);
+                  await page.locator('#'+id+'.active').waitFor({timeout:10000});
+                  await check(route+' visible and fits',async()=>await page.locator('#'+id).isVisible()&&await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+                }
+                await check('login form visible',async()=>await page.locator('#loginForm').isVisible());
+                await page.locator('#authRecoveryTab').click();
+                await check('recovery form visible',async()=>await page.locator('#recoverForm').isVisible());
+                await page.locator('#authLoginTab').click();
+                await check('return to login',async()=>await page.locator('#loginForm').isVisible());
+                await check('no uncaught JavaScript errors',()=>errors.length===0);
+              }catch{failures++;console.log('FAIL '+name+' / initialization or navigation')}
+              finally{await context.close();await browser.close()}
+            }
+            console.log('TOTAL FAILURES '+failures);
+            if(failures)process.exitCode=1;
+          })().catch(()=>{console.log('FAIL browser runner');process.exitCode=1});
+          EOF
+          node test.cjs
