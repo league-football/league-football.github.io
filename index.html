@@ -402,7 +402,7 @@ body::before{background:#166a65;opacity:.23;filter:blur(70px)}body::after{backgr
 
 .brand-logo{overflow:hidden;padding:0!important;background:transparent!important;flex-shrink:0}.brand-logo img{display:block;width:100%;height:100%;object-fit:contain;border-radius:inherit}.top-league-logo{display:block;width:36px;height:36px;object-fit:contain;border-radius:9px;flex-shrink:0}@media(min-width:1051px){.top-league-logo{display:none}}@media(max-width:480px){.top-league-logo{width:32px;height:32px}}
 </style>
-</head>
+<style>.auth-shell{width:min(100%,520px);margin:18px auto;padding:clamp(14px,3vw,26px);border:1px solid rgba(100,230,172,.24);border-radius:24px;background:rgba(6,23,33,.52);display:grid;gap:14px}.auth-brand{display:flex;align-items:center;gap:12px}.auth-brand img{width:54px;height:54px;border-radius:14px}.auth-brand h3,.auth-brand p{margin:0}.auth-switch{display:grid;grid-template-columns:1fr 1.5fr;gap:8px}.auth-switch .selected{background:#64e6ac;color:#08241b;font-weight:700}.auth-form{display:grid;gap:12px}.auth-label{display:grid;gap:6px}.auth-label input{width:100%;direction:ltr;text-align:left;min-height:44px;font-size:16px}.auth-form .primary-action{width:100%;min-height:48px}.auth-show{display:flex!important;align-items:center;gap:8px}.auth-show input{width:auto!important;min-height:0!important}.auth-shell details{margin:0}.auth-shell .soft-btn{min-height:44px}#adminStatus{white-space:pre-wrap;overflow-wrap:anywhere}</style></head>
 <body>
   <div class="app">
     <aside class="sidebar">
@@ -964,7 +964,7 @@ function showProfile(id,form=false){const p=league.players.find(p=>p.id===id);if
  marketBind($('#profileContent'));if(admin)$('#profileEdit').onclick=()=>showProfile(id,!form);if(form)$('#profileForm').onsubmit=async e=>{e.preventDefault();const values=Object.fromEntries(new FormData(e.target));values.name=values.name.trim();if(!values.name||league.players.some(x=>x.id!==id&&x.name===values.name)){ $('#profileStatus').textContent='نام خالی یا تکراری است.';return;}for(const k of ['number','price','biggestTransfer','cups','goals'])if(values[k]!==''){values[k]=Number(values[k]);if(!Number.isFinite(values[k])||values[k]<0||(k==='goals'&&!Number.isSafeInteger(values[k]))){$('#profileStatus').textContent='مقدار عددی نامعتبر است.';return;}}const n=copy(state);n.profiles[id]=values;const base=n.league.players.find(x=>x.id===id);if(base&&n.league.teams.some(t=>t.name===values.team))base.team=values.team;try{await save(n);showProfile(id);$('#profileStatus').textContent=preview?'در پیش‌نمایش محلی ذخیره شد.':'در دیتابیس آنلاین ذخیره شد.'}catch(err){$('#profileStatus').textContent=err.message}};
 }
 function navigate(route){if(location.hash==='#'+route)routePage();else location.hash=route}
-function routePage(){if(!state)return;const [page,id,mode]=(location.hash.slice(1)||'dashboard').split('/');const key=pages[page]?page:'dashboard';Object.entries(pages).forEach(([k,v])=>document.getElementById(v.el).classList.toggle('active',k===key));$$('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===(key==='profile'?'players':key==='team'?'teams':key)));$('#crumb').textContent=pages[key].label;$('#moreMenu').classList.remove('open');$('#moreBtn').setAttribute('aria-expanded','false');$('#moreBtn').classList.toggle('active',['team','teams','transfers','market','rules','admin','support','news','draw'].includes(key));if(key==='profile')showProfile(id);if(key==='team')showTeamDetail(id,mode==='edit');if(key==='market'){renderMarketPage();}if(key==='admin'){adminSection=adminSections.some(x=>x[0]===id)?id:'home';renderAdmin();}window.scrollTo(0,0)}
+function routePage(){if(!state&&!location.hash.startsWith('#admin'))return;const [page,id,mode]=(location.hash.slice(1)||'dashboard').split('/');const key=pages[page]?page:'dashboard';Object.entries(pages).forEach(([k,v])=>document.getElementById(v.el).classList.toggle('active',k===key));$$('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===(key==='profile'?'players':key==='team'?'teams':key)));$('#crumb').textContent=pages[key].label;$('#moreMenu').classList.remove('open');$('#moreBtn').setAttribute('aria-expanded','false');$('#moreBtn').classList.toggle('active',['team','teams','transfers','market','rules','admin','support','news','draw'].includes(key));if(key==='profile')showProfile(id);if(key==='team')showTeamDetail(id,mode==='edit');if(key==='market'){renderMarketPage();}if(key==='admin'){adminSection=adminSections.some(x=>x[0]===id)?id:'home';renderAdmin();}window.scrollTo(0,0)}
 function attachNav(){$$('[data-page]').forEach(b=>b.onclick=()=>navigate(b.dataset.page));$$('[data-page-link]').forEach(b=>b.onclick=()=>navigate(b.dataset.pageLink));$('#moreBtn').onclick=()=>$('#moreBtn').setAttribute('aria-expanded',String($('#moreMenu').classList.toggle('open')));window.addEventListener('hashchange',routePage);$('#playerSearch').oninput=applyPlayerFilter;$('#teamFilter').onchange=applyPlayerFilter;}
 
 const emptyMarket=()=>({admin:false,captain_team:null,listings:[],managed_listings:[],requests:[],events:[],unread:0,published:false});
@@ -1065,7 +1065,7 @@ async function marketDo(action,pid,rid,button){
  finally{busy=false;if(button)button.disabled=false;renderMarketNav()}
 }
 async function pollMarket(){
- if(!online||!client||busy||passwordSetup||marketRefreshing)return;
+ if(!online||!client||busy||passwordSetup||authWorking||marketRefreshing)return;
  marketRefreshing=true;try{const old=JSON.stringify(marketData);const ok=await refreshMarket();renderMarketNav();if(ok&&JSON.stringify(marketData)!==old){const page=location.hash.slice(1).split('/')[0];if(page==='market'){await fetchState();renderAll();renderMarketPage()}else if(page==='players'){applyPlayerFilter()}}}catch{}finally{marketRefreshing=false}
 }
 
@@ -1090,67 +1090,91 @@ async function save(n){if(!admin)throw Error('فقط مدیر مجاز به وی
 function downloadBackup(){const a=document.createElement('a');const u=URL.createObjectURL(new Blob([JSON.stringify({version:4,state},null,2)],{type:'application/json'}));a.href=u;a.download='league-full-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),2000)}
 const textInput=(name,label,value='',type='text')=>`<label>${label}<input name="${name}" type="${type}" value="${esc(value)}" required ${type==='password'?'autocomplete="new-password"':''}></label>`;
 
-const authLanding=location.origin+location.pathname;
-const initialAuthParams=new URLSearchParams(location.hash.slice(1));
-const initialAuthQuery=new URLSearchParams(location.search);
-
+const authLanding='https://league-football.github.io/';
+const initialAuthParams=new URLSearchParams(location.hash.slice(1)),initialAuthQuery=new URLSearchParams(location.search);
+const setupKey='league-password-setup-v3';
+let passwordSetup=false,authNotice='',authWorking=false,authMode=initialAuthQuery.get('auth')==='recovery'?'recovery':'login',authEmail='';
+const emailOK=e=>typeof e==='string'&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e.trim())&&e.length<=254;
+const goodPassword=p=>typeof p==='string'&&p.length>=12&&new TextEncoder().encode(p).length<=72;
 function readPasswordCallback(q,h){
- const type=h.get('type')||q.get('type')||'';
- const error=h.get('error_code')||q.get('error_code')||h.get('error')||q.get('error')||'';
- const tokenHash=q.get('token_hash')||h.get('token_hash')||'';
- const code=q.get('code')||'';
- const accessToken=h.get('access_token')||'';
- const refreshToken=h.get('refresh_token')||'';
- const active=!!(error||tokenHash||code||accessToken||refreshToken||['invite','recovery'].includes(type));
- return {active,type,error,tokenHash,code,accessToken,refreshToken};
-}
-async function completePasswordCallback(auth,callback){
- if(!callback.active)return null;
- if(callback.error)throw new Error('invalid_link');
- let result;
- if(callback.tokenHash&&['invite','recovery'].includes(callback.type)){
-   result=await auth.verifyOtp({token_hash:callback.tokenHash,type:callback.type});
- }else if(callback.accessToken&&callback.refreshToken&&['invite','recovery'].includes(callback.type)){
-   result=await auth.setSession({access_token:callback.accessToken,refresh_token:callback.refreshToken});
- }else if(callback.code){
-   result=await auth.exchangeCodeForSession(callback.code);
- }else throw new Error('missing_link_proof');
- if(result.error||!result.data?.session)throw result.error||new Error('invalid_link');
- const verified=await auth.getUser();
- if(verified.error||!verified.data?.user||verified.data.user.id!==result.data.session.user?.id)throw new Error('invalid_link');
- return result.data.session;
+ const type=h.get('type')||q.get('type')||'',error=h.get('error_code')||q.get('error_code')||h.get('error')||q.get('error')||'',tokenHash=q.get('token_hash')||h.get('token_hash')||'',code=q.get('code')||'',accessToken=h.get('access_token')||'',refreshToken=h.get('refresh_token')||'';
+ return {active:!!(error||tokenHash||code||accessToken||refreshToken||['invite','recovery'].includes(type)),type,error,tokenHash,code,accessToken,refreshToken};
 }
 const passwordCallback=readPasswordCallback(initialAuthQuery,initialAuthParams);
-
-let passwordSetup=false, authNotice='';
-const emailOK=e=>typeof e==='string'&&e.includes('@')&&e.length<=254;
-const goodPassword=p=>typeof p==='string'&&p.length>=12&&new TextEncoder().encode(p).length<=72;
-function passwordForm(label){return '<form id="newPasswordForm"><h4>'+label+'</h4>'+textInput('password','رمز جدید','','password')+textInput('confirm','تکرار رمز جدید','','password')+'<button class="primary-action">ذخیره رمز جدید</button></form>'}
-function authErrorText(e){const c=e?.code||'';if(c==='over_email_send_rate_limit')return 'سقف ارسال ایمیل سرور پر شده است؛ درخواست جدید نفرستید و آخرین ایمیل بازیابی را بررسی کنید.';if(c==='over_request_rate_limit'||e?.status===429)return 'تعداد درخواست‌ها بیش از حد مجاز است. پس از رفع محدودیت دوباره امتحان کنید.';if(c==='email_address_not_authorized')return 'سرویس ارسال ایمیل این آدرس را پشتیبانی نمی‌کند؛ تنظیمات ارسال ایمیل مدیر سایت باید بررسی شود.';if(c==='email_not_confirmed')return 'ابتدا ایمیل حساب را تأیید کنید.';if(c==='invalid_credentials')return 'ایمیل یا رمز صحیح نیست. از بازیابی رمز همان حساب استفاده کنید.';if(c==='otp_expired')return 'لینک منقضی شده یا قبلاً مصرف شده است.';if(e?.status>=500)return 'سرویس ورود موقتاً مشکل دارد.';return 'ورود یا بازیابی انجام نشد. اتصال و تنظیمات حساب را بررسی کنید.';}
-function adminAuthForm(){return '<form id="loginForm">'+textInput('email','ایمیل مدیر یا کاپیتان','','email')+textInput('password','رمز عبور','','password')+'<button class="primary-action">ورود</button></form><hr><form id="recoverForm"><h4>تعیین یا بازیابی رمز عبور</h4><p>ایمیل همان حساب را وارد کنید. لینک تعیین رمز برای سایت اصلی لیگ درخواست می‌شود. فقط آخرین ایمیل را باز کنید.</p>'+textInput('email','ایمیل حساب','','email')+'<button class="soft-btn">ارسال لینک جدید</button></form>'}
-async function refreshAuthView(){const result=await client.auth.getUser();session=(await client.auth.getSession()).data.session;admin=!passwordSetup&&!result.error&&result.data.user?.app_metadata?.league_admin===true;await fetchState();renderAll();navigate('admin');renderAdmin();}
-function renderAdmin(){
- const box=$('#authBox'),ed=$('#adminEditor');$('#adminPage .section-title h3').textContent=passwordSetup?'ساخت رمز عبور جدید':admin?'پنل مدیریت لیگ':marketCaptain()?'حساب کاپیتان':'ورود مدیر یا کاپیتان';ed.hidden=!admin||passwordSetup;ed.innerHTML='';box.innerHTML='';
- $('#adminMode').textContent=preview?'پیش‌نمایش خصوصی؛ ویرایش فقط در این مرورگر ذخیره می‌شود.':online?'ورود امن با ایمیل تأییدشده و رمز شخصی.':'اتصال آنلاین برقرار نیست.';
- if(preview){box.innerHTML='<button id="previewToggle" class="soft-btn">'+(admin?'خروج از حالت آزمایشی':'فعال کردن ویرایش آزمایشی')+'</button>';$('#previewToggle').onclick=()=>{admin=!admin;renderAll();renderAdmin()};}
- else if(online&&passwordSetup&&session){
- box.innerHTML='<p class="notice">لینک شما تأیید شد. رمز شخصی جدید را برای حساب خودتان تعیین کنید.</p>'+passwordForm('ساخت رمز عبور جدید')+'<button id="cancelSetup" class="soft-btn">خروج و دریافت لینک جدید</button>';
- $('#newPasswordForm').onsubmit=async e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.target));if(!goodPassword(v.password)||v.password!==v.confirm){message('رمز باید حداقل ۱۲ نویسه باشد و تکرار آن یکسان باشد.');return}try{const res=await client.auth.updateUser({password:v.password});if(res.error)throw res.error;await client.auth.signOut({scope:'global'});session=null;passwordSetup=false;admin=false;await fetchState();renderAll();renderAdmin();message('رمز ذخیره شد. اکنون با ایمیل و رمز جدید وارد شوید.')}catch(err){message('ذخیره رمز انجام نشد؛ لینک تازه دریافت کنید.')}};
- $('#cancelSetup').onclick=async()=>{await client.auth.signOut();session=null;passwordSetup=false;admin=false;await fetchState();renderAll();renderAdmin()};
- }else if(online&&!admin&&!marketCaptain()){
- box.innerHTML=adminAuthForm();$('#loginForm').elements.email.addEventListener('input',()=>{if(!$('#recoverForm').elements.email.dataset.edited)$('#recoverForm').elements.email.value=$('#loginForm').elements.email.value});$('#recoverForm').elements.email.addEventListener('input',()=>{$('#recoverForm').elements.email.dataset.edited='1'});
- $('#loginForm').onsubmit=async e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.target));try{await login(v.email,v.password)}catch(err){message(err.message)}};
- $('#recoverForm').onsubmit=async e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.target));if(!emailOK(v.email)){message('ایمیل معتبر وارد کنید.');return}const btn=e.target.querySelector('button');btn.disabled=true;try{const res=await client.auth.resetPasswordForEmail(v.email.trim(),{redirectTo:'https://league-football.github.io/'});if(res.error){message(authErrorText(res.error));return}message('اگر این ایمیل ثبت شده باشد، لینک تعیین رمز ارسال می‌شود. آخرین ایمیل را باز کنید.')}catch{message('ارتباط با سرویس ورود برقرار نشد.')}finally{btn.disabled=false}};
- }else if(online&&(admin||marketCaptain())){
- box.innerHTML=(marketCaptain()?'<div class="notice">کاپیتان تیم '+esc(marketCaptain())+(admin?' · مدیر لیگ':'')+' <button type="button" class="soft-btn" id="goCaptainMarket">مرکز معاملات</button></div>':'')+'<button id="logout" class="soft-btn">خروج از حساب</button><details><summary>تغییر رمز حساب خودم</summary><form id="changeForm">'+textInput('current','رمز فعلی','','password')+textInput('password','رمز جدید','','password')+textInput('confirm','تکرار رمز جدید','','password')+'<button class="primary-action">تغییر رمز</button></form></details>';
- if($('#goCaptainMarket'))$('#goCaptainMarket').onclick=()=>navigate('market');
- $('#logout').onclick=async()=>{await client.auth.signOut();session=null;admin=false;await fetchState();renderAll();renderAdmin()};
- $('#changeForm').onsubmit=async e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.target));if(!goodPassword(v.password)||v.password!==v.confirm||v.password===v.current){message('رمز جدید معتبر و متفاوت انتخاب کنید.');return}try{const user=(await client.auth.getUser()).data.user;if(!user?.email)throw Error();const proof=await client.auth.signInWithPassword({email:user.email,password:v.current});if(proof.error||proof.data.user?.id!==user.id)throw Error();const changed=await client.auth.updateUser({password:v.password});if(changed.error)throw changed.error;await client.auth.signOut({scope:'global'});session=null;admin=false;await fetchState();renderAll();renderAdmin();message('رمز تغییر کرد. دوباره وارد شوید.')}catch{message('تغییر رمز انجام نشد. رمز فعلی را بررسی کنید.')}};
- }
- if(admin&&!passwordSetup)renderEditor();
- if(authNotice){message(authNotice);authNotice=''}
+async function completePasswordCallback(auth,c){
+ if(!c.active)return null;if(c.error)throw Error('invalid_link');
+ let r;
+ if(c.tokenHash&&['invite','recovery'].includes(c.type))r=await auth.verifyOtp({token_hash:c.tokenHash,type:c.type});
+ else if(c.accessToken&&c.refreshToken&&['invite','recovery'].includes(c.type))r=await auth.setSession({access_token:c.accessToken,refresh_token:c.refreshToken});
+ else if(c.code&&(!c.type||['invite','recovery'].includes(c.type)))r=await auth.exchangeCodeForSession(c.code);
+ else throw Error('missing_link_proof');
+ if(r.error||!r.data?.session?.user?.id)throw r.error||Error('invalid_link');
+ const u=await auth.getUser();if(u.error||u.data?.user?.id!==r.data.session.user.id||!u.data.user.email_confirmed_at)throw Error('invalid_link');
+ return r.data.session;
 }
-async function login(email,password){if(!emailOK(email))throw Error('ایمیل معتبر وارد کنید.');const res=await client.auth.signInWithPassword({email:email.trim(),password});if(res.error)throw Error(authErrorText(res.error));session=res.data.session;admin=res.data.user?.app_metadata?.league_admin===true;await fetchState();if(!admin&&!marketCaptain()){const roleUnavailable=!marketAvailable;await client.auth.signOut();session=null;marketData=emptyMarket();await fetchState();renderAll();throw Error(roleUnavailable?'ارتباط با سرویس بررسی مجوز کاپیتان برقرار نشد؛ دوباره امتحان کنید.':'این حساب هنوز به هیچ تیمی به عنوان کاپیتان اختصاص داده نشده است.')}renderAll();renderAdmin();message(admin?'ورود مدیر موفق بود.':'ورود کاپیتان موفق بود.');if(!admin&&marketCaptain())navigate('market');}
+function rememberSetup(s){try{if(s?.user?.id)sessionStorage.setItem(setupKey,JSON.stringify({id:s.user.id,expires:Date.now()+1800000}));else sessionStorage.removeItem(setupKey)}catch{}}
+function resumeSetup(s){try{const m=JSON.parse(sessionStorage.getItem(setupKey)||'null');return !!(s?.user?.id&&m?.id===s.user.id&&m.expires>Date.now())}catch{return false}}
+function authErrorText(e){const c=e?.code||'';if(c==='over_email_send_rate_limit')return 'محدودیت ارسال ایمیل فعال است. آخرین ایمیل و Spam را بررسی کنید؛ پشت سر هم درخواست نفرستید.';if(c==='over_request_rate_limit'||e?.status===429)return 'درخواست بیش از حد مجاز است؛ بعد از رفع محدودیت دوباره امتحان کنید.';if(c==='email_address_not_authorized')return 'سرویس ایمیل این آدرس را پشتیبانی نمی‌کند؛ مدیر باید تنظیمات ایمیل را بررسی کند.';if(c==='email_not_confirmed')return 'ایمیل هنوز تأیید نشده است. ابتدا دعوت‌نامه را باز کنید.';if(c==='invalid_credentials')return 'ایمیل یا رمز اشتباه است. در صورت نیاز گزینه تعیین یا بازیابی رمز را بزنید.';if(c==='otp_expired')return 'لینک منقضی شده یا قبلاً استفاده شده است.';if(c==='weak_password')return 'رمز جدید ضعیف است؛ رمزی قوی‌تر انتخاب کنید.';if(c==='same_password')return 'رمز جدید باید با رمز قبلی متفاوت باشد.';return 'عملیات انجام نشد. اتصال اینترنت را بررسی و دوباره امتحان کنید.';}
+async function authorizeSession(api,s){
+ if(!s?.user?.id)throw Error('نشست ورود معتبر نیست.');
+ const u=await api.auth.getUser();if(u.error||u.data?.user?.id!==s.user.id||!u.data.user.email_confirmed_at)throw Error('ایمیل یا نشست ورود تأیید نشده است.');
+ const r=await api.rpc('league_market_view');if(r.error||!r.data)throw Error('ارتباط با سرویس بررسی دسترسی برقرار نشد. دوباره امتحان کنید.');
+ const isAdmin=r.data.admin===true&&u.data.user.app_metadata?.league_admin===true,captain=typeof r.data.captain_team==='string'&&r.data.captain_team?r.data.captain_team:null;
+ if(!isAdmin&&!captain)throw Error('این حساب مجوز مدیریت یا کاپیتانی ندارد. با مدیر لیگ بررسی کنید.');
+ return {admin:isAdmin,captain,market:r.data};
+}
+async function requestRecovery(auth,email){if(!emailOK(email))throw Error('ایمیل معتبر وارد کنید.');const r=await auth.resetPasswordForEmail(email.trim(),{redirectTo:authLanding});if(r.error)throw Error(authErrorText(r.error));return true}
+async function saveNewPassword(auth,password,confirm){if(!goodPassword(password)||password!==confirm)throw Error('رمز باید حداقل ۱۲ نویسه باشد و تکرار آن یکسان باشد.');const r=await auth.updateUser({password});if(r.error)throw Error(authErrorText(r.error));return true}
+async function syncAuthData(){try{await fetchState();renderAll();return true}catch{authNotice='دریافت اطلاعات لیگ مشکل دارد؛ صفحه را تازه‌سازی کنید.';return false}}
+async function clearAuth(scope='local'){const r=await client.auth.signOut({scope});if(r?.error)throw Error(authErrorText(r.error));rememberSetup(null);passwordSetup=false;session=null;admin=false;marketData=emptyMarket();marketAvailable=false}
+async function login(email,password){
+ if(!emailOK(email)||!password)throw Error('ایمیل و رمز را وارد کنید.');
+ const r=await client.auth.signInWithPassword({email:email.trim(),password});if(r.error)throw Error(authErrorText(r.error));
+ let role;try{role=await authorizeSession(client,r.data.session)}catch(err){await clearAuth();await syncAuthData();throw err}
+ session=r.data.session;rememberSetup(null);passwordSetup=false;admin=role.admin;marketData=role.market;marketAvailable=true;
+ const loaded=await syncAuthData();renderAdmin();message(admin?'ورود مدیر موفق بود.':'ورود کاپیتان موفق بود.');if(!admin&&loaded)navigate('market');
+}
+async function initLeagueAuth(){
+ if(passwordCallback.active){
+  try{session=await completePasswordCallback(client.auth,passwordCallback);passwordSetup=true;rememberSetup(session);authMode='login'}
+  catch{try{await clearAuth()}catch{}session=null;admin=false;passwordSetup=false;rememberSetup(null);authMode='recovery';authNotice='لینک دعوت یا تعیین رمز نامعتبر، منقضی یا مصرف شده است. اگر حساب شما ثبت شده، لینک جدید درخواست کنید.'}
+  history.replaceState(null,'',authLanding+'#admin');
+ }else{
+  const {data}=await client.auth.getSession();session=data?.session||null;
+  if(session&&resumeSetup(session)){const u=await client.auth.getUser();passwordSetup=!u.error&&u.data?.user?.id===session.user.id&&!!u.data.user.email_confirmed_at;if(passwordSetup)history.replaceState(null,'',authLanding+'#admin');else await clearAuth()}
+ }
+ admin=false;if(session&&!passwordSetup){try{const role=await authorizeSession(client,session);admin=role.admin;marketData=role.market;marketAvailable=true}catch(e){try{await clearAuth()}catch{}session=null;admin=false;authNotice=e.message}}
+}
+const authInput=(name,label,type,auto,value='')=>'<label class="auth-label">'+label+'<input name="'+name+'" type="'+type+'" autocomplete="'+auto+'" '+(type==='email'?'inputmode="email" maxlength="254" ':'')+'value="'+esc(value)+'" required></label>';
+const showPass='<label class="auth-show"><input type="checkbox" data-show-password> نمایش رمز</label>';
+function passwordForm(label){return '<form id="newPasswordForm" class="auth-form"><h4>'+label+'</h4>'+authInput('password','رمز جدید (حداقل ۱۲ نویسه)','password','new-password')+authInput('confirm','تکرار رمز جدید','password','new-password')+showPass+'<button class="primary-action" type="submit">ذخیره رمز جدید</button></form>'}
+function adminAuthForm(){
+ const tabs='<div class="auth-switch"><button type="button" class="soft-btn '+(authMode==='login'?'selected':'')+'" id="authLoginTab">ورود</button><button type="button" class="soft-btn '+(authMode==='recovery'?'selected':'')+'" id="authRecoveryTab">تعیین یا بازیابی رمز</button></div>';
+ return '<div class="auth-shell"><div class="auth-brand"><img src="league-icon.webp?v=1" alt=""><div><h3>حساب لیگ فوتبال</h3><p class="muted">ورود مدیران و کاپیتان‌ها</p></div></div>'+tabs+(authMode==='login'?'<form id="loginForm" class="auth-form">'+authInput('email','ایمیل حساب','email','username',authEmail)+authInput('password','رمز عبور','password','current-password')+showPass+'<button class="primary-action" type="submit">ورود به حساب</button></form>':'<form id="recoverForm" class="auth-form"><p class="muted">برای حسابی که مدیر لیگ ثبت کرده، لینک تعیین رمز درخواست کنید. اگر دعوت‌نامه معتبر دارید، همان را باز کنید.</p>'+authInput('email','ایمیل حساب','email','email',authEmail)+'<button class="primary-action" type="submit">ارسال لینک تعیین رمز</button><p class="muted">صندوق ورودی و Spam را بررسی کنید. رمز در سایت تعیین می‌شود، نه در ایمیل.</p></form>')+'</div>';
+}
+async function authTask(form,work){if(authWorking)return;authWorking=true;const btn=form?.querySelector('button[type="submit"],button:not([type])');if(btn)btn.disabled=true;message('در حال بررسی…');try{await work()}catch(e){message(e?.message||'عملیات انجام نشد.')}finally{authWorking=false;if(btn)btn.disabled=false}}
+function renderAdmin(){
+ const box=$('#authBox'),ed=$('#adminEditor');$('#adminPage .section-title h3').textContent=passwordSetup?'تعیین رمز عبور':admin?'پنل مدیریت لیگ':marketCaptain()?'حساب کاپیتان':'ورود مدیر یا کاپیتان';ed.hidden=!admin||passwordSetup;ed.innerHTML='';box.innerHTML='';
+ $('#adminMode').textContent=preview?'پیش‌نمایش خصوصی؛ ویرایش فقط در این مرورگر ذخیره می‌شود.':online?'ورود با ایمیل ثبت‌شده و رمز شخصی':'اتصال آنلاین برقرار نیست.';
+ if(preview){box.innerHTML='<button id="previewToggle" class="soft-btn">'+(admin?'خروج از حالت آزمایشی':'فعال کردن ویرایش آزمایشی')+'</button>';$('#previewToggle').onclick=()=>{admin=!admin;renderAll();renderAdmin()}}
+ else if(online&&passwordSetup&&session){
+ box.innerHTML='<div class="auth-shell"><p class="notice">لینک تأیید شد؛ اکنون رمز خودتان را تعیین کنید.</p>'+passwordForm('رمز شخصی جدید')+'<button id="cancelSetup" type="button" class="soft-btn">لغو و بازگشت به ورود</button></div>';
+ $('#newPasswordForm').onsubmit=e=>{e.preventDefault();const form=e.target,v=Object.fromEntries(new FormData(form));return authTask(form,async()=>{await saveNewPassword(client.auth,v.password,v.confirm);authEmail=session?.user?.email||'';await clearAuth('global');authMode='login';await syncAuthData();renderAdmin();message('رمز ذخیره شد. با ایمیل و رمز جدید وارد شوید.')})};
+ $('#cancelSetup').onclick=()=>authTask(null,async()=>{await clearAuth();authMode='recovery';await syncAuthData();renderAdmin();message('برای ادامه از لینک معتبر استفاده کنید.')});
+ }else if(online&&!admin&&!marketCaptain()){
+ box.innerHTML=adminAuthForm();
+ for(const [id,mode] of [['authLoginTab','login'],['authRecoveryTab','recovery']])$('#'+id).onclick=()=>{if(authWorking)return;const field=box.querySelector('input[name=email]');authEmail=field?.value||authEmail;authMode=mode;renderAdmin();message('')};
+ if($('#loginForm'))$('#loginForm').onsubmit=e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.target));authEmail=v.email;return authTask(e.target,()=>login(v.email,v.password))};
+ if($('#recoverForm'))$('#recoverForm').onsubmit=e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.target));authEmail=v.email;return authTask(e.target,async()=>{await requestRecovery(client.auth,v.email);message('درخواست پذیرفته شد. اگر حساب ثبت شده باشد، ایمیل ارسال می‌شود. فقط آخرین لینک را باز کنید.')})};
+ }else if(online&&(admin||marketCaptain())){
+ box.innerHTML='<div class="auth-shell"><div class="notice">'+(admin?'مدیر لیگ':'حساب کاپیتان')+(marketCaptain()?' · تیم '+esc(marketCaptain()):'')+'</div>'+(marketCaptain()?'<button type="button" class="primary-action" id="goCaptainMarket">مرکز معاملات</button>':'')+'<button id="logout" type="button" class="soft-btn">خروج از حساب</button><details><summary>تغییر رمز حساب خودم</summary><form id="changeForm" class="auth-form">'+authInput('current','رمز فعلی','password','current-password')+authInput('password','رمز جدید','password','new-password')+authInput('confirm','تکرار رمز جدید','password','new-password')+showPass+'<button type="submit" class="primary-action">تغییر رمز</button></form></details></div>';
+ if($('#goCaptainMarket'))$('#goCaptainMarket').onclick=()=>navigate('market');
+ $('#logout').onclick=()=>authTask(null,async()=>{await clearAuth();authMode='login';await syncAuthData();renderAdmin();message('از حساب خارج شدید.')});
+ $('#changeForm').onsubmit=e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.target));return authTask(e.target,async()=>{if(!goodPassword(v.password)||v.password!==v.confirm||v.password===v.current)throw Error('رمز جدید معتبر و متفاوت انتخاب کنید.');const u=await client.auth.getUser();if(u.error||!u.data.user?.email)throw Error('ابتدا دوباره وارد شوید.');const proof=await client.auth.signInWithPassword({email:u.data.user.email,password:v.current});if(proof.error||proof.data.user?.id!==u.data.user.id)throw Error('رمز فعلی صحیح نیست.');await saveNewPassword(client.auth,v.password,v.confirm);authEmail=u.data.user.email;await clearAuth('global');authMode='login';await syncAuthData();renderAdmin();message('رمز تغییر کرد. دوباره وارد شوید.')})};
+ }
+ box.querySelectorAll('[data-show-password]').forEach(c=>c.onchange=()=>c.closest('form').querySelectorAll('input[name=password],input[name=confirm],input[name=current]').forEach(i=>i.type=c.checked?'text':'password'));
+ if(admin&&!passwordSetup&&state&&league)renderEditor();if(authNotice){message(authNotice);authNotice=''}
+}
 const collections=[['news','ویرایش گزارش‌ها و اخبار قبلی',[['date','تاریخ'],['category','نوع گزارش'],['title','عنوان'],['text','متن','textarea']]],['draws','گزارش متنی قرعه‌کشی',[['date','تاریخ'],['title','عنوان'],['text','برنامه','textarea']]],['support','مسئولان پشتیبانی',[['title','عنوان'],['icon','نماد'],['hours','ساعات','textarea'],['phone','شماره'],['whatsapp','لینک واتساپ'],['telegram','لینک تلگرام'],['call','لینک تماس']]],['channels','کانال‌ها',[['platform','پیام‌رسان'],['title','عنوان'],['url','لینک']]],['league.resultsHistory','نتایج مسابقات',[['date','تاریخ'],['summary','خلاصه'],['results','نتایج (هر سطر یک نتیجه)','array']]],['league.schedule8Azar','آرشیو برنامه ۸ آذر',[['break','زنگ'],['fixture','بازی (با عبارت مقابل)'],['type','نوع'],['pre','توضیحات']]],['league.latestTransfers','نقل‌وانتقالات جدید',[['title','عنوان'],['text','شرح','textarea']]],['league.transferHistory','تاریخچه انتقال',[['title','عنوان'],['text','شرح','textarea']]],['league.loans','قرضی‌ها',[['player','بازیکن'],['owner','مالک'],['host','میزبان'],['term','مدت'],['state','وضعیت']]],['league.statuses','وضعیت‌ها',[['title','عنوان'],['text','شرح','textarea']]],['league.captains','کاپیتان‌ها',[['team','تیم'],['name','نام'],['note','توضیح']]]];
 function access(o,path){return path.split('.').reduce((v,k)=>v?.[k],o)}
 function assign(o,path,v){const keys=path.split('.');const k=keys.pop();keys.reduce((a,x)=>a[x],o)[k]=v}
@@ -1261,6 +1285,6 @@ function renderWeeklyMatchEditor(finish){
  publishBtn.onclick=async()=>{if(!draft.length)return;const n=copy(state);const all=n.league.weeklyFixtures||[];if(draft.some(m=>all.some(x=>x.date===m.date&&Number(x.slot)===m.slot))){invalidate();message('برنامه تغییر کرده؛ دوباره قرعه بزنید.');return}n.league.weeklyFixtures=all.concat(draft);const published=fixtureWeek(draft[0].date);n.league.activeFixtureWeek=published>activeFixtureWeek()?published:activeFixtureWeek();n.league.weeklyDrawSettings=readSettings();if(await finish(n))draft=[]};
 }
 
-async function start(){attachNav();try{if(preview){state=copy(window.LEAGUE_PREVIEW);try{const old=JSON.parse(localStorage.getItem('league-v4-private-preview'));if(old?.league&&old?.profiles)state=old}catch{};}else if(online){client=window.supabase.createClient(config.url,config.anonKey,{auth:{detectSessionInUrl:!passwordCallback.active}});if(passwordCallback.active){try{session=await completePasswordCallback(client.auth,passwordCallback);passwordSetup=!!session;}catch(err){try{await client.auth.signOut({scope:'local'})}catch{}session=null;passwordSetup=false;authNotice='لینک دعوت یا تعیین رمز معتبر نیست، منقضی شده یا قبلاً استفاده شده است. از بخش تعیین یا بازیابی رمز، لینک جدید بگیرید.';}history.replaceState(null,'',authLanding+'#admin');}else{const {data}=await client.auth.getSession();session=data.session;}admin=!passwordSetup&&session?.user?.app_metadata?.league_admin===true;await fetchState();}else throw Error('ابتدا آدرس Supabase و کلید عمومی آن را در config.js وارد کنید.');renderAll();routePage();if(online){setInterval(pollMarket,12000);setInterval(async()=>{if(admin||busy||passwordSetup)return;try{const old=revision;await fetchState();if(old!==revision){renderAll();routePage()}}catch{}},20000);}}catch(err){console.error('League startup failed',err);const root=$('#dashboardPage');let banner=$('#startupError');if(!banner){banner=document.createElement('div');banner.id='startupError';banner.className='notice';banner.setAttribute('role','alert');root.prepend(banner)}banner.innerHTML='<p>بارگذاری کامل نشد. برای تلاش مجدد صفحه را تازه‌سازی کنید.</p><button class="soft-btn" type="button" id="retryStartup">تلاش مجدد</button>';$('#retryStartup').onclick=()=>location.reload();$('#crumb').textContent='اتصال به سایت';}}
+async function start(){attachNav();try{if(preview){state=copy(window.LEAGUE_PREVIEW);try{const old=JSON.parse(localStorage.getItem('league-v4-private-preview'));if(old?.league&&old?.profiles)state=old}catch{};}else if(online){client=window.supabase.createClient(config.url,config.anonKey,{auth:{detectSessionInUrl:false,flowType:'implicit'}});await initLeagueAuth();try{await fetchState()}catch(e){if(location.hash.startsWith('#admin')){routePage();return}throw e}}else throw Error('ابتدا آدرس Supabase و کلید عمومی آن را در config.js وارد کنید.');renderAll();routePage();if(online){setInterval(pollMarket,12000);setInterval(async()=>{if(admin||busy||passwordSetup||authWorking||location.hash.startsWith('#admin'))return;try{const old=revision;await fetchState();if(old!==revision){renderAll();routePage()}}catch{}},20000);}}catch(err){console.error('League startup failed',err);const root=$('#dashboardPage');let banner=$('#startupError');if(!banner){banner=document.createElement('div');banner.id='startupError';banner.className='notice';banner.setAttribute('role','alert');root.prepend(banner)}banner.innerHTML='<p>بارگذاری کامل نشد. برای تلاش مجدد صفحه را تازه‌سازی کنید.</p><button class="soft-btn" type="button" id="retryStartup">تلاش مجدد</button>';$('#retryStartup').onclick=()=>location.reload();$('#crumb').textContent='اتصال به سایت';}}
 start();
 </script></body></html>
