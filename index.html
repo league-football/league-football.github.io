@@ -538,17 +538,22 @@ body::before{background:#166a65;opacity:.23;filter:blur(70px)}body::after{backgr
 <section class="page" id="newsPage"><div class="card glass"><div class="section-title"><h3>اخبار و گزارش‌های لیگ</h3></div><div class="list" id="newsList"></div></div></section>
 <section class="page" id="drawPage"><div class="card glass"><div class="section-title"><h3>قرعه‌کشی و برنامه مسابقات</h3></div><div class="list" id="drawList"></div></div></section>
 <section class="page" id="transfersPage">
-          <div class="cards-2">
-            <div class="card glass">
-              <div class="section-title"><div><h3>آخرین جابه‌جایی‌های مهم</h3><p>خلاصه مستقیم از پرونده</p></div></div>
-              <div class="rules" id="latestTransfers"></div>
-            </div>
-            <div class="card glass">
-              <div class="section-title"><div><h3>قرضی فعال / پایان‌یافته</h3><p>مرور قراردادها</p></div></div>
-              <div class="list" id="loansList"></div>
-            </div>
+          <div class="card glass">
+            <div class="section-title"><div><h3>قرضی‌ها</h3><p>قراردادهای قرضی فعال و پایان‌یافته</p></div></div>
+            <div class="list" id="loansList"></div>
           </div>
-
+          <div class="card glass">
+            <div class="section-title"><div><h3>محرومان و وضعیت بازیکنان</h3></div></div>
+            <div class="list" id="transferStatuses"></div>
+          </div>
+          <div class="card glass">
+            <div class="section-title"><div><h3>لیست فروش</h3></div></div>
+            <div class="list" id="transferSaleList"></div>
+          </div>
+          <div class="card glass">
+            <div class="section-title"><div><h3>آخرین جابه‌جایی‌های مهم</h3><p>خلاصه مستقیم از پرونده</p></div></div>
+            <div class="rules" id="latestTransfers"></div>
+          </div>
           <div class="card glass">
             <div class="section-title"><div><h3>دفترچه رویدادهای نقل‌وانتقالاتی تاریخی</h3><p>برای فهم گذشته؛ نه برگشت‌دادن بازیکن به تیم قدیمی</p></div></div>
             <div class="cards-2" id="transferHistory"></div>
@@ -713,6 +718,12 @@ function displayStoredDate(v){return jalaliInput(v)||String(v??'')}
     }
 
     function renderTransfers(){
+      const statuses=Array.isArray(league.statuses)?league.statuses:[];
+      const isSale=p=>/لیست\s*فروش/.test(String(p.text||'')+' '+String(p.title||''));
+      const statusCard=p=>`<div class="rule-item"><h4>${esc(p.title)}</h4><p>${esc(p.text)}</p></div>`;
+      $('#transferStatuses').innerHTML=statuses.filter(p=>!isSale(p)).map(statusCard).join('')||'<div class="empty">وضعیت دیگری برای نمایش ثبت نشده است.</div>';
+      $('#transferSaleList').innerHTML=statuses.filter(isSale).map(statusCard).join('')||'<div class="empty">بازیکنی برای نمایش در لیست فروش ثبت نشده است.</div>';
+
       $('#latestTransfers').innerHTML = league.latestTransfers.map(t=>`<div class="rule-item"><h4>${esc(t.title)}</h4><p>${esc(t.text)}</p></div>`).join('');
       $('#loansList').innerHTML = league.loans.map(l=>`
         <div class="loan-item">
