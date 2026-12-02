@@ -971,7 +971,7 @@ function navigate(route){if(location.hash==='#'+route)routePage();else location.
 function routePage(){if(!state)return;const [page,id,mode]=(location.hash.slice(1)||'dashboard').split('/');const key=pages[page]?page:'dashboard';Object.entries(pages).forEach(([k,v])=>document.getElementById(v.el).classList.toggle('active',k===key));$$('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===(key==='profile'?'players':key==='team'?'teams':key)));$('#crumb').textContent=pages[key].label;$('#moreMenu').classList.remove('open');$('#moreBtn').setAttribute('aria-expanded','false');$('#moreBtn').classList.toggle('active',['team','teams','transfers','market','rules','admin','support','news','draw'].includes(key));if(key==='profile')showProfile(id);if(key==='team')showTeamDetail(id,mode==='edit');if(key==='market'){renderMarketPage();}if(key==='admin'){adminSection=adminSections.some(x=>x[0]===id)?id:'home';renderAdmin();}window.scrollTo(0,0)}
 function attachNav(){$$('[data-page]').forEach(b=>b.onclick=()=>navigate(b.dataset.page));$$('[data-page-link]').forEach(b=>b.onclick=()=>navigate(b.dataset.pageLink));$('#moreBtn').onclick=()=>$('#moreBtn').setAttribute('aria-expanded',String($('#moreMenu').classList.toggle('open')));window.addEventListener('hashchange',routePage);$('#playerSearch').oninput=applyPlayerFilter;$('#teamFilter').onchange=applyPlayerFilter;}
 
-const emptyMarket=()=>({admin:false,captain_team:null,listings:[],requests:[],events:[],unread:0,published:false});
+const emptyMarket=()=>({admin:false,captain_team:null,listings:[],managed_listings:[],requests:[],events:[],unread:0,published:false});
 let marketData=emptyMarket(),marketAvailable=false,marketTab='list',marketRefreshing=false,marketMessage='';
 function marketCaptain(){return passwordSetup?null:marketData.captain_team}
 function marketAdmin(){return !passwordSetup&&admin&&marketData.admin}
@@ -987,13 +987,14 @@ function marketListing(p){return marketData.listings.find(l=>l.player_id===p.id)
 function marketButton(action,pid,rid,label,primary=false,disabled=false){return '<button type="button" class="'+(primary?'primary-action':'soft-btn')+'" data-market-action="'+esc(action)+'" data-market-player="'+esc(pid||'')+'" data-market-request="'+esc(rid||'')+'" '+(disabled?'disabled':'')+'>'+esc(label)+'</button>'}
 function marketPlayerControl(p){
  if(!marketAvailable)return '';
- const l=marketListing(p),ct=marketCaptain(),adm=marketAdmin();
+ const l=marketListing(p),ct=marketCaptain(),adm=marketAdmin(),stale=(marketData.managed_listings||[]).find(x=>x.player_id===p.id&&!x.valid);
  const parts=[];
  if(l){
   parts.push('<span class="market-sale-tag">در لیست فروش · '+marketAmount(l.price)+'</span>');
   if(ct&&ct!==l.seller){const existing=marketData.requests.some(r=>r.player_id===p.id&&r.buyer===ct&&['seller_pending','admin_pending'].includes(r.status));parts.push(marketButton('inquire',p.id,null,existing?'استعلام فعال':'استعلام خرید',true,existing))}
   else if(!ct&&!adm)parts.push('<button type="button" class="soft-btn" data-market-login>ورود برای استعلام</button>');
   if(ct===l.seller||adm)parts.push(marketButton('unlist',p.id,null,'خروج از لیست فروش'));
+ }else if(stale){parts.push('<span class="market-sale-tag">لیست فروش نیازمند بررسی مجدد</span>',marketButton('unlist',p.id,null,'حذف لیست قبلی'));
  }else if(ct===p.team||adm){
   parts.push(marketButton('list',p.id,null,ct===p.team?'افزودن به لیست فروش':'مدیر: افزودن به لیست فروش'));
  }
@@ -1023,11 +1024,12 @@ function marketRequestCard(r,mode){
 function renderMarketPage(){
  const root=$('#marketContent'),tabs=$('#marketTabs'),account=$('#marketAccount');if(!root||!tabs||!account)return;
  const ct=marketCaptain(),adm=marketAdmin();
+ $('#marketRefresh').onclick=async()=>{if(busy||marketRefreshing)return;marketRefreshing=true;try{await fetchState();marketMessage=marketAvailable?'اطلاعات تازه شد.':'مرکز معاملات در دسترس نیست.';renderAll();renderMarketPage()}catch(e){marketMessage='دریافت اطلاعات جدید انجام نشد.';renderMarketPage()}finally{marketRefreshing=false}};
  account.innerHTML='<div class="market-account-strip"><div><b>'+esc(ct?'کاپیتان تیم '+ct+(adm?' · مدیر لیگ':''):adm?'مدیر لیگ':'بازدیدکننده')+'</b><small>'+esc(ct||adm?'فقط پیام‌های سیستمی؛ بدون چت آزاد':'برای ارسال استعلام با حساب کاپیتان وارد شوید.')+'</small></div>'+(!ct&&!adm?'<button class="soft-btn" type="button" data-market-login>ورود به حساب</button>':'<button class="soft-btn" type="button" data-market-login>حساب کاربری</button>')+'</div>';
  marketBind(account);
  $('#marketStatus').textContent=marketMessage||(!marketAvailable?'مرکز معاملات در دسترس نیست؛ اتصال را بررسی کنید.':'');
  if(!marketAvailable){tabs.innerHTML='';root.innerHTML='<div class="notice">فهرست معاملات قابل دریافت نیست.</div>';return}
- const items=[['list','بازار فروش']];
+ const items=[['list','بازار فروش']];if(ct||adm)items.push(['manage',adm?'مدیریت لیست‌های فروش':'لیست فروش من']);
  if(ct){items.push(['mine','بازیکنان تیم من'],['inbox','دریافتی'],['sent','ارسالی'])}
  if(adm){items.push(['admin','تأیید مدیر'],['log','گزارش فعالیت‌ها'])}
  if(ct||adm)items.push(['events','اعلان‌ها']);
@@ -1037,6 +1039,8 @@ function renderMarketPage(){
  if(marketTab==='list'){
   const entries=marketData.listings.map(l=>league.players.find(p=>p.id===l.player_id)).filter(Boolean);
   root.innerHTML=entries.length?'<div class="market-list-grid">'+entries.map(p=>'<article class="market-request"><button class="league-table-link" type="button" data-market-profile="'+esc(p.id)+'">'+esc(p.name)+'</button><p class="muted">تیم '+esc(p.team)+'</p>'+marketPlayerControl(p)+'</article>').join('')+'</div>':'<div class="empty">بازیکنی در بازار فروش آنلاین ثبت نشده است.</div>';
+ }else if(marketTab==='manage'){
+  const ls=marketData.managed_listings||[];root.innerHTML=ls.length?'<div class="market-list-grid">'+ls.map(l=>'<article class="market-request"><h4>'+esc(marketName(l.player_id))+'</h4><p class="muted">فروشنده '+esc(l.seller)+' · '+marketAmount(l.price)+'</p><p>'+ (l.valid?'فعال':'نیازمند بررسی قیمت یا پرونده')+'</p>'+marketButton('unlist',l.player_id,null,'خروج از لیست فروش')+'</article>').join('')+'</div>':'<div class="empty">لیست فروش فعالی ندارید.</div>';
  }else if(marketTab==='mine'){
   const t=league.teams.find(t=>t.name===ct);const own=league.players.filter(p=>p.team===ct);
   root.innerHTML='<div class="notice">بودجه مجازی تیم '+esc(ct)+' : '+esc(t?.budget||'ثبت نشده')+'</div><div class="market-list-grid">'+own.map(p=>'<article class="market-request"><button class="league-table-link" type="button" data-market-profile="'+esc(p.id)+'">'+esc(p.name)+'</button><p class="muted">ارزش: '+esc(p.priceText||'ثبت نشده')+'</p>'+marketPlayerControl(p)+'</article>').join('')+'</div>'+(!own.length?'<div class="empty">پرونده بازیکنان در دسترس نیست.</div>':'');
@@ -1103,7 +1107,7 @@ function authErrorText(e){const c=e?.code||'';if(c==='over_email_send_rate_limit
 function adminAuthForm(){return '<form id="loginForm">'+textInput('email','ایمیل مدیر یا کاپیتان','','email')+textInput('password','رمز عبور','','password')+'<button class="primary-action">ورود</button></form><hr><form id="recoverForm"><h4>تعیین یا بازیابی رمز عبور</h4><p>ایمیل همان حساب را وارد کنید. لینک بازیابی به آدرس تأییدشدهٔ سرویس هدایت می‌شود. اگر سایت قبلی باز شد، رمز را همان‌جا تعیین کنید و سپس در سایت جدید وارد شوید. فقط آخرین ایمیل را باز کنید.</p>'+textInput('email','ایمیل حساب','','email')+'<button class="soft-btn">ارسال لینک جدید</button></form>'}
 async function refreshAuthView(){const result=await client.auth.getUser();session=(await client.auth.getSession()).data.session;admin=!passwordSetup&&!result.error&&result.data.user?.app_metadata?.league_admin===true;await fetchState();renderAll();navigate('admin');renderAdmin();}
 function renderAdmin(){
- const box=$('#authBox'),ed=$('#adminEditor');ed.hidden=!admin||passwordSetup;ed.innerHTML='';box.innerHTML='';
+ const box=$('#authBox'),ed=$('#adminEditor');$('#adminPage .section-title h3').textContent=admin?'پنل مدیریت لیگ':marketCaptain()?'حساب کاپیتان':'ورود مدیر یا کاپیتان';ed.hidden=!admin||passwordSetup;ed.innerHTML='';box.innerHTML='';
  $('#adminMode').textContent=preview?'پیش‌نمایش خصوصی؛ ویرایش فقط در این مرورگر ذخیره می‌شود.':online?'ورود امن با ایمیل تأییدشده و رمز شخصی.':'اتصال آنلاین برقرار نیست.';
  if(preview){box.innerHTML='<button id="previewToggle" class="soft-btn">'+(admin?'خروج از حالت آزمایشی':'فعال کردن ویرایش آزمایشی')+'</button>';$('#previewToggle').onclick=()=>{admin=!admin;renderAll();renderAdmin()};}
  else if(online&&passwordSetup&&session){
