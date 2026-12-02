@@ -1093,8 +1093,35 @@ const textInput=(name,label,value='',type='text')=>`<label>${label}<input name="
 const authLanding=location.origin+location.pathname;
 const initialAuthParams=new URLSearchParams(location.hash.slice(1));
 const initialAuthQuery=new URLSearchParams(location.search);
-const authReturnType=initialAuthParams.get('type')||initialAuthQuery.get('type')||'';
-const authReturnError=initialAuthParams.get('error_code')||initialAuthQuery.get('error_code')||initialAuthParams.get('error')||initialAuthQuery.get('error')||'';
+
+function readPasswordCallback(q,h){
+ const type=h.get('type')||q.get('type')||'';
+ const error=h.get('error_code')||q.get('error_code')||h.get('error')||q.get('error')||'';
+ const tokenHash=q.get('token_hash')||h.get('token_hash')||'';
+ const code=q.get('code')||'';
+ const accessToken=h.get('access_token')||'';
+ const refreshToken=h.get('refresh_token')||'';
+ const active=!!(error||tokenHash||code||accessToken||refreshToken||['invite','recovery'].includes(type));
+ return {active,type,error,tokenHash,code,accessToken,refreshToken};
+}
+async function completePasswordCallback(auth,callback){
+ if(!callback.active)return null;
+ if(callback.error)throw new Error('invalid_link');
+ let result;
+ if(callback.tokenHash&&['invite','recovery'].includes(callback.type)){
+   result=await auth.verifyOtp({token_hash:callback.tokenHash,type:callback.type});
+ }else if(callback.accessToken&&callback.refreshToken&&['invite','recovery'].includes(callback.type)){
+   result=await auth.setSession({access_token:callback.accessToken,refresh_token:callback.refreshToken});
+ }else if(callback.code){
+   result=await auth.exchangeCodeForSession(callback.code);
+ }else throw new Error('missing_link_proof');
+ if(result.error||!result.data?.session)throw result.error||new Error('invalid_link');
+ const verified=await auth.getUser();
+ if(verified.error||!verified.data?.user||verified.data.user.id!==result.data.session.user?.id)throw new Error('invalid_link');
+ return result.data.session;
+}
+const passwordCallback=readPasswordCallback(initialAuthQuery,initialAuthParams);
+
 let passwordSetup=false, authNotice='';
 const emailOK=e=>typeof e==='string'&&e.includes('@')&&e.length<=254;
 const goodPassword=p=>typeof p==='string'&&p.length>=12&&new TextEncoder().encode(p).length<=72;
@@ -1103,11 +1130,11 @@ function authErrorText(e){const c=e?.code||'';if(c==='over_email_send_rate_limit
 function adminAuthForm(){return '<form id="loginForm">'+textInput('email','ایمیل مدیر یا کاپیتان','','email')+textInput('password','رمز عبور','','password')+'<button class="primary-action">ورود</button></form><hr><form id="recoverForm"><h4>تعیین یا بازیابی رمز عبور</h4><p>ایمیل همان حساب را وارد کنید. لینک تعیین رمز برای سایت اصلی لیگ درخواست می‌شود. فقط آخرین ایمیل را باز کنید.</p>'+textInput('email','ایمیل حساب','','email')+'<button class="soft-btn">ارسال لینک جدید</button></form>'}
 async function refreshAuthView(){const result=await client.auth.getUser();session=(await client.auth.getSession()).data.session;admin=!passwordSetup&&!result.error&&result.data.user?.app_metadata?.league_admin===true;await fetchState();renderAll();navigate('admin');renderAdmin();}
 function renderAdmin(){
- const box=$('#authBox'),ed=$('#adminEditor');$('#adminPage .section-title h3').textContent=admin?'پنل مدیریت لیگ':marketCaptain()?'حساب کاپیتان':'ورود مدیر یا کاپیتان';ed.hidden=!admin||passwordSetup;ed.innerHTML='';box.innerHTML='';
+ const box=$('#authBox'),ed=$('#adminEditor');$('#adminPage .section-title h3').textContent=passwordSetup?'ساخت رمز عبور جدید':admin?'پنل مدیریت لیگ':marketCaptain()?'حساب کاپیتان':'ورود مدیر یا کاپیتان';ed.hidden=!admin||passwordSetup;ed.innerHTML='';box.innerHTML='';
  $('#adminMode').textContent=preview?'پیش‌نمایش خصوصی؛ ویرایش فقط در این مرورگر ذخیره می‌شود.':online?'ورود امن با ایمیل تأییدشده و رمز شخصی.':'اتصال آنلاین برقرار نیست.';
  if(preview){box.innerHTML='<button id="previewToggle" class="soft-btn">'+(admin?'خروج از حالت آزمایشی':'فعال کردن ویرایش آزمایشی')+'</button>';$('#previewToggle').onclick=()=>{admin=!admin;renderAll();renderAdmin()};}
  else if(online&&passwordSetup&&session){
- box.innerHTML=passwordForm('تعیین رمز حساب')+'<button id="cancelSetup" class="soft-btn">خروج و دریافت لینک جدید</button>';
+ box.innerHTML='<p class="notice">لینک شما تأیید شد. رمز شخصی جدید را برای حساب خودتان تعیین کنید.</p>'+passwordForm('ساخت رمز عبور جدید')+'<button id="cancelSetup" class="soft-btn">خروج و دریافت لینک جدید</button>';
  $('#newPasswordForm').onsubmit=async e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.target));if(!goodPassword(v.password)||v.password!==v.confirm){message('رمز باید حداقل ۱۲ نویسه باشد و تکرار آن یکسان باشد.');return}try{const res=await client.auth.updateUser({password:v.password});if(res.error)throw res.error;await client.auth.signOut({scope:'global'});session=null;passwordSetup=false;admin=false;await fetchState();renderAll();renderAdmin();message('رمز ذخیره شد. اکنون با ایمیل و رمز جدید وارد شوید.')}catch(err){message('ذخیره رمز انجام نشد؛ لینک تازه دریافت کنید.')}};
  $('#cancelSetup').onclick=async()=>{await client.auth.signOut();session=null;passwordSetup=false;admin=false;await fetchState();renderAll();renderAdmin()};
  }else if(online&&!admin&&!marketCaptain()){
@@ -1234,6 +1261,6 @@ function renderWeeklyMatchEditor(finish){
  publishBtn.onclick=async()=>{if(!draft.length)return;const n=copy(state);const all=n.league.weeklyFixtures||[];if(draft.some(m=>all.some(x=>x.date===m.date&&Number(x.slot)===m.slot))){invalidate();message('برنامه تغییر کرده؛ دوباره قرعه بزنید.');return}n.league.weeklyFixtures=all.concat(draft);const published=fixtureWeek(draft[0].date);n.league.activeFixtureWeek=published>activeFixtureWeek()?published:activeFixtureWeek();n.league.weeklyDrawSettings=readSettings();if(await finish(n))draft=[]};
 }
 
-async function start(){attachNav();try{if(preview){state=copy(window.LEAGUE_PREVIEW);try{const old=JSON.parse(localStorage.getItem('league-v4-private-preview'));if(old?.league&&old?.profiles)state=old}catch{};}else if(online){client=window.supabase.createClient(config.url,config.anonKey);const {data}=await client.auth.getSession();session=data.session;const authReturn=!!authReturnError||['invite','recovery'].includes(authReturnType)||initialAuthQuery.has('code');passwordSetup=!!session&&!authReturnError&&authReturn;admin=!passwordSetup&&session?.user?.app_metadata?.league_admin===true;if(authReturn){if(!passwordSetup)authNotice='این لینک مصرف شده یا معتبر نیست. از بخش بازیابی رمز، لینک جدید بگیرید.';history.replaceState(null,'',authLanding+'#admin');}await fetchState();}else throw Error('ابتدا آدرس Supabase و کلید عمومی آن را در config.js وارد کنید.');renderAll();routePage();if(online){setInterval(pollMarket,12000);setInterval(async()=>{if(admin||busy||passwordSetup)return;try{const old=revision;await fetchState();if(old!==revision){renderAll();routePage()}}catch{}},20000);}}catch(err){console.error('League startup failed',err);const root=$('#dashboardPage');let banner=$('#startupError');if(!banner){banner=document.createElement('div');banner.id='startupError';banner.className='notice';banner.setAttribute('role','alert');root.prepend(banner)}banner.innerHTML='<p>بارگذاری کامل نشد. برای تلاش مجدد صفحه را تازه‌سازی کنید.</p><button class="soft-btn" type="button" id="retryStartup">تلاش مجدد</button>';$('#retryStartup').onclick=()=>location.reload();$('#crumb').textContent='اتصال به سایت';}}
+async function start(){attachNav();try{if(preview){state=copy(window.LEAGUE_PREVIEW);try{const old=JSON.parse(localStorage.getItem('league-v4-private-preview'));if(old?.league&&old?.profiles)state=old}catch{};}else if(online){client=window.supabase.createClient(config.url,config.anonKey,{auth:{detectSessionInUrl:!passwordCallback.active}});if(passwordCallback.active){try{session=await completePasswordCallback(client.auth,passwordCallback);passwordSetup=!!session;}catch(err){try{await client.auth.signOut({scope:'local'})}catch{}session=null;passwordSetup=false;authNotice='لینک دعوت یا تعیین رمز معتبر نیست، منقضی شده یا قبلاً استفاده شده است. از بخش تعیین یا بازیابی رمز، لینک جدید بگیرید.';}history.replaceState(null,'',authLanding+'#admin');}else{const {data}=await client.auth.getSession();session=data.session;}admin=!passwordSetup&&session?.user?.app_metadata?.league_admin===true;await fetchState();}else throw Error('ابتدا آدرس Supabase و کلید عمومی آن را در config.js وارد کنید.');renderAll();routePage();if(online){setInterval(pollMarket,12000);setInterval(async()=>{if(admin||busy||passwordSetup)return;try{const old=revision;await fetchState();if(old!==revision){renderAll();routePage()}}catch{}},20000);}}catch(err){console.error('League startup failed',err);const root=$('#dashboardPage');let banner=$('#startupError');if(!banner){banner=document.createElement('div');banner.id='startupError';banner.className='notice';banner.setAttribute('role','alert');root.prepend(banner)}banner.innerHTML='<p>بارگذاری کامل نشد. برای تلاش مجدد صفحه را تازه‌سازی کنید.</p><button class="soft-btn" type="button" id="retryStartup">تلاش مجدد</button>';$('#retryStartup').onclick=()=>location.reload();$('#crumb').textContent='اتصال به سایت';}}
 start();
 </script></body></html>
