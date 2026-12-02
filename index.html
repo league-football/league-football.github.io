@@ -402,7 +402,7 @@ body::before{background:#166a65;opacity:.23;filter:blur(70px)}body::after{backgr
 
 .brand-logo{overflow:hidden;padding:0!important;background:transparent!important;flex-shrink:0}.brand-logo img{display:block;width:100%;height:100%;object-fit:contain;border-radius:inherit}.top-league-logo{display:block;width:36px;height:36px;object-fit:contain;border-radius:9px;flex-shrink:0}@media(min-width:1051px){.top-league-logo{display:none}}@media(max-width:480px){.top-league-logo{width:32px;height:32px}}
 </style>
-<style>.auth-shell{width:min(100%,520px);margin:18px auto;padding:clamp(14px,3vw,26px);border:1px solid rgba(100,230,172,.24);border-radius:24px;background:rgba(6,23,33,.52);display:grid;gap:14px}.auth-brand{display:flex;align-items:center;gap:12px}.auth-brand img{width:54px;height:54px;border-radius:14px}.auth-brand h3,.auth-brand p{margin:0}.auth-switch{display:grid;grid-template-columns:1fr 1.5fr;gap:8px}.auth-switch .selected{background:#64e6ac;color:#08241b;font-weight:700}.auth-form{display:grid;gap:12px}.auth-label{display:grid;gap:6px}.auth-label input{width:100%;direction:ltr;text-align:left;min-height:44px;font-size:16px}.auth-form .primary-action{width:100%;min-height:48px}.auth-show{display:flex!important;align-items:center;gap:8px}.auth-show input{width:auto!important;min-height:0!important}.auth-shell details{margin:0}.auth-shell .soft-btn{min-height:44px}#adminStatus{white-space:pre-wrap;overflow-wrap:anywhere}</style><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-Variable-font-face.css"><link rel="stylesheet" href="league-pro.css?v=2"></head>
+<style>.auth-shell{width:min(100%,520px);margin:18px auto;padding:clamp(14px,3vw,26px);border:1px solid rgba(100,230,172,.24);border-radius:24px;background:rgba(6,23,33,.52);display:grid;gap:14px}.auth-brand{display:flex;align-items:center;gap:12px}.auth-brand img{width:54px;height:54px;border-radius:14px}.auth-brand h3,.auth-brand p{margin:0}.auth-switch{display:grid;grid-template-columns:1fr 1.5fr;gap:8px}.auth-switch .selected{background:#64e6ac;color:#08241b;font-weight:700}.auth-form{display:grid;gap:12px}.auth-label{display:grid;gap:6px}.auth-label input{width:100%;direction:ltr;text-align:left;min-height:44px;font-size:16px}.auth-form .primary-action{width:100%;min-height:48px}.auth-show{display:flex!important;align-items:center;gap:8px}.auth-show input{width:auto!important;min-height:0!important}.auth-shell details{margin:0}.auth-shell .soft-btn{min-height:44px}#adminStatus{white-space:pre-wrap;overflow-wrap:anywhere}</style><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-Variable-font-face.css"><link rel="stylesheet" href="league-pro.css?v=2"><style>.connection-banner[hidden]{display:none!important}.connection-banner{display:flex;align-items:center;gap:12px;padding:13px 15px;border:1px solid #d5a25280;border-radius:16px;background:#302a22;color:#f6e5c4;min-width:0}.connection-symbol{display:grid;place-items:center;flex:none;width:29px;height:29px;border:1px solid #e6b96b;border-radius:50%;font-weight:800;color:#f7d391}.connection-copy{flex:1;min-width:0;overflow-wrap:anywhere}.connection-copy strong{font-size:14px}.connection-copy p{margin:4px 0 0;font-size:12px;line-height:1.75;color:#e3cda9}.connection-banner button{flex:none;min-height:44px}.connection-banner button:disabled{opacity:.55;cursor:default}@media(max-width:480px){.connection-banner{flex-wrap:wrap;gap:8px;padding:11px}.connection-banner .connection-copy{flex-basis:calc(100% - 40px)}.connection-banner button{width:100%}}</style></head>
 <body>
   <div class="app">
     <aside class="sidebar">
@@ -442,6 +442,7 @@ body::before{background:#166a65;opacity:.23;filter:blur(70px)}body::after{backgr
             <div class="pill">🏁 هدف قهرمانی: رسیدن به ۱۰۰ امتیاز</div>
           </div>
         </header>
+        <section id="connectionBanner" class="connection-banner" hidden aria-live="polite" aria-atomic="true"><div class="connection-symbol" aria-hidden="true">!</div><div class="connection-copy"><strong id="connectionTitle"></strong><p id="connectionDetail"></p></div><button type="button" class="soft-btn" id="connectionRetry">تلاش مجدد</button></section>
 
         <section class="page active" id="dashboardPage">
           <section class="hero glass">
@@ -966,11 +967,70 @@ const emptyMarket=()=>({admin:false,captain_team:null,listings:[],managed_listin
 let marketData=emptyMarket(),marketAvailable=false,marketTab='list',marketRefreshing=false,marketMessage='';
 function marketCaptain(){return passwordSetup?null:marketData.captain_team}
 function marketAdmin(){return !passwordSetup&&admin&&marketData.admin}
+
+/* Connection feedback: retain the in-memory snapshot; never replay a write. */
+let connectionFlags={league:false,market:false,boot:false},connectionRefreshing=false,connectionAuthReady=false,connectionTimersStarted=false,connectionUncertain=false;
+function connectionOffline(){return typeof navigator!=='undefined'&&navigator.onLine===false}
+function connectionProblem(e){const status=e?.status,code=String(e?.code||''),msg=String(e?.message||'');return connectionOffline()||e?.name==='TypeError'||e?.name==='AuthRetryableFetchError'||e?.name==='AbortError'||status===0||Number(status)>=500||/^(PGRST00[0-3]|57014|0800[0-9])$/.test(code)||/failed to fetch|networkerror|network request failed|load failed|fetch failed|timed? ?out|connection timeout|connection refused|connection terminated/i.test(msg)}
+function connectionModel(offline,flags,checking,uncertain,hasState){
+ const tail=hasState?' اطلاعات قبلی تا اتصال مجدد نمایش داده می‌شوند.':' پس از برقراری اتصال دوباره تلاش کنید.';
+ if(offline)return {title:'اتصال اینترنت قطع است',detail:'اینترنت را بررسی کنید.'+tail};
+ if(checking&&(flags.league||flags.market||flags.boot||uncertain))return {title:'در حال بررسی اتصال…',detail:'در حال دریافت اطلاعات از سرویس لیگ.'};
+ if(uncertain)return {title:'نتیجه عملیات قبلی مشخص نیست',detail:'ابتدا اطلاعات را تازه کنید و بررسی کنید عملیات ثبت شده یا نه. عملیات خودکار تکرار نمی‌شود.'};
+ if(flags.league)return {title:'ارتباط با پایگاه داده برقرار نیست',detail:'سرویس لیگ فعلاً پاسخ نمی‌دهد.'+tail};
+ if(flags.boot)return {title:'بارگذاری سایت کامل نشد',detail:'برای برقراری اتصال دوباره تلاش کنید.'+tail};
+ if(flags.market)return {title:'مرکز معاملات موقتاً در دسترس نیست',detail:'جدول و اطلاعات دریافت‌شده لیگ قابل مشاهده‌اند. برای دریافت معاملات دوباره تلاش کنید.'};
+ return null;
+}
+function renderConnection(){
+ const banner=document.getElementById('connectionBanner');if(!banner)return;
+ const info=connectionModel(connectionOffline(),connectionFlags,connectionRefreshing,connectionUncertain,!!state);
+ banner.hidden=!info;const button=document.getElementById('connectionRetry');if(button)button.disabled=connectionRefreshing||busy||authWorking;
+ if(info){document.getElementById('connectionTitle').textContent=info.title;document.getElementById('connectionDetail').textContent=info.detail}
+}
+function setConnection(scope,failed){connectionFlags[scope]=failed;renderConnection()}
+function connectionGuard(scope){if(preview)return;if(connectionOffline()){renderConnection();throw Error('اینترنت قطع است؛ عملیات ارسال نشد. پس از اتصال دوباره تلاش کنید.')}if(connectionUncertain)throw Error('نتیجه عملیات قبلی مشخص نیست؛ ابتدا «تلاش مجدد» را بزنید و نتیجه را بررسی کنید.');if(connectionFlags.league||(scope==='market'&&connectionFlags.market)){renderConnection();throw Error('ارتباط با سرویس برقرار نیست؛ ابتدا «تلاش مجدد» را بزنید.')}}
+async function connectionRead(scope,name,valid){
+ try{
+  if(connectionOffline())throw Error('offline');
+  let timer,result;
+  try{result=await Promise.race([Promise.resolve(client.rpc(name)),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('connection timeout')),12000)})])}finally{clearTimeout(timer)}
+  if(result?.error)throw result.error;if(!valid(result?.data))throw Error('invalid service response');
+  setConnection(scope,false);return result.data;
+ }catch(e){setConnection(scope,true);throw Error(scope==='market'?'ارتباط با مرکز معاملات برقرار نیست.':'ارتباط با پایگاه داده برقرار نیست.')}
+}
+async function connectionWrite(scope,name,args){
+ connectionGuard(scope);
+ let result;
+ try{result=await client.rpc(name,args)}catch(e){connectionUncertain=true;setConnection(scope,true);throw Error('ارتباط هنگام ثبت قطع شد؛ نتیجه عملیات مشخص نیست. ابتدا اطلاعات را تازه کنید و نتیجه را بررسی کنید.')}
+ if(result?.error){if(connectionProblem({...result.error,status:result.status??result.error.status})){connectionUncertain=true;setConnection(scope,true);throw Error('پاسخ قطعی از سرور دریافت نشد؛ قبل از تکرار عملیات، اطلاعات را تازه و نتیجه را بررسی کنید.')}throw Error(result.error.message||'عملیات انجام نشد.')}
+ if(!result||result.data==null){connectionUncertain=true;setConnection(scope,true);throw Error('نتیجه عملیات مشخص نیست؛ ابتدا اطلاعات را تازه کنید.')}
+ return result.data;
+}
+async function retryConnection(manual=true){
+ if(connectionRefreshing||busy||authWorking||marketRefreshing||preview)return false;
+ if(connectionOffline()){renderConnection();return false}
+ if(!client||!connectionAuthReady){if(manual)location.reload();return false}
+ connectionRefreshing=true;renderConnection();const hadState=!!state;
+ try{await fetchState();renderAll();if(!hadState)routePage();setConnection('boot',false);if(manual&&!connectionFlags.league&&!connectionFlags.market)connectionUncertain=false;startConnectionTimers();return !connectionFlags.league&&!connectionFlags.market}
+ catch(e){if(!connectionFlags.league)setConnection('boot',true);return false}
+ finally{connectionRefreshing=false;renderConnection()}
+}
+function attachConnectionEvents(){
+ const b=document.getElementById('connectionRetry');if(b)b.onclick=()=>retryConnection(true);
+ window.addEventListener('offline',()=>renderConnection());
+ window.addEventListener('online',()=>{renderConnection();if(connectionAuthReady)retryConnection(false)});
+ renderConnection();
+}
+function startConnectionTimers(){
+ if(!online||connectionTimersStarted)return;connectionTimersStarted=true;
+ setInterval(pollMarket,12000);setInterval(()=>{if(!document.hidden)updateKickoffCountdown()},1000);
+ setInterval(async()=>{if(admin||busy||passwordSetup||authWorking||document.hidden||marketRefreshing||connectionRefreshing||connectionOffline()||location.hash.startsWith('#admin'))return;try{const old=revision;await fetchState();if(old!==revision){renderAll();routePage()}}catch{}},20000);
+}
 async function refreshMarket(){
  if(!online||!client){marketData=emptyMarket();marketAvailable=false;return false}
- const {data,error}=await client.rpc('league_market_view');
- if(error||!data){marketData=emptyMarket();marketAvailable=false;return false}
- marketData=data;marketAvailable=true;return true;
+ try{marketData=await connectionRead('market','league_market_view',d=>d&&Array.isArray(d.listings)&&Array.isArray(d.requests));marketAvailable=true;return true}
+ catch{marketData=emptyMarket();marketAvailable=false;return false}
 }
 function marketAmount(n){return toFaDigits(n)+' میلیون تومان'}
 function marketName(id){return league?.players.find(p=>p.id===id)?.name||'بازیکن'}
@@ -1045,27 +1105,29 @@ function renderMarketPage(){
  marketBind(root);renderMarketNav();
 }
 async function marketDo(action,pid,rid,button){
- if(!marketAvailable||busy||passwordSetup)return;
+ if(busy||passwordSetup)return;
+ try{connectionGuard('market')}catch(e){marketMessage=e.message;if(location.hash.startsWith('#market'))$('#marketStatus').textContent=marketMessage;else alert(marketMessage);return}
+ if(!marketAvailable)return;
  const p=league.players.find(x=>x.id===pid),r=marketData.requests.find(x=>x.id===rid);
  const questions={list:'این بازیکن با قیمت ثبت‌شده در پرونده به لیست فروش اضافه شود؟',unlist:'از لیست فروش حذف شود؟ تمام استعلام‌های فعال این بازیکن لغو می‌شوند.',inquire:'استعلام خرید با قیمت فعلی برای کاپیتان فروشنده ارسال شود؟',accept:'با فروش این بازیکن موافق هستید؟',reject:'استعلام رد شود؟',cancel:'استعلام خرید لغو شود؟',admin_reject:'درخواست انتقال رد شود؟',approve:'آیا رضایت خود بازیکن را گرفته‌اید؟ با تأیید نهایی، بودجه‌ها و تیم بازیکن فوراً تغییر خواهند کرد.'};
  if(questions[action]&&!confirm(questions[action]))return;
  busy=true;if(button)button.disabled=true;marketMessage='';
  let committed=false;
  try{
-  const {data,error}=await client.rpc('league_market_action',{action,player_id_arg:pid,request_id_arg:rid,confirm_player:action==='approve'});
-  if(error)throw Error(error.message);committed=true;marketData=data;marketAvailable=true;
+  const data=await connectionWrite('market','league_market_action',{action,player_id_arg:pid,request_id_arg:rid,confirm_player:action==='approve'});
+  committed=true;marketData=data;marketAvailable=true;
   await fetchState();renderAll();const page=location.hash.slice(1).split('/')[0];if(page==='profile')showProfile(location.hash.slice(1).split('/')[1]);else if(page==='market')renderMarketPage();
   marketMessage='عملیات با موفقیت ثبت شد.';if(page==='market')$('#marketStatus').textContent=marketMessage;else if(page==='profile')$('#profileStatus').textContent=marketMessage;else alert(marketMessage);
  }catch(e){marketMessage=committed?'عملیات ثبت شد؛ برای دریافت نسخه جدید صفحه را تازه‌سازی کنید.':e.message||'عملیات انجام نشد.';if(location.hash.startsWith('#market'))$('#marketStatus').textContent=marketMessage;else alert(marketMessage)}
- finally{busy=false;if(button)button.disabled=false;renderMarketNav()}
+ finally{busy=false;if(button)button.disabled=false;renderMarketNav();renderConnection()}
 }
 async function pollMarket(){
- if(!online||!client||busy||passwordSetup||authWorking||marketRefreshing||document.hidden)return;
+ if(!online||!client||busy||passwordSetup||authWorking||marketRefreshing||document.hidden||connectionRefreshing||connectionOffline())return;
  marketRefreshing=true;try{const old=JSON.stringify(marketData);const ok=await refreshMarket();renderMarketNav();if(ok&&JSON.stringify(marketData)!==old){const page=location.hash.slice(1).split('/')[0];if(page==='market'){await fetchState();renderAll()}else if(page==='players'){applyPlayerFilter()}}}catch{}finally{marketRefreshing=false}
 }
 
 function message(t){$('#adminStatus').textContent=t}
-async function fetchState(){const {data,error}=await client.rpc('get_league');if(error)throw Error(error.message);if(!data?.state)throw Error('دیتابیس هنوز داده اولیه ندارد.');state=data.state;revision=data.revision;rankHistory=Array.isArray(data.rankHistory)?data.rankHistory:[];try{await refreshMarket()}catch{marketData=emptyMarket();marketAvailable=false}}
+async function fetchState(){const data=await connectionRead('league','get_league',d=>d?.state&&d.state.league&&d.state.profiles&&Number.isFinite(Number(d.revision)));state=data.state;revision=data.revision;rankHistory=Array.isArray(data.rankHistory)?data.rankHistory:[];await refreshMarket()}
 function fixturePointTotals(snapshot){
  const totals=new Map();
  for(const m of snapshot?.league?.weeklyFixtures||[]){
@@ -1081,7 +1143,7 @@ function projectedFixturePoints(previous,incoming){
  for(const t of n.league.teams){t.points=Number(t.points)+(next.get(t.name)||0)-(old.get(t.name)||0);if(!Number.isSafeInteger(t.points)||t.points<0)throw Error('امتیاز تیم نامعتبر یا منفی است.');}
  return n;
 }
-async function save(n){if(!admin)throw Error('فقط مدیر مجاز به ویرایش است.');if(busy)throw Error('یک ذخیره دیگر در جریان است.');busy=true;try{const projected=projectedFixturePoints(state,n);if(preview){localStorage.setItem('league-v4-private-preview',JSON.stringify(projected));state=projected;}else{const {data,error}=await client.rpc('save_league',{new_state:n,expected_revision:revision});if(error)throw Error(error.message);revision=data;state=projected;try{await fetchState()}catch{}}renderAll();}finally{busy=false}}
+async function save(n){if(!admin)throw Error('فقط مدیر مجاز به ویرایش است.');if(busy)throw Error('یک ذخیره دیگر در جریان است.');busy=true;try{const projected=projectedFixturePoints(state,n);if(preview){localStorage.setItem('league-v4-private-preview',JSON.stringify(projected));state=projected;}else{const data=await connectionWrite('league','save_league',{new_state:n,expected_revision:revision});revision=data;state=projected;try{await fetchState()}catch{}}renderAll();}finally{busy=false;renderConnection()}}
 function downloadBackup(){const a=document.createElement('a');const u=URL.createObjectURL(new Blob([JSON.stringify({version:4,state},null,2)],{type:'application/json'}));a.href=u;a.download='league-full-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),2000)}
 const textInput=(name,label,value='',type='text')=>`<label>${label}<input name="${name}" type="${type}" value="${esc(value)}" required ${type==='password'?'autocomplete="new-password"':''}></label>`;
 
@@ -1104,12 +1166,12 @@ async function completePasswordCallback(auth,c){
  else if(c.code&&(!c.type||['invite','recovery'].includes(c.type)))r=await auth.exchangeCodeForSession(c.code);
  else throw Error('missing_link_proof');
  if(r.error||!r.data?.session?.user?.id)throw r.error||Error('invalid_link');
- const u=await auth.getUser();if(u.error||u.data?.user?.id!==r.data.session.user.id||!u.data.user.email_confirmed_at)throw Error('invalid_link');
+ const u=await auth.getUser();if(u.error&&connectionProblem(u.error))throw u.error;if(u.error||u.data?.user?.id!==r.data.session.user.id||!u.data.user.email_confirmed_at)throw Error('invalid_link');
  return r.data.session;
 }
 function rememberSetup(s){try{if(s?.user?.id)sessionStorage.setItem(setupKey,JSON.stringify({id:s.user.id,expires:Date.now()+1800000}));else sessionStorage.removeItem(setupKey)}catch{}}
 function resumeSetup(s){try{const m=JSON.parse(sessionStorage.getItem(setupKey)||'null');return !!(s?.user?.id&&m?.id===s.user.id&&m.expires>Date.now())}catch{return false}}
-function authErrorText(e){const c=e?.code||'';if(c==='over_email_send_rate_limit')return 'محدودیت ارسال ایمیل فعال است. آخرین ایمیل و Spam را بررسی کنید؛ پشت سر هم درخواست نفرستید.';if(c==='over_request_rate_limit'||e?.status===429)return 'درخواست بیش از حد مجاز است؛ بعد از رفع محدودیت دوباره امتحان کنید.';if(c==='email_address_not_authorized')return 'سرویس ایمیل این آدرس را پشتیبانی نمی‌کند؛ مدیر باید تنظیمات ایمیل را بررسی کند.';if(c==='email_not_confirmed')return 'ایمیل هنوز تأیید نشده است. ابتدا دعوت‌نامه را باز کنید.';if(c==='invalid_credentials')return 'ایمیل یا رمز اشتباه است. در صورت نیاز گزینه تعیین یا بازیابی رمز را بزنید.';if(c==='otp_expired')return 'لینک منقضی شده یا قبلاً استفاده شده است.';if(c==='weak_password')return 'رمز جدید ضعیف است؛ رمزی قوی‌تر انتخاب کنید.';if(c==='same_password')return 'رمز جدید باید با رمز قبلی متفاوت باشد.';return 'عملیات انجام نشد. اتصال اینترنت را بررسی و دوباره امتحان کنید.';}
+function authErrorText(e){if(connectionProblem(e))return 'ارتباط با سرویس ورود قطع است. اتصال را بررسی و دوباره تلاش کنید.';const c=e?.code||'';if(c==='over_email_send_rate_limit')return 'محدودیت ارسال ایمیل فعال است. آخرین ایمیل و Spam را بررسی کنید؛ پشت سر هم درخواست نفرستید.';if(c==='over_request_rate_limit'||e?.status===429)return 'درخواست بیش از حد مجاز است؛ بعد از رفع محدودیت دوباره امتحان کنید.';if(c==='email_address_not_authorized')return 'سرویس ایمیل این آدرس را پشتیبانی نمی‌کند؛ مدیر باید تنظیمات ایمیل را بررسی کند.';if(c==='email_not_confirmed')return 'ایمیل هنوز تأیید نشده است. ابتدا دعوت‌نامه را باز کنید.';if(c==='invalid_credentials')return 'ایمیل یا رمز اشتباه است. در صورت نیاز گزینه تعیین یا بازیابی رمز را بزنید.';if(c==='otp_expired')return 'لینک منقضی شده یا قبلاً استفاده شده است.';if(c==='weak_password')return 'رمز جدید ضعیف است؛ رمزی قوی‌تر انتخاب کنید.';if(c==='same_password')return 'رمز جدید باید با رمز قبلی متفاوت باشد.';return 'عملیات انجام نشد. اتصال اینترنت را بررسی و دوباره امتحان کنید.';}
 async function authorizeSession(api,s){
  if(!s?.user?.id)throw Error('نشست ورود معتبر نیست.');
  const u=await api.auth.getUser();if(u.error||u.data?.user?.id!==s.user.id||!u.data.user.email_confirmed_at)throw Error('ایمیل یا نشست ورود تأیید نشده است.');
@@ -1132,7 +1194,7 @@ async function login(email,password){
 async function initLeagueAuth(){
  if(passwordCallback.active){
   try{session=await completePasswordCallback(client.auth,passwordCallback);passwordSetup=true;rememberSetup(session);authMode='login'}
-  catch{try{await clearAuth()}catch{}session=null;admin=false;passwordSetup=false;rememberSetup(null);authMode='recovery';authNotice='لینک دعوت یا تعیین رمز نامعتبر، منقضی یا مصرف شده است. اگر حساب شما ثبت شده، لینک جدید درخواست کنید.'}
+  catch(e){if(connectionProblem(e))throw e;try{await clearAuth()}catch{}session=null;admin=false;passwordSetup=false;rememberSetup(null);authMode='recovery';authNotice='لینک دعوت یا تعیین رمز نامعتبر، منقضی یا مصرف شده است. اگر حساب شما ثبت شده، لینک جدید درخواست کنید.'}
   history.replaceState(null,'',authLanding+'#admin');
  }else{
   const {data}=await client.auth.getSession();session=data?.session||null;
@@ -1147,7 +1209,7 @@ function adminAuthForm(){
  const tabs='<div class="auth-switch"><button type="button" class="soft-btn '+(authMode==='login'?'selected':'')+'" id="authLoginTab">ورود</button><button type="button" class="soft-btn '+(authMode==='recovery'?'selected':'')+'" id="authRecoveryTab">تعیین یا بازیابی رمز</button></div>';
  return '<div class="auth-shell"><div class="auth-brand"><img src="league-icon.webp?v=1" alt=""><div><h3>حساب لیگ فوتبال</h3><p class="muted">ورود مدیران و کاپیتان‌ها</p></div></div>'+tabs+(authMode==='login'?'<form id="loginForm" class="auth-form">'+authInput('email','ایمیل حساب','email','username',authEmail)+authInput('password','رمز عبور','password','current-password')+showPass+'<button class="primary-action" type="submit">ورود به حساب</button></form>':'<form id="recoverForm" class="auth-form"><p class="muted">برای حسابی که مدیر لیگ ثبت کرده، لینک تعیین رمز درخواست کنید. اگر دعوت‌نامه معتبر دارید، همان را باز کنید.</p>'+authInput('email','ایمیل حساب','email','email',authEmail)+'<button class="primary-action" type="submit">ارسال لینک تعیین رمز</button><p class="muted">صندوق ورودی و Spam را بررسی کنید. رمز در سایت تعیین می‌شود، نه در ایمیل.</p></form>')+'</div>';
 }
-async function authTask(form,work){if(authWorking)return;authWorking=true;const btn=form?.querySelector('button[type="submit"],button:not([type])');if(btn)btn.disabled=true;message('در حال بررسی…');try{await work()}catch(e){message(e?.message||'عملیات انجام نشد.')}finally{authWorking=false;if(btn)btn.disabled=false}}
+async function authTask(form,work){if(authWorking)return;if(connectionOffline()){renderConnection();message('اینترنت قطع است؛ پس از اتصال دوباره تلاش کنید.');return}authWorking=true;const btn=form?.querySelector('button[type="submit"],button:not([type])');if(btn)btn.disabled=true;message('در حال بررسی…');try{await work()}catch(e){message(e?.message||'عملیات انجام نشد.')}finally{authWorking=false;if(btn)btn.disabled=false;renderConnection()}}
 function renderAdmin(){
  const box=$('#authBox'),ed=$('#adminEditor');$('#adminPage .section-title h3').textContent=passwordSetup?'تعیین رمز عبور':admin?'پنل مدیریت لیگ':marketCaptain()?'حساب کاپیتان':'ورود مدیر یا کاپیتان';ed.hidden=!admin||passwordSetup;ed.innerHTML='';box.innerHTML='';
  $('#adminMode').textContent=preview?'پیش‌نمایش خصوصی؛ ویرایش فقط در این مرورگر ذخیره می‌شود.':online?'ورود با ایمیل ثبت‌شده و رمز شخصی':'اتصال آنلاین برقرار نیست.';
@@ -1281,6 +1343,22 @@ function renderWeeklyMatchEditor(finish){
  publishBtn.onclick=async()=>{if(!draft.length)return;const n=copy(state);const all=n.league.weeklyFixtures||[];if(draft.some(m=>all.some(x=>x.date===m.date&&Number(x.slot)===m.slot))){invalidate();message('برنامه تغییر کرده؛ دوباره قرعه بزنید.');return}n.league.weeklyFixtures=all.concat(draft);const published=fixtureWeek(draft[0].date);n.league.activeFixtureWeek=published>activeFixtureWeek()?published:activeFixtureWeek();n.league.weeklyDrawSettings=readSettings();if(await finish(n))draft=[]};
 }
 
-async function start(){attachNav();try{if(preview){state=copy(window.LEAGUE_PREVIEW);try{const old=JSON.parse(localStorage.getItem('league-v4-private-preview'));if(old?.league&&old?.profiles)state=old}catch{};}else if(online){client=window.supabase.createClient(config.url,config.anonKey,{auth:{detectSessionInUrl:false,flowType:'implicit'}});await initLeagueAuth();try{await fetchState()}catch(e){if(location.hash.startsWith('#admin')){routePage();return}throw e}}else throw Error('ارتباط با سرویس لیگ برقرار نیست.');renderAll();routePage();if(online){setInterval(pollMarket,12000);setInterval(()=>{if(!document.hidden)updateKickoffCountdown()},1000);setInterval(async()=>{if(admin||busy||passwordSetup||authWorking||document.hidden||marketRefreshing||location.hash.startsWith('#admin'))return;try{const old=revision;await fetchState();if(old!==revision){renderAll();routePage()}}catch{}},20000);}}catch(err){console.error('League startup failed',err);const root=$('#dashboardPage');let banner=$('#startupError');if(!banner){banner=document.createElement('div');banner.id='startupError';banner.className='notice';banner.setAttribute('role','alert');root.prepend(banner)}banner.innerHTML='<p>بارگذاری کامل نشد. برای تلاش مجدد صفحه را تازه‌سازی کنید.</p><button class="soft-btn" type="button" id="retryStartup">تلاش مجدد</button>';$('#retryStartup').onclick=()=>location.reload();$('#crumb').textContent='اتصال به سایت';}}
+async function start(){
+ attachNav();attachConnectionEvents();
+ try{
+  if(preview){state=copy(window.LEAGUE_PREVIEW);try{const old=JSON.parse(localStorage.getItem('league-v4-private-preview'));if(old?.league&&old?.profiles)state=old}catch{}}
+  else if(online){
+   if(connectionOffline())throw Error('offline');
+   client=window.supabase.createClient(config.url,config.anonKey,{auth:{detectSessionInUrl:false,flowType:'implicit'}});
+   await initLeagueAuth();connectionAuthReady=true;
+   await fetchState();
+  }else throw Error('ارتباط با سرویس لیگ برقرار نیست.');
+  renderAll();routePage();setConnection('boot',false);startConnectionTimers();
+ }catch(err){
+  if(!connectionFlags.league)setConnection('boot',true);
+  if(connectionAuthReady&&location.hash.startsWith('#admin'))routePage();
+  renderConnection();
+ }
+}
 start();
 </script></body></html>
