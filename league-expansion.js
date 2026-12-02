@@ -1,0 +1,77 @@
+/* Phase 1: derived statistics and read-only competition views. No writes to league state. */
+let expansionTab='h2h',h2hA='',h2hB='',h2hType='all',compareA='',compareB='',recordsType='all';
+const exTypes=['لیگ','جام حذفی'];
+function exOfficial(rows,type='all'){
+ return rows.filter(m=>validPlayed(m)&&m.home!==m.away&&exTypes.includes(m.type)&&(type==='all'||m.type===type)).slice().sort((a,b)=>a.date.localeCompare(b.date)||Number(a.slot)-Number(b.slot));
+}
+function exTeamResult(m,team){if(m.home!==team&&m.away!==team)return null;const home=m.home===team,gf=Number(home?m.homeScore:m.awayScore),ga=Number(home?m.awayScore:m.homeScore);return {gf,ga,result:gf>ga?'W':gf===ga?'D':'L',match:m}}
+function exH2H(rows,a,b,type='all'){
+ const matches=exOfficial(rows,type).filter(m=>(m.home===a&&m.away===b)||(m.home===b&&m.away===a));
+ const results=matches.map(m=>exTeamResult(m,a));
+ const totals={played:matches.length,wins:0,draws:0,losses:0,gf:0,ga:0,matches:matches.slice().reverse(),biggestA:null,biggestB:null};
+ for(const r of results){totals.gf+=r.gf;totals.ga+=r.ga;totals[r.result==='W'?'wins':r.result==='D'?'draws':'losses']++;if(r.gf>r.ga&&(!totals.biggestA||r.gf-r.ga>totals.biggestA.gf-totals.biggestA.ga))totals.biggestA=r;if(r.ga>r.gf&&(!totals.biggestB||r.ga-r.gf>totals.biggestB.ga-totals.biggestB.gf))totals.biggestB=r;}
+ return totals;
+}
+function exRecords(rows,names,type='all'){
+ const matches=exOfficial(rows,type),teams=names.map(name=>({name,played:0,gf:0,ga:0,w:0,d:0,l:0,gd:0,clean:0,winRun:0,unbeatenRun:0}));
+ for(const t of teams){let streak=0,unbeaten=0;for(const m of matches){const r=exTeamResult(m,t.name);if(!r)continue;t.played++;t.gf+=r.gf;t.ga+=r.ga;t[r.result.toLowerCase()]++;if(!r.ga)t.clean++;streak=r.result==='W'?streak+1:0;unbeaten=r.result==='L'?0:unbeaten+1;t.winRun=Math.max(t.winRun,streak);t.unbeatenRun=Math.max(t.unbeatenRun,unbeaten)}t.gd=t.gf-t.ga}
+ const active=teams.filter(t=>t.played),best=(k,min=false)=>{if(!active.length)return [];const v=(min?Math.min:Math.max)(...active.map(t=>t[k]));return active.filter(t=>t[k]===v)};
+ const maxMatches=(fn,allowZero=true)=>{if(!matches.length)return [];const v=Math.max(...matches.map(fn));return !allowZero&&v<=0?[]:matches.filter(m=>fn(m)===v)};
+ let scoring=[];for(const m of matches){const counts=new Map();for(const e of scorerEntries(m)){if(!e.playerId||['unknown','own','own-goal','__unknown','__own'].includes(e.playerId)||!names.includes(m[e.side]))continue;const p=league.players.find(p=>p.id===e.playerId);if(!p)continue;const k=e.playerId;counts.set(k,(counts.get(k)||0)+1)}for(const [id,n] of counts)scoring.push({id,n,m})}
+ const maxGoals=scoring.length?Math.max(...scoring.map(s=>s.n)):null;
+ return {matches,teams,attack:best('gf'),defense:best('ga',true),clean:best('clean'),winRun:best('winRun'),unbeaten:best('unbeatenRun'),played:best('played'),gd:best('gd'),biggest:maxMatches(m=>Math.abs(Number(m.homeScore)-Number(m.awayScore)),false),highest:maxMatches(m=>Number(m.homeScore)+Number(m.awayScore)),scoring:scoring.filter(s=>s.n===maxGoals)};
+}
+const exN=v=>toFaDigits(v);
+const exTypeOptions=v=>[['all','لیگ و جام حذفی'],['لیگ','لیگ'],['جام حذفی','جام حذفی']].map(([k,label])=>'<option value="'+esc(k)+'" '+(k===v?'selected':'')+'>'+label+'</option>').join('');
+const exOptions=(items,value)=>items.map(([id,label])=>'<option value="'+esc(id)+'" '+(id===value?'selected':'')+'>'+esc(label)+'</option>').join('');
+function exPickPair(items,a,b){const ids=items.map(x=>x[0]);a=ids.includes(a)?a:ids[0]||'';b=ids.includes(b)&&b!==a?b:ids.find(x=>x!==a)||'';return [a,b]}
+function exScore(m){return esc(m.home)+' '+exN(m.homeScore)+' – '+exN(m.awayScore)+' '+esc(m.away)}
+function exH2HView(){
+ const items=league.teams.map(t=>[t.name,'تیم '+t.name]);[h2hA,h2hB]=exPickPair(items,h2hA,h2hB);
+ if(items.length<2)return '<p class="muted">حداقل دو تیم برای مقایسه لازم است.</p>';
+ const s=exH2H(fixtures(),h2hA,h2hB,h2hType),big=r=>r?exScore(r.match)+' · '+esc(faDate(r.match.date)):'در نتایج ثبت‌شده وجود ندارد';
+ const stat=(l,a,b)=>'<tr><td>'+exN(a)+'</td><th>'+l+'</th><td>'+exN(b)+'</td></tr>';
+ return '<div class="stats-selects"><label>تیم اول<select id="h2hA">'+exOptions(items,h2hA)+'</select></label><label>تیم دوم<select id="h2hB">'+exOptions(items,h2hB)+'</select></label><label>نوع مسابقه<select id="h2hType">'+exTypeOptions(h2hType)+'</select></label></div><div class="stats-versus"><div>'+teamCrest(h2hA)+'<b>'+esc(h2hA)+'</b></div><div><strong>'+exN(s.played)+'</strong><small>بازی ثبت‌شده</small></div><div>'+teamCrest(h2hB)+'<b>'+esc(h2hB)+'</b></div></div>'+(s.played?'<table class="league-compact stats-compare"><thead><tr><th>تیم '+esc(h2hA)+'</th><th>آمار</th><th>تیم '+esc(h2hB)+'</th></tr></thead><tbody>'+stat('برد',s.wins,s.losses)+stat('مساوی',s.draws,s.draws)+stat('باخت',s.losses,s.wins)+stat('گل زده',s.gf,s.ga)+stat('گل خورده',s.ga,s.gf)+'</tbody></table><div class="cards-2"><div class="rule-item"><h4>بزرگ‌ترین برد '+esc(h2hA)+'</h4><p>'+big(s.biggestA)+'</p></div><div class="rule-item"><h4>بزرگ‌ترین برد '+esc(h2hB)+'</h4><p>'+big(s.biggestB)+'</p></div></div><h4>آخرین نتایج رودررو</h4><div class="list">'+fixtureCards(s.matches.slice(0,10),'')+'</div>':'<div class="empty">نتیجه رسمی ساختاریافته‌ای برای این مقایسه ثبت نشده است.</div>');
+}
+function exCupView(){
+ const cup=fixtures().filter(m=>m.type==='جام حذفی'),stages=[['semi','نیمه‌نهایی ـ رفت'],['semi-return','نیمه‌نهایی ـ برگشت'],['final','فینال']];
+ const result=stages.map(([id,label])=>'<div class="stats-bracket-stage"><h4>'+label+'</h4>'+fixtureCards(cup.filter(m=>m.stage===id),'در انتظار ثبت رسمی')+'</div>').join('');
+ return '<p class="muted">فقط مراحل دارای برچسب رسمی نمایش داده می‌شوند. صعود، حذف و مجموع رفت‌وبرگشت تا ثبت شناسه رویارویی و وضعیت نهایی مشخص نمی‌شوند.</p><div class="stats-bracket">'+result+'</div>'+(cup.some(m=>!stages.some(([id])=>id===m.stage))?'<h4>مسابقات جام بدون مرحله مشخص</h4>'+fixtureCards(cup.filter(m=>!stages.some(([id])=>id===m.stage)),''):'');
+}
+function exRecordsView(){
+ const r=exRecords(fixtures(),league.teams.map(t=>t.name),recordsType);
+ const tile=(title,rows,key)=>'<div class="stats-record"><small>'+title+'</small>'+(rows.length?'<strong>'+exN(rows[0][key])+'</strong><b>'+rows.map(t=>'تیم '+esc(t.name)).join('، ')+'</b>':'<p class="muted">ثبت نشده</p>')+'</div>';
+ const matchTile=(title,ms,fn)=>'<div class="stats-record"><small>'+title+'</small>'+(ms.length?'<strong>'+exN(fn(ms[0]))+'</strong>'+ms.map(m=>'<b>'+exScore(m)+'</b>').join(''):'<p class="muted">ثبت نشده</p>')+'</div>';
+ return '<div class="stats-selects"><label>نوع مسابقه<select id="recordsType">'+exTypeOptions(recordsType)+'</select></label></div><p class="muted">'+exN(r.matches.length)+' مسابقه رسمی ثبت‌شده. تعداد بازی تیم‌ها ممکن است متفاوت باشد؛ آمار فقط برای همین مجموعه است. برد و مساوی بر اساس نتیجه بازی، نه پنالتی، محاسبه می‌شوند.</p>'+(r.matches.length?'<div class="stats-record-grid">'+tile('بهترین خط حمله',r.attack,'gf')+tile('کمترین گل خورده',r.defense,'ga')+tile('بیشترین کلین‌شیت تیمی',r.clean,'clean')+tile('طولانی‌ترین روند پیروزی ثبت‌شده',r.winRun,'winRun')+tile('طولانی‌ترین روند بدون شکست ثبت‌شده',r.unbeaten,'unbeatenRun')+tile('بیشترین تعداد بازی',r.played,'played')+tile('بهترین تفاضل گل',r.gd,'gd')+matchTile('بزرگ‌ترین پیروزی',r.biggest,m=>Math.abs(m.homeScore-m.awayScore))+matchTile('پرگل‌ترین مسابقه',r.highest,m=>Number(m.homeScore)+Number(m.awayScore))+(r.scoring.length?'<div class="stats-record"><small>بیشترین گل یک بازیکن در یک مسابقه (گل‌زن‌های ثبت‌شده)</small><strong>'+exN(r.scoring[0].n)+'</strong>'+r.scoring.map(x=>'<b>'+esc(league.players.find(p=>p.id===x.id)?.name)+' · '+exScore(x.m)+'</b>').join('')+'</div>':'')+'</div><h4>آمار تیم‌ها</h4><table class="league-compact"><thead><tr><th>تیم</th><th>بازی</th><th>برد</th><th>مساوی</th><th>باخت</th><th>زده</th><th>خورده</th><th>تفاضل</th></tr></thead><tbody>'+r.teams.map(t=>'<tr><td>'+esc(t.name)+'</td>'+['played','w','d','l','gf','ga','gd'].map(k=>'<td>'+exN(t[k])+'</td>').join('')+'</tr>').join('')+'</tbody></table>':'<div class="empty">نتیجه رسمی ثبت نشده است.</div>');
+}
+function exPrice(p){const v=englishDigits(String(p.price??'')).trim();return /^\d+(?:\.\d+)?$/.test(v)&&Number.isFinite(Number(v))?Number(v):null}
+function exPlayerView(){
+ const items=league.players.map(p=>[p.id,p.name+' · '+p.team]);[compareA,compareB]=exPickPair(items,compareA,compareB);if(items.length<2)return '<div class="empty">اطلاعات دو بازیکن برای مقایسه در دسترس نیست.</div>';
+ const a=league.players.find(p=>p.id===compareA),b=league.players.find(p=>p.id===compareB),row=(label,x,y)=>'<tr><td>'+display(x)+'</td><th>'+label+'</th><td>'+display(y)+'</td></tr>';
+ return '<div class="stats-selects"><label>بازیکن اول<select id="compareA">'+exOptions(items,compareA)+'</select></label><label>بازیکن دوم<select id="compareB">'+exOptions(items,compareB)+'</select></label></div><table class="league-compact stats-compare"><thead><tr><th>'+esc(a.name)+'</th><th>آمار ورزشی</th><th>'+esc(b.name)+'</th></tr></thead><tbody>'+row('تیم',a.team,b.team)+row('پست',a.position,b.position)+row('مجموع گل‌های ثبت‌شده',exN(a.goalTotal),exN(b.goalTotal))+row('جام‌ها',a.cups==null||a.cups===''?'':exN(a.cups),b.cups==null||b.cups===''?'':exN(b.cups))+row('ارزش مجازی (میلیون)',exPrice(a)===null?'':exN(exPrice(a)),exPrice(b)===null?'':exN(exPrice(b)))+'</tbody></table><p class="muted">تعداد بازی، پاس گل و عملکرد فصل‌های جداگانه هنوز داده ساختاریافته ندارند.</p>';
+}
+function exMarketValueView(){
+ const priced=league.players.map(p=>({p,value:exPrice(p)})).filter(x=>x.value!==null).sort((a,b)=>b.value-a.value);
+ return '<p class="muted">ارزش مجازی ثبت‌شده توسط مدیر؛ هیچ فرمول خودکاری اعمال نمی‌شود. قیمت فعلی با مبلغ انتقال یکسان فرض نشده است.</p><div class="stats-record-grid">'+league.teams.map(t=>{const ps=league.players.filter(p=>p.team===t.name),known=priced.filter(x=>x.p.team===t.name);return '<div class="stats-record"><small>ارزش ثبت‌شده تیم '+esc(t.name)+'</small>'+(known.length?'<strong>'+exN(known.reduce((n,x)=>n+x.value,0))+'</strong><b>میلیون تومان مجازی</b><small>'+exN(known.length)+' از '+exN(ps.length)+' بازیکن دارای ارزش ثبت‌شده</small>':'<p class="muted">ثبت نشده</p>')+'</div>'}).join('')+'</div>'+(priced.length?'<table class="league-compact"><thead><tr><th>بازیکن</th><th>تیم</th><th>ارزش (میلیون)</th></tr></thead><tbody>'+priced.map(x=>'<tr><td>'+esc(x.p.name)+'</td><td>'+esc(x.p.team)+'</td><td>'+exN(x.value)+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">ارزشی ثبت نشده است.</div>');
+}
+function renderExpansionStats(){
+ const tabs=$('#statsTabs'),root=$('#statsContent');if(!tabs||!root||!league)return;const items=[['h2h','رودررو'],['cup','جام حذفی'],['records','رکوردها'],['players','مقایسه بازیکنان'],['values','ارزش مجازی']];
+ tabs.innerHTML=items.map(([k,label])=>'<button type="button" class="soft-btn '+(expansionTab===k?'selected':'')+'" data-stats-tab="'+k+'">'+label+'</button>').join('');
+ tabs.querySelectorAll('[data-stats-tab]').forEach(b=>b.onclick=()=>{expansionTab=b.dataset.statsTab;renderExpansionStats()});
+ root.innerHTML=({h2h:exH2HView,cup:exCupView,records:exRecordsView,players:exPlayerView,values:exMarketValueView}[expansionTab]||exH2HView)();
+ for(const [id,set] of [['h2hA',v=>h2hA=v],['h2hB',v=>h2hB=v],['h2hType',v=>h2hType=v],['recordsType',v=>recordsType=v],['compareA',v=>compareA=v],['compareB',v=>compareB=v]]){const el=document.getElementById(id);if(el)el.onchange=()=>{set(el.value);renderExpansionStats()}}
+}
+function exICSEscape(v){return String(v??'').replace(/\\/g,'\\\\').replace(/\r\n|\r|\n/g,'\\n').replace(/;/g,'\\;').replace(/,/g,'\\,')}
+function exICSFold(line){let result='',part='',bytes=0;const enc=new TextEncoder();for(const c of line){const n=enc.encode(c).length;if(bytes+n>75){result+=part+'\r\n';part=' ';bytes=1}part+=c;bytes+=n}return result+part}
+function exCalendar(rows,stamp=new Date()){
+ const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//League Football//Calendar//FA','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:'+exICSEscape('مسابقات لیگ فوتبال')];
+ for(const m of rows.filter(m=>m.status==='scheduled'&&validDay(m.date))){
+  const date=m.date.replace(/-/g,''),time=String(m.kickoffTime||''),timed=/^([01]\d|2[0-3]):[0-5]\d$/.test(time),summary=m.home+' مقابل '+m.away+' · زنگ '+exN(m.slot);
+  lines.push('BEGIN:VEVENT','UID:'+exICSEscape(String(m.id||m.date+'-'+m.slot))+'@league-football.github.io','DTSTAMP:'+stamp.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z'));
+  if(timed){const utc=new Date(m.date+'T'+time+':00+03:30');lines.push('DTSTART:'+utc.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z'))}
+  else lines.push('DTSTART;VALUE=DATE:'+date,'DTEND;VALUE=DATE:'+addDaysISO(m.date,1).replace(/-/g,''));
+  lines.push('SUMMARY:'+exICSEscape(summary),'DESCRIPTION:'+exICSEscape(m.type+' · '+faDate(m.date)+' · زنگ '+exN(m.slot)+(timed?' · زمان ثبت‌شده به وقت ایران':' · ساعت دقیق اعلام نشده؛ رویداد تمام‌روز است.')),'URL:https://league-football.github.io/#matches','END:VEVENT');
+ }
+ lines.push('END:VCALENDAR');return lines.map(exICSFold).join('\r\n')+'\r\n';
+}
+function exportLeagueCalendar(){const start=activeFixtureWeek(),end=addDaysISO(start,7),rows=fixtures().filter(m=>m.date>=start&&m.date<end&&m.status==='scheduled');if(!rows.length){alert('برای این هفته مسابقه آینده ثبت نشده است.');return}const url=URL.createObjectURL(new Blob([exCalendar(rows)],{type:'text/calendar;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='league-week.ics';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)}
