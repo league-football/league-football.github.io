@@ -295,6 +295,26 @@ body::before{background:#166a65;opacity:.23;filter:blur(70px)}body::after{backgr
 @media(max-width:640px){.main{padding-top:12px}.shell,.page{gap:12px}.card{padding:15px;border-radius:22px}.hero{padding:16px;border-radius:24px}.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.stat-card{min-height:94px}.stat-card strong{font-size:25px}.orb{width:36px;height:36px;font-size:17px;border-radius:12px}.cards-3{grid-template-columns:1fr}.players-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.player-card{padding:12px}.player-top{gap:8px}.player-top h4{font-size:13px;overflow-wrap:anywhere}.player-top .avatar{width:34px;height:34px;border-radius:12px;flex-shrink:0}.price{font-size:12px}.profile-fields{grid-template-columns:1fr}.profile-stats{gap:7px}.profile-stat{padding:12px}.profile-stat b{font-size:19px}.profile-hero{padding:18px;gap:12px}.profile-hero .avatar{width:60px;height:60px;font-size:24px}.profile-hero h2{font-size:23px}.fixture{grid-template-columns:1fr auto 1fr}.club,.club.left{font-size:15px}.top-actions .pill:first-child{display:none}.topbar .pill{font-size:10px}.team-row{padding:10px;gap:8px}.points{font-size:20px}.rank{width:35px;height:35px}.section-title h3{font-size:16px}.section-title{flex-wrap:wrap}}
 
 [hidden]{display:none!important}.support-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.support-actions a{padding:10px 15px;border-radius:12px;background:#1f604e;color:#e3fff3;font-size:13px;font-weight:bold}.support-hours{white-space:pre-line;line-height:2}.admin-panel input,.admin-panel textarea,.admin-panel select{display:block;width:100%;padding:12px;border-radius:12px;font:inherit;margin:7px 0 12px}.admin-panel form{max-width:680px}.admin-panel textarea{min-height:100px;resize:vertical}.admin-panel label{display:block;color:#b8d5d3;font-size:13px}.admin-panel input[type=checkbox]{display:inline;width:auto}.admin-panel details{border:1px solid #bdefff22;border-radius:16px;padding:14px;margin:12px 0}.admin-panel summary{cursor:pointer;font-weight:bold}.admin-panel .editor-item{padding:12px;background:#0b1a23;border-radius:14px;margin:12px 0}.admin-panel .form-actions{margin-top:10px}.admin-panel .danger{color:#ffb1b1}.more-menu{max-height:70vh;overflow:auto}.online-status{white-space:normal}.news-text{white-space:pre-wrap;overflow-wrap:anywhere}.support-phone{direction:ltr;unicode-bidi:isolate;display:inline-block;font-weight:bold;font-variant-numeric:tabular-nums}.admin-panel input[data-field="phone"],.admin-panel input[data-field="call"],.admin-panel input[data-field="whatsapp"]{direction:ltr;text-align:left}.admin-panel .jalali-date{direction:ltr;text-align:center;font-variant-numeric:tabular-nums}.admin-panel button{min-height:42px}.profile-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+
+/* Stacked, labeled standings on every screen; no sideways scrolling. */
+.league-stat-list{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-width:0;width:100%}
+.league-stat-card{min-width:0;padding:16px;border:1px solid #bdefff35;border-radius:20px;background:rgba(178,224,230,.055)}
+.league-stat-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding-bottom:12px;border-bottom:1px solid #bdefff48}
+.league-stat-head h4{margin:0;min-width:0;overflow-wrap:anywhere;font-size:17px}
+.league-stat-rank{display:grid;place-items:center;min-width:34px;height:34px;padding:0 6px;border-radius:12px;color:#8aefc5;background:#2ad99a18;border:1px solid #77eac535;font-weight:800;font-variant-numeric:tabular-nums}
+.league-stat-highlight{font-weight:800;color:#8aefc5;white-space:nowrap;font-variant-numeric:tabular-nums}
+.league-stat-fields{margin:0;min-width:0}
+.league-stat-line{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #bdefff28}
+.league-stat-line:last-child{border-bottom:0;padding-bottom:2px}
+.league-stat-line dt,.league-stat-line dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.league-stat-line dt{color:#a5c9ca;font-size:13px}
+.league-stat-line dd{text-align:left;font-weight:700;font-size:15px;line-height:1.6}
+.league-stat-line.primary-stat dd{color:#8aefc5;font-size:18px}
+.league-profile-link{font:inherit;color:inherit;text-align:right;cursor:pointer;background:none;border:0;padding:4px 0;max-width:100%;overflow-wrap:anywhere}
+#tablePage>.card,#scorerTable,#scorerPlayers{min-width:0}
+@media(min-width:768px){.league-stat-card{padding:20px 24px}.league-stat-head h4{font-size:19px}.league-stat-line{padding:14px 0}.league-stat-line dt{font-size:14px}.league-stat-line dd{font-size:16px}}
+@media(max-width:480px){.league-stat-card{padding:12px}.league-stat-head{gap:7px}.league-stat-head h4{font-size:15px}.league-stat-rank{min-width:29px;height:29px}.league-stat-highlight{font-size:13px}.league-stat-line{gap:8px}.league-stat-line dd{font-size:14px}}
+
 </style>
 </head>
 <body>
@@ -418,22 +438,7 @@ body::before{background:#166a65;opacity:.23;filter:blur(70px)}body::after{backgr
                 <p>آخرین اطلاعات اعلام‌شده مدیران</p>
               </div>
             </div>
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>رتبه</th>
-                    <th>تیم</th>
-                    <th>امتیاز واقعی</th>
-                    <th>🏆 تعداد جام‌ها</th>
-                    <th>بودجه باقی‌مانده</th>
-                    <th>پیشرفت تا ۱۰۰ امتیاز</th>
-                    <th>کاپیتان</th>
-                  </tr>
-                </thead>
-                <tbody id="tableBody"></tbody>
-              </table>
-            </div>
+            <div class="league-stat-list" id="tableBody" role="list" aria-label="جدول رسمی لیگ"></div>
           </div>
 
           <div class="card glass"><div class="section-title"><div><h3>⚽ جدول آقای گلی</h3><p>مجموع گل‌های ثبت‌شده بازیکنان</p></div></div><div id="scorerTable"></div></div><div class="cards-3">
@@ -662,21 +667,11 @@ body::before{background:#166a65;opacity:.23;filter:blur(70px)}body::after{backgr
 
     function teamCupValue(t){const v=t.cups;if(v===undefined||v===null||String(v).trim()==='')return '';const n=Number(englishDigits(v));return Number.isSafeInteger(n)&&n>=0?n:'';}
 function teamCupDisplay(t){const n=teamCupValue(t);return n===''?'ثبت نشده':toFaDigits(n);}
+function statLines(rows){return '<dl class="league-stat-fields">'+rows.map(([label,value,extra])=>'<div class="league-stat-line'+(extra?' '+extra:'')+'"><dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd></div>').join('')+'</dl>'}
 function renderTable(){
-      $('#tableBody').innerHTML = league.teams.map(t=>`
-        <tr>
-          <td>${toFaDigits(t.rank)}</td>
-          <td><strong>${esc(t.name)}</strong></td>
-          <td>${toFaDigits(t.points)}</td>
-          <td>${esc(teamCupDisplay(t))}</td>
-          <td>${esc(t.budget)}</td>
-          <td>${toFaDigits(Math.round((t.points/league.meta.championTarget)*100))}٪</td>
-          <td>${esc(t.captain)}</td>
-        </tr>
-      `).join('');
-      $('#raceTo100').innerHTML = league.teams.map(t=>standingRow(t)).join('');
-    }
-
+ $('#tableBody').innerHTML=league.teams.map(t=>'<article class="league-stat-card" role="listitem"><div class="league-stat-head"><span class="league-stat-rank">'+toFaDigits(t.rank)+'</span><h4>تیم '+esc(t.name)+'</h4><span class="league-stat-highlight">'+toFaDigits(t.points)+' امتیاز</span></div>'+statLines([['رتبه',toFaDigits(t.rank)],['تیم',t.name],['امتیاز واقعی',toFaDigits(t.points),'primary-stat'],['🏆 تعداد جام‌ها',teamCupDisplay(t)],['بودجه باقی‌مانده',t.budget],['پیشرفت تا ۱۰۰ امتیاز',toFaDigits(Math.round(t.points/league.meta.championTarget*100))+'٪'],['کاپیتان',t.captain]])+'</article>').join('');
+ $('#raceTo100').innerHTML=league.teams.map(t=>standingRow(t)).join('');
+}
 
     const weekdayNames=['یکشنبه','دوشنبه','سه‌شنبه','چهارشنبه','پنجشنبه','جمعه','شنبه'];
     const breakNumbers=[2,3,4,5];
@@ -708,7 +703,7 @@ function rankGoalPlayers(players){
 }
 function renderGoalLeaders(){
  const rows=rankGoalPlayers(league.players);
- const html=rows.length?'<div class="table-wrap"><table style="min-width:0"><thead><tr><th>رتبه</th><th>بازیکن</th><th>تیم</th><th>گل</th></tr></thead><tbody>'+rows.map(p=>'<tr><td>'+toFaDigits(p.goalRank)+'</td><td><button class="soft-btn" data-goal-profile="'+esc(p.id)+'">'+(p.goalRank===1?'🏆 ':'')+esc(p.name)+'</button></td><td>'+esc(p.team)+'</td><td><strong>'+toFaDigits(p.goalTotal)+'</strong></td></tr>').join('')+'</tbody></table></div>':'<div class="empty">هنوز گلی برای رتبه‌بندی ثبت نشده است.</div>';
+ const html=rows.length?'<div class="league-stat-list" role="list" aria-label="رتبه‌بندی گل‌زنان">'+rows.map(p=>'<article class="league-stat-card" role="listitem"><div class="league-stat-head"><span class="league-stat-rank">'+toFaDigits(p.goalRank)+'</span><h4><button type="button" class="league-profile-link" data-goal-profile="'+esc(p.id)+'">'+(p.goalRank===1?'🏆 ':'')+esc(p.name)+'</button></h4><span class="league-stat-highlight">'+toFaDigits(p.goalTotal)+' گل</span></div>'+statLines([['رتبه',toFaDigits(p.goalRank)],['تیم',p.team],['تعداد گل',toFaDigits(p.goalTotal),'primary-stat']])+'</article>').join('')+'</div>':'<div class="empty">هنوز گلی برای رتبه‌بندی ثبت نشده است.</div>';
  for(const id of ['scorerTable','scorerPlayers']){const el=document.getElementById(id);if(el){el.innerHTML=html;el.querySelectorAll('[data-goal-profile]').forEach(b=>b.onclick=()=>navigate('profile/'+b.dataset.goalProfile))}}
 }
 function expandGoalRows(rows,score,side,options){
