@@ -100,3 +100,44 @@ function renderFavoriteTeam(){
  root.innerHTML='<div class="section-title"><div><h3>تیم محبوب من</h3><p>اولویت شخصی؛ ترتیب رسمی لیگ تغییر نمی‌کند.</p></div></div><div class="stats-selects"><label>انتخاب تیم<select id="favoriteTeamSelect">'+exOptions(options,t)+'</select></label></div><p id="favoriteStatus" class="muted" role="status"></p>'+(t?'<h4>مسابقات آینده</h4>'+fixtureCards(upcoming,'برنامه آینده‌ای ثبت نشده است.')+'<h4>آخرین نتایج</h4>'+fixtureCards(recent,'نتیجه ثبت‌شده‌ای در دسترس نیست.')+'<h4>اخبار و اطلاعیه‌های مرتبط</h4>'+(news.map(n=>'<div class="rule-item"><h4>'+esc(n.title)+'</h4><p>'+esc(n.text)+'</p></div>').join('')+notes.map(n=>'<div class="rule-item"><p>'+esc(typeof n==='string'?n:[n.title,n.text].filter(Boolean).join(' · '))+'</p></div>').join('')||'<p class="muted">خبر مرتبطی ثبت نشده است.</p>'):'<p class="muted">تیم محبوب خود را انتخاب کنید تا بازی‌ها و اخبار مرتبط در اینجا دیده شوند.</p>');
  const el=$('#favoriteTeamSelect');el.onchange=()=>{if(exFavoriteWrite(el.value))renderFavoriteTeam();else $('#favoriteStatus').textContent='مرورگر اجازه ذخیره انتخاب را نداد.'}
 }
+
+/* Private review page; all authorization and state transitions are enforced by the RPC. */
+const reviewCategories={result:'نتیجه اشتباه مسابقه',scorer:'اشتباه در ثبت گل‌زن',suspension:'محرومیت',transfer:'نقل‌وانتقالات',referee:'مشکلات داوری',information:'اشتباه در اطلاعات لیگ',other:'سایر موارد'};
+const reviewStatuses={registered:'ثبت‌شده',reviewing:'در حال بررسی',approved:'تأییدشده',rejected:'ردشده'};
+let reviewData=null,reviewOwner=null,reviewEpoch=0,reviewLoading=false,reviewWorking=false,reviewDraft=null;
+function reviewSessionId(){return !passwordSetup&&session?.user?.id&&(admin||marketCaptain())?session.user.id:null}
+function reviewOnPage(){return location.hash.slice(1).split('/')[0]==='review'}
+function clearReviewCache(){reviewEpoch++;reviewData=null;reviewOwner=null;reviewLoading=false;reviewWorking=false;reviewDraft=null;const root=$('#reviewContent'),status=$('#reviewStatus');if(root)root.innerHTML='';if(status)status.textContent=''}
+function reviewAllowedData(d){return d&&typeof d.admin==='boolean'&&Array.isArray(d.requests)&&(d.admin||typeof d.captain_team==='string')}
+function reviewCard(r,canDecide){
+ const final=['approved','rejected'].includes(r.status),date=marketDate(r.created_at),category=reviewCategories[r.category]||'درخواست بررسی';
+ return '<article class="market-request"><div class="market-request-head"><strong>'+esc(category)+'</strong><span class="market-tag">'+esc(reviewStatuses[r.status]||'در انتظار بررسی')+'</span></div><p class="muted">تیم '+esc(r.team)+' · '+esc(date)+'</p><p class="news-text">'+esc(r.body)+'</p>'+(r.decision?'<div class="rule-item"><h4>پاسخ رسمی مدیریت</h4><p class="news-text">'+esc(r.decision)+'</p></div>':'')+(canDecide&&!r.own&&!final?'<form class="review-decision" data-review-id="'+esc(r.id)+'"><label>وضعیت<select name="status"><option value="reviewing" '+(r.status==='reviewing'?'disabled':'')+'>در حال بررسی</option><option value="approved" '+(r.status==='reviewing'?'selected':'')+'>تأیید</option><option value="rejected">رد</option></select></label><label>دلیل تصمیم نهایی<textarea name="body" maxlength="1500" rows="3" placeholder="دلیل رسمی تصمیم؛ برای تأیید یا رد الزامی است"></textarea></label><button class="primary-action" type="submit">ثبت تصمیم</button></form>':'')+'</article>';
+}
+function renderReview(){
+ const root=$('#reviewContent'),status=$('#reviewStatus');if(!root||!reviewOnPage())return;
+ const uid=reviewSessionId();if(!uid){root.innerHTML='<div class="notice">برای ثبت یا بررسی درخواست، با حساب مجاز وارد شوید.</div><button type="button" class="soft-btn" id="reviewLogin">ورود به حساب</button>';$('#reviewLogin').onclick=()=>navigate('admin');return}
+ if(reviewOwner!==uid||!reviewData){root.innerHTML='<p class="muted">'+(reviewLoading?'در حال بررسی دسترسی و دریافت درخواست‌ها…':'اطلاعات خصوصی در دسترس نیست؛ دوباره تلاش کنید.')+'</p>';return}
+ const d=reviewData,form=d.captain_team?'<form id="reviewSubmitForm" class="review-decision"><h4>ثبت درخواست جدید</h4><label>موضوع<select name="category">'+Object.entries(reviewCategories).map(([k,v])=>'<option value="'+k+'">'+esc(v)+'</option>').join('')+'</select></label><label>شرح موضوع<textarea name="body" rows="4" minlength="5" maxlength="1500" required placeholder="فقط موضوع ورزشی و اطلاعات لازم برای بررسی"></textarea></label><p class="muted">شماره تماس، اطلاعات شخصی یا اطلاعات حساس دیگران را در متن وارد نکنید. ثبت اعتراض به‌تنهایی نتیجه مسابقه را تغییر نمی‌دهد.</p><button class="primary-action" type="submit">ارسال درخواست رسمی</button></form>':'';
+ root.innerHTML=form+'<h4>'+(d.admin?'درخواست‌های ثبت‌شده':'درخواست‌های من')+'</h4><div class="market-list-grid">'+(d.requests.length?d.requests.map(r=>reviewCard(r,d.admin)).join(''):'<p class="muted">درخواستی ثبت نشده است.</p>')+'</div>';
+ if(d.captain_team){const f=$('#reviewSubmitForm');if(reviewDraft&&reviewDraft.owner===uid){f.elements.category.value=reviewDraft.category;f.elements.body.value=reviewDraft.body}f.onsubmit=async e=>{e.preventDefault();const category=f.elements.category.value,body=f.elements.body.value.trim();if(!Object.hasOwn(reviewCategories,category)||body.length<5||body.length>1500){status.textContent='موضوع یا متن درخواست معتبر نیست.';return}const key=reviewDraft&&reviewDraft.owner===uid&&reviewDraft.category===category&&reviewDraft.body===body?reviewDraft.key:crypto.randomUUID();reviewDraft={owner:uid,category,body,key};await reviewAct({action:'submit',key_arg:key,category_arg:category,body_arg:body},f);}}
+ root.querySelectorAll('[data-review-id]').forEach(f=>f.onsubmit=async e=>{e.preventDefault();const statusArg=f.elements.status.value,body=f.elements.body.value.trim();if(!Object.hasOwn(reviewStatuses,statusArg)||statusArg==='registered'||(statusArg!=='reviewing'&&(body.length<5||body.length>1500))){status.textContent='دلیل تصمیم نهایی را وارد کنید.';return}await reviewAct({action:'decide',id_arg:f.dataset.reviewId,status_arg:statusArg,body_arg:body},f)});
+}
+async function refreshReview(force=false){
+ const uid=reviewSessionId();if(!uid||!reviewOnPage()||reviewLoading||reviewWorking)return false;
+ if(!force&&reviewOwner===uid&&reviewData){renderReview();return true}
+ const epoch=++reviewEpoch;reviewLoading=true;reviewData=null;reviewOwner=uid;renderReview();const status=$('#reviewStatus');
+ try{if(connectionOffline())throw Error('اینترنت قطع است.');const {data,error}=await client.rpc('league_review_view');if(error||!reviewAllowedData(data))throw Error('دریافت درخواست‌های خصوصی ممکن نشد.');if(epoch!==reviewEpoch||reviewSessionId()!==uid||!reviewOnPage())return false;reviewData=data;status.textContent='';return true}
+ catch(e){if(epoch===reviewEpoch&&reviewOnPage()){reviewData=null;status.textContent=e.message||'دریافت اطلاعات انجام نشد.'}return false}
+ finally{if(epoch===reviewEpoch){reviewLoading=false;renderReview()}}
+}
+function openReviewPage(){
+ const uid=reviewSessionId();if(reviewOwner&&reviewOwner!==uid)clearReviewCache();const b=$('#reviewRefresh');if(b)b.onclick=()=>refreshReview(true);renderReview();if(uid&&!reviewLoading&&(!reviewData||reviewOwner!==uid))refreshReview();
+}
+async function reviewAct(args,form){
+ if(reviewWorking||reviewLoading||busy||!reviewOnPage())return false;
+ const uid=reviewSessionId();if(!uid||reviewOwner!==uid||!reviewData)return false;
+ const epoch=reviewEpoch,status=$('#reviewStatus'),button=form?.querySelector('button[type="submit"]');reviewWorking=true;busy=true;if(button)button.disabled=true;
+ try{const data=await connectionWrite('league','league_review_action',args);if(!reviewAllowedData(data))throw Error('پاسخ سرویس معتبر نیست. ابتدا اطلاعات را تازه کنید.');if(epoch!==reviewEpoch||reviewSessionId()!==uid||!reviewOnPage())return false;reviewData=data;if(args.action==='submit')reviewDraft=null;renderReview();status.textContent='درخواست یا تصمیم در سامانه ثبت شد.';return true}
+ catch(e){if(epoch===reviewEpoch&&reviewOnPage())status.textContent=e.message||'عملیات انجام نشد.';return false}
+ finally{busy=false;if(epoch===reviewEpoch)reviewWorking=false;if(button)button.disabled=false;renderConnection()}
+}
