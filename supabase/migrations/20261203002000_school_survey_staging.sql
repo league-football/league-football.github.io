@@ -50,7 +50,7 @@ begin
    if jsonb_typeof(v)<>'string' or char_length(a->>k)>600 then return false; end if;
   else
    if jsonb_typeof(v)<>'number' or v::text !~ '^[0-7]$' then return false; end if;
-   if (v::text)::int > case when n in(24,30) then 3 when n=31 then 7 else 5 end then return false; end if;
+   if (v::text)::int > (case when n in(24,30) then 3 when n=31 then 7 else 5 end) then return false; end if;
   end if;
  end loop;
  return true;
