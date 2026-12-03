@@ -16,7 +16,8 @@ const forcedDemo=new URLSearchParams(location.search).get('demo')==='1';
 const invitation=new URLSearchParams(location.hash.slice(1)).get('invite')||'';
 if(location.hash){history.replaceState(null,'',location.pathname+location.search)}
 if(!forcedDemo&&/^[a-fA-F0-9]{32}$/.test(invitation))code=invitation.toLowerCase();
-const hasInvite=()=>/^[a-f0-9]{32}$/.test(code);
+let inviteValid=false;
+const hasInvite=()=>inviteValid&&/^[a-f0-9]{32}$/.test(code);
 const rpc=async(name,args={})=>{const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),12000);try{const r=await fetch(window.LEAGUE_CONFIG.url+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:window.LEAGUE_CONFIG.anonKey,'Content-Type':'application/json'},body:JSON.stringify(args),signal:ctrl.signal,credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'});if(!r.ok)throw Error('network');return await r.json()}finally{clearTimeout(timer)}};
 const get=id=>document.getElementById(id);
 const note=t=>'<div class="sv-note" role="status">'+t+'</div>';
@@ -26,13 +27,13 @@ function start(isDemo){demo=isDemo;answers={};request=null;frozen=null;done=fals
 function render(){
  if(step===-1){
   app.innerHTML='<div class="sv-fine">صدای بازیکنان و اعضای لیگ</div><h1>نظرسنجی رسمی لیگ فوتبال مدرسه</h1><p>نظر شما، آینده لیگ. از تجربه خود در مسابقات، مدیریت و سایت بگویید. شرکت داوطلبانه است و روی عضویت، فرصت بازی یا تصمیم تیمی اثری ندارد. سؤال اول نام و نام خانوادگی اجباری و ۳۳ سؤال بعدی اختیاری‌اند.</p>'+
-  note(status==='loading'?'در حال بررسی وضعیت نظرسنجی…':open?'این فرم ناشناس نیست. نام و تمام پاسخ‌های شما، از جمله پیشنهادها، برای دو مدیر اصلی تعیین‌شده لیگ قابل مشاهده است. نتایج نام‌دار عمومی نمی‌شوند. شرکت کاملاً داوطلبانه است؛ می‌توانید شرکت نکنید یا سؤال‌های اختیاری را رد کنید. اطلاعات شخصی دیگران را ننویسید.':'جمع‌آوری پاسخ واقعی در حال حاضر بسته است. پیش‌نمایش با نام نمونه در دسترس است.')+
+  note(status==='loading'?'در حال بررسی وضعیت نظرسنجی…':open?'این فرم ناشناس نیست. نام و تمام پاسخ‌های شما، از جمله پیشنهادها، برای دو مدیر اصلی تعیین‌شده لیگ قابل مشاهده است. نتایج نام‌دار عمومی نمی‌شوند. شرکت کاملاً داوطلبانه است؛ می‌توانید شرکت نکنید یا سؤال‌های اختیاری را رد کنید. اطلاعات شخصی دیگران را ننویسید.':'جمع‌آوری پاسخ واقعی در حال حاضر در دسترس نیست. اگر لینک رسمی دارید، دوباره همان لینک را باز کنید.')+
   '<div class="sv-chips">'+[...new Set(Q.map(q=>q.section))].map(s=>'<span>'+esc(s)+'</span>').join('')+'</div><p class="sv-fine">'+fa(Q.length)+' سؤال · حدود ۵ تا ۷ دقیقه · بدون شماره تماس یا ایمیل</p>'+
   (open&&hasInvite()?'<p class="sv-fine">حداکثر ۹۰ روز نگهداری؛ برای درخواست حذف به مسئول مجاز مدرسه مراجعه کنید. پاسخ‌ها در نشانی صفحه یا حافظه دائمی مرورگر ذخیره نمی‌شوند.</p><label class="sv-check"><input id="svConsent" type="checkbox"> توضیحات را خوانده‌ام؛ می‌دانم دو مدیر اصلی لیگ نام و تمام پاسخ‌هایم را می‌بینند و داوطلبانه با این دسترسی موافقم.</label>':'')+
-  (open&&!hasInvite()?note('برای ثبت پاسخ واقعی، لینک اختصاصی را از مسئول مجاز مدرسه دریافت و باز کنید. نیازی به وارد کردن کد نیست.'):'')+
-  '<div class="sv-actions">'+(open&&hasInvite()?'<button class="sv-primary" id="svStart" disabled>شروع نظرسنجی ←</button>':'')+'<button class="'+(open&&hasInvite()?'sv-secondary':'sv-primary')+'" id="svDemo">مشاهده و تکمیل نمونه آزمایشی ←</button></div>';
+  (open&&!hasInvite()?note('این صفحه معرفی نظرسنجی رسمی است. برای ثبت واقعی، لینک اختصاصی خود را از مسئول لیگ دریافت و باز کنید. نیازی به تایپ کد نیست. اگر لینک قبلی منقضی یا مصرف شده است، با مسئول مجاز مدرسه تماس بگیرید.'):'')+
+  '<div class="sv-actions">'+(open&&hasInvite()?'<button class="sv-primary" id="svStart" disabled>شروع نظرسنجی رسمی ←</button>':forcedDemo?'<button class="sv-primary" id="svDemo">شروع نمونه آزمایشی ←</button>':'<a class="sv-secondary" href="/">بازگشت به سایت لیگ</a>')+'</div>';
   if(open&&hasInvite()){get('svConsent').checked=consent;const sync=()=>{consent=get('svConsent').checked;get('svStart').disabled=!(consent&&hasInvite())};get('svConsent').onchange=sync;get('svStart').onclick=()=>start(false);sync()}
-  get('svDemo').onclick=()=>{consent=false;start(true)};return;
+  if(get('svDemo'))get('svDemo').onclick=()=>{consent=false;start(true)};return;
  }
  if(done){
   app.innerHTML='<div class="sv-fine">'+(demo?'پایان نمونه':'ثبت موفق')+'</div><h1>ممنون از وقتی که گذاشتید! ✓</h1>'+note(demo?'نمونه به پایان رسید. هیچ پاسخی به سرور ارسال یا ذخیره نشده است.':'پاسخ شما با موفقیت در سرور ثبت شد.')+'<div class="sv-actions"><a class="sv-primary" href="/">بازگشت به سایت لیگ</a>'+(demo?'<button class="sv-secondary" id="svReset">شروع دوباره نمونه</button>':'')+'</div>';
@@ -61,5 +62,5 @@ async function submit(){
  try{const r=await rpc('league_survey_submit',{p_code:code,p_request:request,p_answers:frozen,p_notice_version:2,p_consent:consent});if(r?.status==='accepted'){answers={};frozen=null;code='';consent=false;done=true}else if(r?.status==='used'){error='با این لینک قبلاً پاسخ ثبت شده است. برای بررسی با مسئول مجاز مدرسه تماس بگیرید.'}else if(r?.status==='closed'){error='جمع‌آوری پاسخ بسته است؛ چیزی ثبت نشد.'}else{error='لینک اختصاصی یا پاسخ‌ها معتبر نیستند؛ ثبت انجام نشد.'}}catch{error='پاسخ قطعی از سرور دریافت نشد. همان ارسال را دوباره امتحان کنید؛ پاسخ دوم ایجاد نمی‌شود.'}finally{busy=false;render()}
 }
 render();
-if(forcedDemo){status='closed';render()}else rpc('league_survey_status').then(r=>{open=r?.open===true&&r?.schema_version===2;status=open?'open':'closed';if(step===-1)render()}).catch(()=>{status='closed';open=false;if(step===-1)render()});
+if(forcedDemo){status='closed';render()}else (async()=>{try{const r=await rpc('league_survey_status');open=r?.open===true&&r?.schema_version===2;if(open&&/^[a-f0-9]{32}$/.test(code)){const check=await rpc('league_survey_check_invite',{p_code:code});inviteValid=check?.valid===true;}status=open?'open':'closed';}catch{status='closed';open=false;inviteValid=false}if(step===-1)render()})();
 })();</script></body></html>
