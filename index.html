@@ -1052,7 +1052,8 @@ function marketChooseSuccessor(p){return new Promise(resolve=>{
 })}
 function marketSaleMarked(p){if(!p||!marketData.published)return false;const base=state?.league?.players?.find(x=>x.id===p.id);const names=[p.name,base?.name].filter(Boolean);return (league?.statuses||[]).some(s=>String(s.text||'').trim()==='در لیست فروش'&&(s.player_id?String(s.player_id)===String(p.id):names.includes(s.title)&&!league.players.some(q=>q.id!==p.id&&(q.name===s.title||state?.league?.players?.find(x=>x.id===q.id)?.name===s.title))))}
 function marketSaleBlock(p){const base=state?.league?.players?.find(x=>x.id===p.id);const names=[p.name,base?.name].filter(Boolean);if(league.teams.some(t=>t.name===p.team&&names.includes(t.captain)))return 'انتقال کاپیتان نیازمند تعیین تکلیف کاپیتانی است.';if(base&&base.team!==p.team)return 'تیم بازیکن در پرونده نیازمند بررسی است.';if(String(p.contract||'').includes('قرض')||(league.loans||[]).some(l=>names.includes(l.player)&&!/(پایان|تمام|بازگشت|لغو|منقضی|خاتمه)/.test(String(l.state||''))))return 'قرارداد قرضی فعال نیازمند بررسی است.';if(!/^\d{1,9}(\.\d{1,2})?( میلیون تومان)?$/.test(englishDigits(String(p.price??'')).trim().replace('٫','.')))return 'قیمت پرونده نیازمند بررسی است.';return ''}
-function marketSaleEntries(){if(!marketAvailable)return [];const ids=new Set(marketData.listings.map(l=>l.player_id));return [...marketData.listings.map(l=>league.players.find(p=>p.id===l.player_id)).filter(Boolean),...league.players.filter(p=>!ids.has(p.id)&&marketSaleMarked(p))]}
+function marketClause(p){return (marketData.release_clauses||[]).find(x=>x.player_id===p?.id)}
+function marketSaleEntries(){if(!marketAvailable)return [];const ids=new Set(marketData.listings.map(l=>l.player_id));return [...marketData.listings.map(l=>league.players.find(p=>p.id===l.player_id)).filter(Boolean),...league.players.filter(p=>!ids.has(p.id)&&(marketSaleMarked(p)||!!marketClause(p)))]}
 function marketSaleNotice(p){const reason=marketSaleBlock(p);return '<span class="market-sale-tag">در وضعیت فروش · '+esc(p.priceText||'قیمت ثبت نشده')+'</span><p class="muted">'+esc(reason||'وضعیت فروش ثبت شده؛ برای استعلام، ثبت آنلاین لازم است.')+'</p>'}
 function marketButton(action,pid,rid,label,primary=false,disabled=false){return '<button type="button" class="'+(primary?'primary-action':'soft-btn')+'" data-market-action="'+esc(action)+'" data-market-player="'+esc(pid||'')+'" data-market-request="'+esc(rid||'')+'" '+(disabled?'disabled':'')+'>'+esc(label)+'</button>'}
 function marketPlayerControl(p){
@@ -1060,7 +1061,7 @@ function marketPlayerControl(p){
  const l=marketListing(p),ct=marketCaptain(),adm=marketAdmin(),stale=(marketData.managed_listings||[]).find(x=>x.player_id===p.id&&!x.valid);
  const parts=[];
  if(l){
-  parts.push('<span class="market-sale-tag">در لیست فروش · '+marketAmount(l.price)+'</span>');if(l.sandbox_seed)parts.push('<p class="muted">فروش شبیه‌سازی‌شده برای تست خرید؛ وضعیت کاپیتانی واقعی تغییر نکرده است.</p>');if(l.sandbox_clause!=null)parts.push('<span class="tag">بند فسخ: '+marketAmount(l.sandbox_clause)+'</span>');
+  parts.push('<span class="market-sale-tag">در لیست فروش · '+marketAmount(l.price)+'</span>');if(l.sandbox_seed)parts.push('<p class="muted">فروش شبیه‌سازی‌شده برای تست خرید؛ وضعیت کاپیتانی واقعی تغییر نکرده است.</p>');
   if(ct&&ct!==l.seller){const existing=marketData.requests.some(r=>r.player_id===p.id&&r.buyer===ct&&['seller_pending','admin_pending'].includes(r.status));parts.push(marketButton('inquire',p.id,null,existing?'استعلام فعال':'استعلام خرید',true,existing))}
   else if(!ct&&!adm)parts.push('<button type="button" class="soft-btn" data-market-login>ورود برای استعلام</button>');
   if(ct===l.seller||adm)parts.push(marketButton('unlist',p.id,null,'خروج از لیست فروش'));
@@ -1072,6 +1073,8 @@ function marketPlayerControl(p){
  }else if(ct===p.team||adm){
   if(marketIsCaptain(p)&&ct===p.team)parts.push(marketButton('list',p.id,null,'افزودن به لیست فروش',true));else if(!marketSaleBlock(p))parts.push(marketButton('list',p.id,null,ct===p.team?'افزودن به لیست فروش':'مدیر: افزودن به لیست فروش'));
  }
+ const clause=marketClause(p);
+ if(clause){parts.push('<span class="tag">بند فسخ: '+marketAmount(clause.price)+'</span>');if(ct&&ct!==clause.seller){const existing=marketData.requests.some(r=>r.player_id===p.id&&r.buyer===ct&&['seller_pending','admin_pending'].includes(r.status));parts.push(marketButton('activate_clause',p.id,null,existing?'درخواست فعال دارد':'فعال کردن بند فسخ',true,existing||!clause.eligible));if(!clause.eligible)parts.push('<p class="muted">'+esc(marketSaleBlock(p)||'انتقال فعلاً مجاز نیست.')+'</p>')}else if(!ct&&!adm)parts.push('<button type="button" class="soft-btn" data-market-login>ورود برای فعال کردن بند فسخ</button>')}
  return parts.length?'<div class="market-player-actions">'+parts.join('')+'</div>':'';
 }
 function marketBind(root){
@@ -1084,16 +1087,16 @@ function renderMarketNav(){
  document.querySelectorAll('.market-unread').forEach(b=>{const count=Math.max(0,Number(marketData?.unread)||0);b.hidden=count===0;b.textContent=toFaDigits(Math.min(99,count))+(count>99?'+':'')});
 }
 const marketStatusLabels={seller_pending:'در انتظار پاسخ فروشنده',admin_pending:'در انتظار تأیید مدیر',completed:'انتقال انجام شد',rejected:'رد شده',cancelled:'لغو شده',unavailable:'به تیم دیگری منتقل شد'};
-const marketEventLabels={listed:'بازیکن در لیست فروش قرار گرفت',unlisted:'بازیکن از لیست فروش خارج شد',inquired:'استعلام خرید ثبت شد',seller_accepted:'کاپیتان فروشنده موافقت کرد',seller_accepted_no_budget:'فروشنده موافق است؛ بودجه کافی نیست',seller_rejected:'کاپیتان فروشنده مخالفت کرد',buyer_cancelled:'کاپیتان خریدار استعلام را لغو کرد',listing_removed:'استعلام با حذف لیست فروش لغو شد',admin_rejected:'مدیر درخواست را رد کرد',completed:'مدیر انتقال را نهایی کرد',sold_elsewhere:'بازیکن به تیم دیگری منتقل شد'};
+const marketEventLabels={clause_requested:'درخواست فعال کردن بند فسخ؛ در انتظار تأیید مدیر اول و رضایت بازیکن',clause_completed:'انتقال با بند فسخ نهایی شد',listed:'بازیکن در لیست فروش قرار گرفت',unlisted:'بازیکن از لیست فروش خارج شد',inquired:'استعلام خرید ثبت شد',seller_accepted:'کاپیتان فروشنده موافقت کرد',seller_accepted_no_budget:'فروشنده موافق است؛ بودجه کافی نیست',seller_rejected:'کاپیتان فروشنده مخالفت کرد',buyer_cancelled:'کاپیتان خریدار استعلام را لغو کرد',listing_removed:'استعلام با حذف لیست فروش لغو شد',admin_rejected:'مدیر درخواست را رد کرد',completed:'مدیر انتقال را نهایی کرد',sold_elsewhere:'بازیکن به تیم دیگری منتقل شد'};
 function marketDate(v){const d=new Date(v);return Number.isFinite(d.getTime())?d.toLocaleString('fa-IR',{calendar:'persian',timeZone:'Asia/Tehran',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'}):'—'}
 function marketRequestCard(r,mode){
- const ct=marketCaptain(),adm=marketAdmin(),active=['seller_pending','admin_pending'].includes(r.status),pending=r.status==='admin_pending';
+ const ct=marketCaptain(),adm=marketAdmin(),active=['seller_pending','admin_pending'].includes(r.status),pending=r.status==='admin_pending',clause=r.kind==='release_clause';
  const buttons=[];
- if(mode==='inbox'&&ct===r.seller&&r.status==='seller_pending'){buttons.push(marketButton('accept',null,r.id,'موافقم',true,!r.valid),marketButton('reject',null,r.id,'مخالفم'))}
- if(mode==='sent'&&ct===r.buyer&&active)buttons.push(marketButton('cancel',null,r.id,'لغو استعلام'));
- if(mode==='admin'&&adm&&active){if(pending)buttons.push(marketButton('approve',null,r.id,'تأیید نهایی انتقال',true,!r.funds_ok||!r.valid));buttons.push(marketButton('admin_reject',null,r.id,'رد درخواست'))}
- const label=pending&&!r.funds_ok?'موافقت فروشنده · در انتظار بودجه کافی':marketStatusLabels[r.status]||r.status;
- return '<article class="market-request"><div class="market-request-head"><div><span class="market-tag">'+esc(label)+'</span><h4>'+esc(r.player_name||marketName(r.player_id))+'</h4></div><strong>'+marketAmount(r.price)+'</strong></div><div class="market-team-flow"><span>خریدار: '+esc(r.buyer)+'</span><span aria-hidden="true">←</span><span>فروشنده: '+esc(r.seller)+'</span></div><small class="muted">استعلام: '+esc(marketDate(r.created_at))+'</small>'+(active&&!r.valid?'<p class="notice">پرونده یا قیمت تغییر کرده؛ انتقال قابل انجام نیست تا درخواست لغو و استعلام جدید ثبت شود.</p>':'')+(pending?'<p class="muted">بودجه فعلی: '+(r.funds_ok?'کافی ✓':'ناکافی')+'؛ هنگام تأیید نهایی دوباره بررسی می‌شود.</p>':'')+(buttons.length?'<div class="market-action-row">'+buttons.join('')+'</div>':'')+'</article>';
+ if(!clause&&mode==='inbox'&&ct===r.seller&&r.status==='seller_pending'){buttons.push(marketButton('accept',null,r.id,'موافقم',true,!r.valid),marketButton('reject',null,r.id,'مخالفم'))}
+ if(mode==='sent'&&ct===r.buyer&&active)buttons.push(marketButton('cancel',null,r.id,clause?'لغو درخواست بند فسخ':'لغو استعلام'));
+ if(mode==='admin'&&adm&&active&&(!clause||marketData.can_approve_clause===true)){if(pending)buttons.push(marketButton('approve',null,r.id,clause?'ثبت رضایت بازیکن و تأیید نهایی':'تأیید نهایی انتقال',true,!r.funds_ok||!r.valid));buttons.push(marketButton('admin_reject',null,r.id,'رد درخواست'))}
+ const label=clause?(pending?(r.funds_ok?'بند فسخ · در انتظار مدیر اول و رضایت بازیکن':'بند فسخ · بودجه ناکافی'):('بند فسخ · '+(marketStatusLabels[r.status]||r.status))):pending&&!r.funds_ok?'موافقت فروشنده · در انتظار بودجه کافی':marketStatusLabels[r.status]||r.status;
+ return '<article class="market-request"><div class="market-request-head"><div><span class="market-tag">'+esc(label)+'</span><h4>'+esc(r.player_name||marketName(r.player_id))+'</h4></div><strong>'+marketAmount(r.price)+'</strong></div><div class="market-team-flow"><span>خریدار: '+esc(r.buyer)+'</span><span aria-hidden="true">←</span><span>فروشنده: '+esc(r.seller)+'</span></div><small class="muted">'+(clause?'درخواست بند فسخ: ':'استعلام: ')+esc(marketDate(r.created_at))+'</small>'+(active&&!r.valid?'<p class="notice">پرونده یا قیمت تغییر کرده؛ انتقال قابل انجام نیست تا درخواست لغو و استعلام جدید ثبت شود.</p>':'')+(pending?'<p class="muted">بودجه فعلی: '+(r.funds_ok?'کافی ✓':'ناکافی')+'؛ هنگام تأیید نهایی دوباره بررسی می‌شود.</p>':'')+(buttons.length?'<div class="market-action-row">'+buttons.join('')+'</div>':'')+'</article>';
 }
 function renderMarketPage(){
  const root=$('#marketContent'),tabs=$('#marketTabs'),account=$('#marketAccount');if(!root||!tabs||!account)return;
@@ -1134,6 +1137,8 @@ async function marketDo(action,pid,rid,button){
  const p=league.players.find(x=>x.id===pid),r=marketData.requests.find(x=>x.id===rid);
  let successor=null;if(action==='list'&&marketIsCaptain(p)){if(marketCaptain()!==p.team){alert('فقط حساب کاپیتان همین تیم می‌تواند جانشین را انتخاب کند.');return}successor=await marketChooseSuccessor(p);if(!successor)return;if(busy||passwordSetup)return}
  const questions={list:'این بازیکن با قیمت ثبت‌شده در پرونده به لیست فروش اضافه شود؟',unlist:'از لیست فروش حذف شود؟ تمام استعلام‌های فعال این بازیکن لغو می‌شوند.',inquire:'استعلام خرید با قیمت فعلی برای کاپیتان فروشنده ارسال شود؟',accept:'با فروش این بازیکن موافق هستید؟',reject:'استعلام رد شود؟',cancel:'استعلام خرید لغو شود؟',admin_reject:'درخواست انتقال رد شود؟',approve:'آیا رضایت خود بازیکن را گرفته‌اید؟ با تأیید نهایی، بودجه‌ها و تیم بازیکن فوراً تغییر خواهند کرد.'};
+ if(action==='activate_clause'){const clause=marketClause(p);if(!clause||!clause.eligible||marketCaptain()===clause.seller)return;questions.activate_clause='درخواست فعال کردن بند فسخ به مبلغ '+marketAmount(clause.price)+' مستقیماً به مدیر اول ارسال شود؟ انتقال فقط بعد از رضایت واقعی بازیکن و بررسی بودجه انجام می‌شود.'}
+ if(action==='approve'&&r?.kind==='release_clause')questions.approve='آیا خود بازیکن آزادانه با انتقال موافقت کرده است؟ فقط در صورت دریافت رضایت واقعی او، انتقال به مبلغ بند فسخ را تأیید کنید.';
  if(!successor&&questions[action]&&!confirm(questions[action]))return;
  busy=true;if(button)button.disabled=true;marketMessage='';
  let committed=false;
@@ -1141,7 +1146,7 @@ async function marketDo(action,pid,rid,button){
   const data=successor?await connectionWrite('market','league_captain_sale',{player_id_arg:pid,successor_id_arg:successor,consent_arg:true}):await connectionWrite('market','league_market_action',{action,player_id_arg:pid,request_id_arg:rid,confirm_player:action==='approve'});
   committed=true;marketData=data;marketAvailable=true;
   await fetchState();renderAll();const page=location.hash.slice(1).split('/')[0];if(page==='profile')showProfile(location.hash.slice(1).split('/')[1]);else if(page==='market')renderMarketPage();
-  marketMessage=successor?'کاپیتان جدید و لیست فروش با موفقیت ثبت شدند.':'عملیات با موفقیت ثبت شد.';if(page==='market')$('#marketStatus').textContent=marketMessage;else if(page==='profile')$('#profileStatus').textContent=marketMessage;else alert(marketMessage);
+  marketMessage=successor?'کاپیتان جدید و لیست فروش با موفقیت ثبت شدند.':action==='activate_clause'?'درخواست بند فسخ برای مدیر اول ثبت شد؛ در انتظار رضایت بازیکن و تأیید مدیر.':'عملیات با موفقیت ثبت شد.';if(page==='market')$('#marketStatus').textContent=marketMessage;else if(page==='profile')$('#profileStatus').textContent=marketMessage;else alert(marketMessage);
  }catch(e){marketMessage=committed?'عملیات ثبت شد؛ برای دریافت نسخه جدید صفحه را تازه‌سازی کنید.':e.message||'عملیات انجام نشد.';if(location.hash.startsWith('#market'))$('#marketStatus').textContent=marketMessage;else alert(marketMessage)}
  finally{busy=false;if(button)button.disabled=false;renderMarketNav();renderConnection()}
 }
