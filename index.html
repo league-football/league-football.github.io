@@ -963,7 +963,7 @@ function showProfile(id,form=false){const p=league.players.find(p=>p.id===id);if
  if(!form){$('#profileContent').insertAdjacentHTML('beforeend',exCareerView(p)+'<div class="card glass" id="valueHistoryHost"><h3>تاریخچه ارزش مجازی</h3><p class="muted">در حال دریافت سوابق…</p></div>');loadValueHistory(p.id);c47Profile(p)}else clearValueView();marketBind($('#profileContent'));if(admin)$('#profileEdit').onclick=()=>showProfile(id,!form);if(form)$('#profileForm').onsubmit=async e=>{e.preventDefault();const values=Object.fromEntries(new FormData(e.target));values.name=values.name.trim();if(!values.name||league.players.some(x=>x.id!==id&&x.name===values.name)){ $('#profileStatus').textContent='نام خالی یا تکراری است.';return;}for(const k of ['number','price','biggestTransfer','cups','goals'])if(values[k]!==''){values[k]=Number(values[k]);if(!Number.isFinite(values[k])||values[k]<0||(k==='goals'&&!Number.isSafeInteger(values[k]))){$('#profileStatus').textContent='مقدار عددی نامعتبر است.';return;}}const n=copy(state);n.profiles[id]=values;const base=n.league.players.find(x=>x.id===id);if(base&&n.league.teams.some(t=>t.name===values.team))base.team=values.team;try{await save(n);showProfile(id);$('#profileStatus').textContent=preview?'در پیش‌نمایش محلی ذخیره شد.':'در دیتابیس آنلاین ذخیره شد.'}catch(err){$('#profileStatus').textContent=err.message}};
 }
 function navigate(route){if(location.hash==='#'+route)routePage();else location.hash=route}
-function routePage(){if(!state&&!location.hash.startsWith('#admin'))return;const [page,id,mode]=(location.hash.slice(1)||'dashboard').split('/');const key=pages[page]?page:'dashboard';if(key!=='admin'&&svIndividualClear)svIndividualClear();Object.entries(pages).forEach(([k,v])=>document.getElementById(v.el).classList.toggle('active',k===key));$$('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===(key==='profile'?'players':key==='contract'?'contracts':key==='team'?'teams':key)));$('#crumb').textContent=pages[key].label;$('#moreMenu').classList.remove('open');$('#moreBtn').setAttribute('aria-expanded','false');$('#moreBtn').classList.toggle('active',['team','teams','contracts','contract','transfers','market','rules','admin','support','news','draw','analytics','review','settings','notices','activity','operations','seasons','polls','gallery'].includes(key));c47Reset();if(key==='contracts')void c47Load();if(key==='contract')c47OpenDetail(id);if(key==='profile')showProfile(id);if(key==='team')showTeamDetail(id,mode==='edit');if(key==='market'){renderMarketPage();}if(key==='analytics')renderExpansionStats();if(key==='settings')renderAppSettings();if(key==='notices'){renderNotices();refreshNotices()}if(key==='activity')openActivityPage();else clearActivity();if(key==='operations')openOpsPage();else clearOps();if(key==='seasons')openSeasonPage();else clearSeasonCache();if(key==='polls')openPollPage();else clearPollCache();if(key==='gallery')openGalleryPage();else clearGallery();if(key!=='profile')clearValueView();if(key==='review')openReviewPage();else clearReviewCache();if(key==='admin'){adminSection=adminSections.some(x=>x[0]===id)?id:'home';renderAdmin();}window.scrollTo(0,0)}
+function routePage(){if(!state&&!location.hash.startsWith('#admin'))return;const [page,id,mode]=(location.hash.slice(1)||'dashboard').split('/');const key=pages[page]?page:'dashboard';if(key!=='admin'&&svIndividualClear)svIndividualClear();if(key!=='admin'&&svInviteClear)svInviteClear();Object.entries(pages).forEach(([k,v])=>document.getElementById(v.el).classList.toggle('active',k===key));$$('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===(key==='profile'?'players':key==='contract'?'contracts':key==='team'?'teams':key)));$('#crumb').textContent=pages[key].label;$('#moreMenu').classList.remove('open');$('#moreBtn').setAttribute('aria-expanded','false');$('#moreBtn').classList.toggle('active',['team','teams','contracts','contract','transfers','market','rules','admin','support','news','draw','analytics','review','settings','notices','activity','operations','seasons','polls','gallery'].includes(key));c47Reset();if(key==='contracts')void c47Load();if(key==='contract')c47OpenDetail(id);if(key==='profile')showProfile(id);if(key==='team')showTeamDetail(id,mode==='edit');if(key==='market'){renderMarketPage();}if(key==='analytics')renderExpansionStats();if(key==='settings')renderAppSettings();if(key==='notices'){renderNotices();refreshNotices()}if(key==='activity')openActivityPage();else clearActivity();if(key==='operations')openOpsPage();else clearOps();if(key==='seasons')openSeasonPage();else clearSeasonCache();if(key==='polls')openPollPage();else clearPollCache();if(key==='gallery')openGalleryPage();else clearGallery();if(key!=='profile')clearValueView();if(key==='review')openReviewPage();else clearReviewCache();if(key==='admin'){adminSection=adminSections.some(x=>x[0]===id)?id:'home';renderAdmin();}window.scrollTo(0,0)}
 function attachNav(){$$('[data-page]').forEach(b=>b.onclick=()=>navigate(b.dataset.page));$$('[data-page-link]').forEach(b=>b.onclick=()=>navigate(b.dataset.pageLink));$('#moreBtn').onclick=()=>$('#moreBtn').setAttribute('aria-expanded',String($('#moreMenu').classList.toggle('open')));window.addEventListener('hashchange',routePage);$('#playerSearch').oninput=applyPlayerFilter;$('#teamFilter').onchange=applyPlayerFilter;}
 
 const emptyMarket=()=>({admin:false,captain_team:null,listings:[],managed_listings:[],requests:[],events:[],unread:0,published:false});
@@ -1308,7 +1308,7 @@ const adminIcons={survey:'▥', 'layout-dashboard':'▦',calendar:'▣',shield:'
 let adminSection='home';
 function adminCollectionSection(path){if(path==='news')return 'news';if(path==='draws'||path==='league.resultsHistory'||path==='league.schedule8Azar')return 'matches';if(path==='support'||path==='channels')return 'support';if(path==='league.statuses')return 'players';if(path==='league.captains')return 'teams';return 'transfers'}
 function activateAdminSection(key){
- if(key!=='survey'&&svIndividualClear)svIndividualClear();
+ if(key!=='survey'&&svIndividualClear)svIndividualClear();if(key!=='survey'&&svInviteClear)svInviteClear();
  if(!adminSections.some(x=>x[0]===key))key='home';adminSection=key;
  const ed=$('#adminEditor');if(!ed)return;
  ed.querySelectorAll('[data-admin-panel]').forEach(p=>p.hidden=p.dataset.adminPanel!==key);
@@ -1364,11 +1364,43 @@ function mountSurveyIndividual(box){
  if(preview){authorized=true;demo.disabled=false;}
 }
 
+
+let svInviteClear=null;
+function mountSurveyLinks(box){
+ const panel=document.createElement('section');panel.className='sv-card';
+ panel.innerHTML='<h3>لینک رسمی شرکت در نظرسنجی</h3><p class="sv-muted">برای هر بازیکن یک لینک اختصاصی ۳۰ روزه صادر کنید و فقط خصوصی به خودش بدهید. شرکت داوطلبانه است؛ لینک‌ها را در گروه عمومی نفرستید. لینک فقط هنگام صدور نمایش داده می‌شود و کد به‌صورت دستی وارد نمی‌شود.</p><label>بازیکن<select data-svl-player><option value="">انتخاب بازیکن</option></select></label><div class="sv-tabs"><button type="button" class="primary-action" data-svl-issue>ساخت لینک رسمی</button></div><div data-svl-result aria-live="polite"></div>';
+ box.prepend(panel);
+ const select=panel.querySelector('[data-svl-player]'),issue=panel.querySelector('[data-svl-issue]'),result=panel.querySelector('[data-svl-result]');
+ for(const p of league.players){const o=document.createElement('option');o.value=p.id;o.textContent=p.name+' · '+p.team;select.append(o)}
+ let run=0;const clear=()=>{run++;result.replaceChildren();issue.disabled=!select.value;};svInviteClear=clear;
+ select.onchange=clear;clear();
+ issue.onclick=async()=>{const id=select.value;if(!id||issue.disabled)return;const uid=session?.user?.id,n=++run;result.textContent='در حال ساخت لینک…';issue.disabled=true;
+ try{
+  if(preview){result.textContent='در نسخه آزمایشی هیچ لینک واقعی صادر نمی‌شود.';return;}
+  if(!admin||!session||!client){result.textContent='ورود مدیر لازم است.';return;}
+  const r=await client.rpc('league_survey_issue_invite',{p_player_id:id});
+  if(n!==run||!panel.isConnected||!admin||session?.user?.id!==uid)return;
+  if(r.error)throw Error('issue');
+  if(r.data?.status==='ready'&&/^[a-f0-9]{32}$/.test(r.data.token)){
+   const link=location.origin+'/survey/#invite='+r.data.token;
+   result.replaceChildren();
+   const msg=document.createElement('p');msg.textContent='لینک واقعی ساخته شد. همین حالا آن را کپی و خصوصی برای بازیکن ارسال کنید.';
+   const input=document.createElement('input');input.type='text';input.readOnly=true;input.dir='ltr';input.value=link;input.setAttribute('aria-label','لینک رسمی اختصاصی');
+   const copy=document.createElement('button');copy.type='button';copy.className='soft-btn';copy.textContent='کپی لینک رسمی';
+   copy.onclick=async()=>{try{await navigator.clipboard.writeText(input.value);copy.textContent='کپی شد'}catch{input.select();copy.textContent='لینک را انتخاب و کپی کنید'}};
+   result.append(msg,input,copy);
+  }else if(r.data?.status==='issued')result.textContent='برای این بازیکن قبلاً لینک صادر شده است. از همان لینک استفاده کنید.';
+  else result.textContent='صدور لینک مجاز نیست یا نظرسنجی بسته است.';
+ }catch{if(n===run&&panel.isConnected)result.textContent='پاسخ قطعی از سرور دریافت نشد؛ قبل از تلاش دوباره وضعیت را بررسی کنید.'}finally{if(n===run&&panel.isConnected)issue.disabled=!select.value}
+ };
+}
+
 function mountSurveyAdmin(pane){
  const box=document.createElement('div');box.id='svAdminPanel';
  box.innerHTML='<p class="sv-muted">نمای آماریِ تجمیعی و بخش خصوصی پاسخ‌های فردی از هم جدا هستند. گزارش تجمیعی پس از بازبینی منتشر می‌شود.</p><div class="sv-tabs"><button type="button" class="soft-btn" id="svAdminRefresh">دریافت گزارش مجاز</button><button type="button" class="soft-btn" id="svAdminDemo">نمایش داده نمونه</button><a class="soft-btn" href="/survey/?demo=1" style="text-decoration:none">پیش‌نمایش فرم</a></div><div id="svAdminCharts" aria-live="polite"></div>';
  pane.append(box);const charts=box.querySelector('#svAdminCharts'),refresh=box.querySelector('#svAdminRefresh'),demo=box.querySelector('#svAdminDemo');
  mountSurveyIndividual(box);
+ mountSurveyLinks(box);
  window.LeagueSurvey.bindDashboard(charts,{status:'not_released'});
  demo.onclick=()=>{svAdminRun++;window.LeagueSurvey.bindDashboard(charts,window.LeagueSurvey.sample())};
  refresh.onclick=async()=>{const run=++svAdminRun;
