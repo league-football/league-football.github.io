@@ -1035,6 +1035,11 @@ async function refreshMarket(){
 function marketAmount(n){return toFaDigits(n)+' میلیون تومان'}
 function marketName(id){return league?.players.find(p=>p.id===id)?.name||'بازیکن'}
 function marketListing(p){return marketData.listings.find(l=>l.player_id===p.id)}
+// A published sale-status is visible even when the server does not authorize an online transaction.
+function marketSaleMarked(p){if(!p||!marketData.published)return false;const base=state?.league?.players?.find(x=>x.id===p.id);const names=[p.name,base?.name].filter(Boolean);return (league?.statuses||[]).some(s=>String(s.text||'').trim()==='در لیست فروش'&&(s.player_id?String(s.player_id)===String(p.id):names.includes(s.title)&&!league.players.some(q=>q.id!==p.id&&(q.name===s.title||state?.league?.players?.find(x=>x.id===q.id)?.name===s.title))))}
+function marketSaleBlock(p){const base=state?.league?.players?.find(x=>x.id===p.id);const names=[p.name,base?.name].filter(Boolean);if(league.teams.some(t=>t.name===p.team&&names.includes(t.captain)))return 'انتقال کاپیتان نیازمند تعیین تکلیف کاپیتانی است.';if(base&&base.team!==p.team)return 'تیم بازیکن در پرونده نیازمند بررسی است.';if(String(p.contract||'').includes('قرض')||(league.loans||[]).some(l=>names.includes(l.player)&&!/(پایان|تمام|بازگشت|لغو|منقضی|خاتمه)/.test(String(l.state||''))))return 'قرارداد قرضی فعال نیازمند بررسی است.';if(!/^\d{1,9}(\.\d{1,2})?( میلیون تومان)?$/.test(englishDigits(String(p.price??'')).trim().replace('٫','.')))return 'قیمت پرونده نیازمند بررسی است.';return ''}
+function marketSaleEntries(){if(!marketAvailable)return [];const ids=new Set(marketData.listings.map(l=>l.player_id));return [...marketData.listings.map(l=>league.players.find(p=>p.id===l.player_id)).filter(Boolean),...league.players.filter(p=>!ids.has(p.id)&&marketSaleMarked(p))]}
+function marketSaleNotice(p){const reason=marketSaleBlock(p);return '<span class="market-sale-tag">در وضعیت فروش · '+esc(p.priceText||'قیمت ثبت نشده')+'</span><p class="muted">'+esc(reason||'وضعیت فروش ثبت شده؛ برای استعلام، ثبت آنلاین لازم است.')+'</p>'}
 function marketButton(action,pid,rid,label,primary=false,disabled=false){return '<button type="button" class="'+(primary?'primary-action':'soft-btn')+'" data-market-action="'+esc(action)+'" data-market-player="'+esc(pid||'')+'" data-market-request="'+esc(rid||'')+'" '+(disabled?'disabled':'')+'>'+esc(label)+'</button>'}
 function marketPlayerControl(p){
  if(!marketAvailable)return '';
@@ -1046,8 +1051,12 @@ function marketPlayerControl(p){
   else if(!ct&&!adm)parts.push('<button type="button" class="soft-btn" data-market-login>ورود برای استعلام</button>');
   if(ct===l.seller||adm)parts.push(marketButton('unlist',p.id,null,'خروج از لیست فروش'));
  }else if(stale){parts.push('<span class="market-sale-tag">لیست فروش نیازمند بررسی مجدد</span>',marketButton('unlist',p.id,null,'حذف لیست قبلی'));
+  if(marketSaleMarked(p))parts.push(marketSaleNotice(p));
+ }else if(marketSaleMarked(p)){
+  parts.push(marketSaleNotice(p));
+  if((ct===p.team||adm)&&!marketSaleBlock(p))parts.push(marketButton('list',p.id,null,'تکمیل ثبت آنلاین فروش'));
  }else if(ct===p.team||adm){
-  parts.push(marketButton('list',p.id,null,ct===p.team?'افزودن به لیست فروش':'مدیر: افزودن به لیست فروش'));
+  if(!marketSaleBlock(p))parts.push(marketButton('list',p.id,null,ct===p.team?'افزودن به لیست فروش':'مدیر: افزودن به لیست فروش'));
  }
  return parts.length?'<div class="market-player-actions">'+parts.join('')+'</div>':'';
 }
@@ -1088,10 +1097,10 @@ function renderMarketPage(){
  tabs.innerHTML=items.map(([id,label])=>'<button type="button" class="'+(marketTab===id?'selected':'')+'" data-market-tab="'+id+'">'+label+(id==='inbox'?' · '+toFaDigits(marketData.requests.filter(r=>r.seller===ct&&r.status==='seller_pending').length):id==='admin'?' · '+toFaDigits(marketData.requests.filter(r=>r.status==='admin_pending').length):id==='events'&&marketData.unread?' · '+toFaDigits(marketData.unread):'')+'</button>').join('');
  tabs.querySelectorAll('[data-market-tab]').forEach(b=>b.onclick=()=>{marketTab=b.dataset.marketTab;renderMarketPage()});
  if(marketTab==='list'){
-  const entries=marketData.listings.map(l=>league.players.find(p=>p.id===l.player_id)).filter(Boolean);
+  const entries=marketSaleEntries();
   root.innerHTML=entries.length?'<div class="market-list-grid">'+entries.map(p=>'<article class="market-request"><button class="league-table-link" type="button" data-market-profile="'+esc(p.id)+'">'+esc(p.name)+'</button><p class="muted">تیم '+esc(p.team)+'</p>'+marketPlayerControl(p)+'</article>').join('')+'</div>':'<div class="empty">بازیکنی در بازار فروش آنلاین ثبت نشده است.</div>';
  }else if(marketTab==='manage'){
-  const ls=marketData.managed_listings||[];root.innerHTML=ls.length?'<div class="market-list-grid">'+ls.map(l=>'<article class="market-request"><h4>'+esc(marketName(l.player_id))+'</h4><p class="muted">فروشنده '+esc(l.seller)+' · '+marketAmount(l.price)+'</p><p>'+ (l.valid?'فعال':'نیازمند بررسی قیمت یا پرونده')+'</p>'+marketButton('unlist',l.player_id,null,'خروج از لیست فروش')+'</article>').join('')+'</div>':'<div class="empty">لیست فروش فعالی ندارید.</div>';
+  const ls=marketData.managed_listings||[];const marked=marketSaleEntries().filter(p=>(adm||p.team===ct)&&!ls.some(l=>l.player_id===p.id)&&marketSaleMarked(p));root.innerHTML=ls.length?'<div class="market-list-grid">'+ls.map(l=>'<article class="market-request"><h4>'+esc(marketName(l.player_id))+'</h4><p class="muted">فروشنده '+esc(l.seller)+' · '+marketAmount(l.price)+'</p><p>'+ (l.valid?'فعال':'نیازمند بررسی قیمت یا پرونده')+'</p>'+marketButton('unlist',l.player_id,null,'خروج از لیست فروش')+'</article>').join('')+'</div>':(marked.length?'':'<div class="empty">لیست فروش فعالی ندارید.</div>');if(marked.length)root.innerHTML+='<div class="market-list-grid">'+marked.map(p=>'<article class="market-request"><button class="league-table-link" type="button" data-market-profile="'+esc(p.id)+'">'+esc(p.name)+'</button>'+marketPlayerControl(p)+'</article>').join('')+'</div>';
  }else if(marketTab==='mine'){
   const t=league.teams.find(t=>t.name===ct);const own=league.players.filter(p=>p.team===ct);
   root.innerHTML='<div class="notice">بودجه مجازی تیم '+esc(ct)+' : '+esc(t?.budget||'ثبت نشده')+'</div><div class="market-list-grid">'+own.map(p=>'<article class="market-request"><button class="league-table-link" type="button" data-market-profile="'+esc(p.id)+'">'+esc(p.name)+'</button><p class="muted">ارزش: '+esc(p.priceText||'ثبت نشده')+'</p>'+marketPlayerControl(p)+'</article>').join('')+'</div>'+(!own.length?'<div class="empty">پرونده بازیکنان در دسترس نیست.</div>':'');
