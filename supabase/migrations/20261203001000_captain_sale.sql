@@ -31,7 +31,7 @@ begin
  if exists(select 1 from league_market.requests where player_id=successor_id_arg and status in ('seller_pending','admin_pending')) then raise exception 'جانشین درخواست انتقال فعال دارد.';end if;
  n:=league_market.captain_sale_state(snap.state,ct,player_id_arg,successor_id_arg);
  -- Legacy sale marker is replaced by the real listing so unlisting does not leave a phantom listing.
- n:=jsonb_set(n,'{league,statuses}',coalesce((select jsonb_agg(x) from jsonb_array_elements(coalesce(n#>'{league,statuses}','[]')) x where not (trim(x->>'text')='در لیست فروش' and (x->>'player_id'=player_id_arg or x->>'title' in (league_market.player(n,player_id_arg)->>'name',league_market.player(n,player_id_arg)->>'base_name')))),'[]'),true);
+ n:=jsonb_set(n,'{league,statuses}',coalesce((select jsonb_agg(x) from jsonb_array_elements(coalesce(n#>'{league,statuses}','[]')) x where not coalesce(trim(x->>'text')='در لیست فروش' and (coalesce(x->>'player_id'=player_id_arg,false) or (x->>'player_id' is null and x->>'title' in (league_market.player(n,player_id_arg)->>'name',league_market.player(n,player_id_arg)->>'base_name'))),false)),'[]'),true);
  insert into league_private.audit(actor,revision,previous_state) values(u,snap.revision+1,snap.state);
  update league_private.snapshot set state=n,revision=snap.revision+1,updated_at=now() where id=1;
  return league_market.act_market('list',player_id_arg,null,false);
