@@ -3,8 +3,8 @@ const OFFLINE='<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><m
 self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()));
 self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
 self.addEventListener('fetch',event=>{const r=event.request,u=new URL(r.url);if(r.method!=='GET'||u.origin!==self.location.origin)return;
- if(r.mode==='navigate'){const offline=()=>new Response(OFFLINE,{status:503,headers:{'Content-Type':'text/html;charset=utf-8','Cache-Control':'no-store'}});event.respondWith(fetch(r,{cache:'no-store'}).then(response=>[500,502,503,504].includes(response.status)?offline():response).catch(offline));return}
- if(/^\/(?:league-(?:pro|expansion)\.(?:js|css)|manifest\.webmanifest|league-app-icon\.svg)$/.test(u.pathname))event.respondWith(fetch(r,{cache:'no-store'}));
+ if(r.mode==='navigate'){const fallback=(server=false)=>new Response(server?OFFLINE.replace('اتصال اینترنت برقرار نیست','سرویس لیگ فعلاً در دسترس نیست').replace('اتصال اینترنت را بررسی کنید','کمی بعد دوباره تلاش کنید'):OFFLINE,{status:503,headers:{'Content-Type':'text/html;charset=utf-8','Cache-Control':'no-store'}});event.respondWith(fetch(r,{cache:'no-store'}).then(response=>[500,502,503,504].includes(response.status)?fallback(true):response).catch(()=>fallback()));return}
+ if(/^\/(?:league-(?:pro|expansion)\.(?:js|css)|manifest\.webmanifest|league-app-icon(?:-192)?\.svg)$/.test(u.pathname))event.respondWith(fetch(r,{cache:'no-store'}));
 });
 
 // Only generic public notification text; never use push payload content or URLs.
