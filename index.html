@@ -963,7 +963,7 @@ function showProfile(id,form=false){const p=league.players.find(p=>p.id===id);if
  if(!form){$('#profileContent').insertAdjacentHTML('beforeend',exCareerView(p)+'<div class="card glass" id="valueHistoryHost"><h3>تاریخچه ارزش مجازی</h3><p class="muted">در حال دریافت سوابق…</p></div>');loadValueHistory(p.id);c47Profile(p)}else clearValueView();marketBind($('#profileContent'));if(admin)$('#profileEdit').onclick=()=>showProfile(id,!form);if(form)$('#profileForm').onsubmit=async e=>{e.preventDefault();const values=Object.fromEntries(new FormData(e.target));values.name=values.name.trim();if(!values.name||league.players.some(x=>x.id!==id&&x.name===values.name)){ $('#profileStatus').textContent='نام خالی یا تکراری است.';return;}for(const k of ['number','price','biggestTransfer','cups','goals'])if(values[k]!==''){values[k]=Number(values[k]);if(!Number.isFinite(values[k])||values[k]<0||(k==='goals'&&!Number.isSafeInteger(values[k]))){$('#profileStatus').textContent='مقدار عددی نامعتبر است.';return;}}const n=copy(state);n.profiles[id]=values;const base=n.league.players.find(x=>x.id===id);if(base&&n.league.teams.some(t=>t.name===values.team))base.team=values.team;try{await save(n);showProfile(id);$('#profileStatus').textContent=preview?'در پیش‌نمایش محلی ذخیره شد.':'در دیتابیس آنلاین ذخیره شد.'}catch(err){$('#profileStatus').textContent=err.message}};
 }
 function navigate(route){if(location.hash==='#'+route)routePage();else location.hash=route}
-function routePage(){if(!state&&!location.hash.startsWith('#admin'))return;const [page,id,mode]=(location.hash.slice(1)||'dashboard').split('/');const key=pages[page]?page:'dashboard';Object.entries(pages).forEach(([k,v])=>document.getElementById(v.el).classList.toggle('active',k===key));$$('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===(key==='profile'?'players':key==='contract'?'contracts':key==='team'?'teams':key)));$('#crumb').textContent=pages[key].label;$('#moreMenu').classList.remove('open');$('#moreBtn').setAttribute('aria-expanded','false');$('#moreBtn').classList.toggle('active',['team','teams','contracts','contract','transfers','market','rules','admin','support','news','draw','analytics','review','settings','notices','activity','operations','seasons','polls','gallery'].includes(key));c47Reset();if(key==='contracts')void c47Load();if(key==='contract')c47OpenDetail(id);if(key==='profile')showProfile(id);if(key==='team')showTeamDetail(id,mode==='edit');if(key==='market'){renderMarketPage();}if(key==='analytics')renderExpansionStats();if(key==='settings')renderAppSettings();if(key==='notices'){renderNotices();refreshNotices()}if(key==='activity')openActivityPage();else clearActivity();if(key==='operations')openOpsPage();else clearOps();if(key==='seasons')openSeasonPage();else clearSeasonCache();if(key==='polls')openPollPage();else clearPollCache();if(key==='gallery')openGalleryPage();else clearGallery();if(key!=='profile')clearValueView();if(key==='review')openReviewPage();else clearReviewCache();if(key==='admin'){adminSection=adminSections.some(x=>x[0]===id)?id:'home';renderAdmin();}window.scrollTo(0,0)}
+function routePage(){if(!state&&!location.hash.startsWith('#admin'))return;const [page,id,mode]=(location.hash.slice(1)||'dashboard').split('/');const key=pages[page]?page:'dashboard';if(key!=='admin'&&svIndividualClear)svIndividualClear();Object.entries(pages).forEach(([k,v])=>document.getElementById(v.el).classList.toggle('active',k===key));$$('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===(key==='profile'?'players':key==='contract'?'contracts':key==='team'?'teams':key)));$('#crumb').textContent=pages[key].label;$('#moreMenu').classList.remove('open');$('#moreBtn').setAttribute('aria-expanded','false');$('#moreBtn').classList.toggle('active',['team','teams','contracts','contract','transfers','market','rules','admin','support','news','draw','analytics','review','settings','notices','activity','operations','seasons','polls','gallery'].includes(key));c47Reset();if(key==='contracts')void c47Load();if(key==='contract')c47OpenDetail(id);if(key==='profile')showProfile(id);if(key==='team')showTeamDetail(id,mode==='edit');if(key==='market'){renderMarketPage();}if(key==='analytics')renderExpansionStats();if(key==='settings')renderAppSettings();if(key==='notices'){renderNotices();refreshNotices()}if(key==='activity')openActivityPage();else clearActivity();if(key==='operations')openOpsPage();else clearOps();if(key==='seasons')openSeasonPage();else clearSeasonCache();if(key==='polls')openPollPage();else clearPollCache();if(key==='gallery')openGalleryPage();else clearGallery();if(key!=='profile')clearValueView();if(key==='review')openReviewPage();else clearReviewCache();if(key==='admin'){adminSection=adminSections.some(x=>x[0]===id)?id:'home';renderAdmin();}window.scrollTo(0,0)}
 function attachNav(){$$('[data-page]').forEach(b=>b.onclick=()=>navigate(b.dataset.page));$$('[data-page-link]').forEach(b=>b.onclick=()=>navigate(b.dataset.pageLink));$('#moreBtn').onclick=()=>$('#moreBtn').setAttribute('aria-expanded',String($('#moreMenu').classList.toggle('open')));window.addEventListener('hashchange',routePage);$('#playerSearch').oninput=applyPlayerFilter;$('#teamFilter').onchange=applyPlayerFilter;}
 
 const emptyMarket=()=>({admin:false,captain_team:null,listings:[],managed_listings:[],requests:[],events:[],unread:0,published:false});
@@ -1308,6 +1308,7 @@ const adminIcons={survey:'▥', 'layout-dashboard':'▦',calendar:'▣',shield:'
 let adminSection='home';
 function adminCollectionSection(path){if(path==='news')return 'news';if(path==='draws'||path==='league.resultsHistory'||path==='league.schedule8Azar')return 'matches';if(path==='support'||path==='channels')return 'support';if(path==='league.statuses')return 'players';if(path==='league.captains')return 'teams';return 'transfers'}
 function activateAdminSection(key){
+ if(key!=='survey'&&svIndividualClear)svIndividualClear();
  if(!adminSections.some(x=>x[0]===key))key='home';adminSection=key;
  const ed=$('#adminEditor');if(!ed)return;
  ed.querySelectorAll('[data-admin-panel]').forEach(p=>p.hidden=p.dataset.adminPanel!==key);
@@ -1315,10 +1316,59 @@ function activateAdminSection(key){
 }
 
 let svAdminRun=0;
+
+let svIndividualClear=null;
+function mountSurveyIndividual(box){
+ const S=window.LeagueSurvey,esc=S.esc,fa=S.fa;
+ let run=0,offset=0,authorized=false,synthetic=false;
+ const panel=document.createElement('section');panel.className='sv-card';
+ panel.innerHTML='<h3>پاسخ‌های فردی بازیکنان</h3><p class="sv-muted">دسترسی محدود به دو حساب مدیر تعیین‌شده؛ بدون انتشار، خروجی گروهی یا دسترسی عمومی. داده واقعی تا فعال‌سازی مجاز و اعلام صریح سطح دسترسی به پاسخ‌دهندگان بسته است.</p><div class="sv-tabs"><button type="button" class="soft-btn" data-svi-load>بررسی مجوز و فهرست</button><button type="button" class="soft-btn" data-svi-demo disabled>نمونه پاسخ فردی</button></div><div data-svi-body aria-live="polite"></div>';
+ box.append(panel);
+ const root=panel.querySelector('[data-svi-body]'),load=panel.querySelector('[data-svi-load]'),demo=panel.querySelector('[data-svi-demo]');
+ const clear=()=>{run++;authorized=false;synthetic=false;offset=0;demo.disabled=true;load.disabled=false;root.textContent='برای مشاهده، مجوز حساب را بررسی کنید.';};
+ svIndividualClear=clear;clear();
+ const mock=[{id:'sample1',name:'نمونه آزمایشی اول',created_at:'2026-12-03T08:00:00Z'},{id:'sample2',name:'نمونه آزمایشی دوم',created_at:'2026-12-03T08:00:00Z'}];
+ function showDetail(record,example){
+  const a=record.answers||{};
+  root.innerHTML=(example?'<p class="sv-demo">پاسخ مصنوعی؛ متعلق به هیچ بازیکن واقعی نیست.</p>':'')+'<button type="button" class="soft-btn" data-svi-back>بازگشت به فهرست</button><h4>'+esc(a.q01||'نام ثبت نشده')+'</h4><p class="sv-muted">'+esc(record.created_at?new Date(record.created_at).toLocaleString('fa-IR'):'')+'</p>'+S.questions.map(q=>{const v=a[q.id],val=v===undefined||v===''?'بدون پاسخ':Array.isArray(q.options)&&Number.isInteger(v)?q.options[v]??'گزینه نامعتبر':String(v);return '<div class="sv-card"><small>'+fa(Number(q.id.slice(1)))+' · '+esc(q.section)+'</small><p>'+esc(q.q)+'</p><b>'+esc(val)+'</b></div>'}).join('');
+  root.querySelector('[data-svi-back]').onclick=()=>example?showList(mock,true):fetchList(offset);
+ }
+ function showList(rows,example){
+  root.innerHTML=(example?'<p class="sv-demo">فقط داده مصنوعی برای بررسی طراحی</p>':'')+(rows.length?rows.map((r,i)=>'<div class="sv-card"><b>'+esc(r.name)+'</b><p class="sv-muted">'+esc(r.created_at?new Date(r.created_at).toLocaleString('fa-IR'):'')+'</p><button class="soft-btn" type="button" data-svi-open="'+i+'">مشاهده ۳۴ پاسخ</button></div>').join(''):'<p>پاسخ قابل مشاهده‌ای وجود ندارد.</p>')+(!example?'<div class="sv-tabs">'+(offset>0?'<button type="button" class="soft-btn" data-svi-prev>قبلی</button>':'')+(rows.length===25?'<button type="button" class="soft-btn" data-svi-next>بعدی</button>':'')+'</div>':'');
+  root.querySelectorAll('[data-svi-open]').forEach(b=>b.onclick=()=>{const r=rows[Number(b.dataset.sviOpen)];if(!r)return;if(example){const a={q01:r.name};for(const q of S.questions){if(q.type==='rating')a[q.id]=3;else if(q.type==='choice')a[q.id]=1;else if(q.type==='text')a[q.id]='پیشنهاد مصنوعی برای نمایش طراحی';}showDetail({...r,answers:a},true);}else fetchDetail(r.id);});
+  const prev=root.querySelector('[data-svi-prev]'),next=root.querySelector('[data-svi-next]');if(prev)prev.onclick=()=>fetchList(Math.max(0,offset-25));if(next)next.onclick=()=>fetchList(offset+25);
+ }
+ async function read(id=null,pos=0){
+  const n=++run,uid=session?.user?.id;root.textContent='در حال بررسی دسترسی…';load.disabled=true;demo.disabled=true;
+  try{
+   if(!admin||!session||!client)return null;
+   const r=await client.rpc('league_survey_individual_read',{p_response:id,p_offset:pos});
+   if(n!==run||!panel.isConnected||!admin||session?.user?.id!==uid)return null;
+   if(r.error)throw Error('access');
+   authorized=r.data?.status==='ready'||(r.data?.status==='closed'&&r.data?.authorized===true);
+   demo.disabled=!authorized;
+   return r.data;
+  }catch{if(n===run&&panel.isConnected)root.textContent='بررسی مجوز انجام نشد.';return null;}finally{if(n===run&&panel.isConnected)load.disabled=false;}
+ }
+ async function fetchList(pos=0){
+  offset=pos;synthetic=false;
+  if(preview){authorized=true;demo.disabled=false;showList(mock,true);return;}
+  const r=await read(null,pos);if(!r)return;
+  if(r.status==='ready'&&Array.isArray(r.rows))showList(r.rows,false);
+  else if(r.status==='closed'&&r.authorized===true)root.textContent='مجوز این حساب تأیید شد. ثبت و مشاهده پاسخ واقعی هنوز بسته است؛ نمونه فردی در دسترس است.';
+  else root.textContent='این حساب به پاسخ‌های فردی دسترسی ندارد.';
+ }
+ async function fetchDetail(id){if(!authorized||synthetic)return;const r=await read(id,offset);if(!r)return;if(r.status==='ready'&&r.response)showDetail(r.response,false);else root.textContent='پاسخ در دسترس نیست یا مجوز کافی وجود ندارد.';}
+ load.onclick=()=>fetchList(0);
+ demo.onclick=()=>{if(!authorized&&!preview)return;run++;synthetic=true;showList(mock,true);};
+ if(preview){authorized=true;demo.disabled=false;}
+}
+
 function mountSurveyAdmin(pane){
  const box=document.createElement('div');box.id='svAdminPanel';
  box.innerHTML='<p class="sv-muted">نتایج تجمیعیِ بازبینی‌شده مدرسه، بدون نام و پاسخ‌های فردی. جمع‌آوری واقعی هنوز تأیید نشده است.</p><div class="sv-tabs"><button type="button" class="soft-btn" id="svAdminRefresh">دریافت گزارش مجاز</button><button type="button" class="soft-btn" id="svAdminDemo">نمایش داده نمونه</button><a class="soft-btn" href="/survey/?demo=1" style="text-decoration:none">پیش‌نمایش فرم</a></div><div id="svAdminCharts" aria-live="polite"></div>';
  pane.append(box);const charts=box.querySelector('#svAdminCharts'),refresh=box.querySelector('#svAdminRefresh'),demo=box.querySelector('#svAdminDemo');
+ mountSurveyIndividual(box);
  window.LeagueSurvey.bindDashboard(charts,{status:'not_released'});
  demo.onclick=()=>{svAdminRun++;window.LeagueSurvey.bindDashboard(charts,window.LeagueSurvey.sample())};
  refresh.onclick=async()=>{const run=++svAdminRun;
