@@ -130,7 +130,7 @@ function exHonorsView(){
 }
 const favoriteKey='league-favorite-team-v1';
 function exFavoriteRead(){try{const v=localStorage.getItem(favoriteKey)||'';return league.teams.some(t=>t.name===v)?v:''}catch{return ''}}
-function exFavoriteWrite(v){if(v&&!league.teams.some(t=>t.name===v))return false;try{if(v)localStorage.setItem(favoriteKey,v);else localStorage.removeItem(favoriteKey);return true}catch{return false}}
+function exFavoriteWrite(v){if(v&&!league.teams.some(t=>t.name===v))return false;try{if(v)localStorage.setItem(favoriteKey,v);else localStorage.removeItem(favoriteKey);lp46PrefsChanged();return true}catch{return false}}
 function exFavoriteMatch(m,t){return m.home===t||m.away===t}
 function exFavoriteNews(n,t){if(n.team===t||Array.isArray(n.teams)&&n.teams.includes(t))return true;const v=englishDigits(t);const body=englishDigits([n.title,n.text,n.category].filter(Boolean).join(' '));const escaped=v.replace(/[.*+?^\x24{}()|[\]\\]/g,'\\$&');return new RegExp('(^|[^0-9/])'+escaped+'($|[^0-9/])').test(body)}
 function renderFavoriteTeam(){
@@ -251,13 +251,88 @@ function noticeSeen(){return Math.max(0,Number(exLocalGet(noticeSeenKey,'0'))||0
 function noticeFiltered(items=noticeItems,pref=noticePref(),fav=league?exFavoriteRead():''){if(pref==='off')return [];return items.filter(n=>Object.hasOwn(noticeKinds,n.kind)&&(pref!=='favorite'||!fav||(!n.home&&!n.away)||n.home===fav||n.away===fav))}
 function noticeCount(items=noticeItems){const seen=noticeSeen();return noticeFiltered(items).filter(n=>Number(n.id)>seen).length}
 function renderNoticeBell(){const b=$('#noticeBell'),badge=$('#noticeUnread');if(!b||!badge)return;b.onclick=()=>navigate('notices');const n=noticeCount();badge.hidden=n===0;badge.textContent=exN(Math.min(n,99))+(n>99?'+':'');b.setAttribute('aria-label','مرکز اعلان‌ها؛ '+exN(n)+' خوانده‌نشده')}
+/* V46 opt-in device Push: only public generic alerts, no account or private payload. */
+const lp46TokenKey='league-push-token-v46',lp46StateKey='league-push-state-v46',lp46StampKey='league-push-stamp-v46';
+let lp46Busy=false,lp46Message='',lp46KeyPromise=null,lp46Attached=false;
+function lp46State(){return exLocalGet(lp46StateKey,'off')}
+function lp46Supported(){return !preview&&location.origin==='https://league-football.github.io'&&window.isSecureContext===true&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window}
+function lp46Token(){const t=exLocalGet(lp46TokenKey);return /^[0-9a-f]{64}$/.test(t)?t:''}
+function lp46CreateToken(){let t=lp46Token();if(t)return t;t=Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');if(!exLocalPut(lp46TokenKey,t))throw Error('مرورگر اجازه ذخیره تنظیمات اعلان را نمی‌دهد.');return t}
+function lp46Preferences(){const p=noticePref();return {preference:p,favorite:p==='favorite'&&league?exFavoriteRead():''}}
+function lp46Stamp(){return JSON.stringify(lp46Preferences())}
+function lp46Remember(){return exLocalPut(lp46StampKey,JSON.stringify({settings:lp46Stamp(),at:Date.now()}))}
+function lp46NeedsRenew(){try{const x=JSON.parse(exLocalGet(lp46StampKey,'{}'));return x.settings!==lp46Stamp()||!Number.isFinite(x.at)||Date.now()-x.at>7*86400000}catch{return true}}
+async function lp46Api(action,data={}){
+ if(preview||location.origin!=='https://league-football.github.io')throw Error('اعلان واقعی فقط در سایت رسمی فعال است.');
+ const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),15000);
+ try{
+  const r=await fetch('https://tzcmwolpvoygelavuxwz.supabase.co/functions/v1/league-push',{method:'POST',credentials:'omit',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...data}),signal:abort.signal});
+  let d;try{d=await r.json()}catch{throw Error('پاسخ سرویس اعلان معتبر نیست.')}
+  if(!r.ok||d.ok!==true){const msg={rate:'درخواست‌های زیادی ارسال شده؛ کمی بعد دوباره تلاش کنید.',capacity:'ظرفیت فعلی اعلان دستگاه تکمیل شده است.',conflict:'این اشتراک با ثبت دیگری تداخل دارد؛ آن را غیرفعال و دوباره فعال کنید.',missing:'اشتراک فعال در سرور پیدا نشد؛ اعلان را دوباره فعال کنید.',invalid:'این سرویس اعلان مرورگر پشتیبانی نمی‌شود.',gone:'اشتراک منقضی شده؛ اعلان را دوباره فعال کنید.',retry:'سرویس ارسال اعلان موقتاً در دسترس نیست.'};throw Error(msg[d.code]||'ارتباط با سرویس اعلان برقرار نشد.')}
+  return d;
+ }finally{clearTimeout(timer)}
+}
+function lp46Key(){if(!lp46KeyPromise)lp46KeyPromise=lp46Api('key').then(d=>{if(typeof d.key!=='string'||!/^[A-Za-z0-9_-]{87}$/.test(d.key))throw Error('کلید سرویس اعلان معتبر نیست.');const bytes=Uint8Array.from(atob(d.key.replace(/-/g,'+').replace(/_/g,'/')+'='),c=>c.charCodeAt(0));if(bytes.length!==65||bytes[0]!==4)throw Error('کلید سرویس اعلان معتبر نیست.');return bytes}).catch(e=>{lp46KeyPromise=null;throw e});return lp46KeyPromise}
+async function lp46Registration(){const r=await navigator.serviceWorker.getRegistration();if(r?.active)return r;let timer;try{return await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('سرویس نصب برنامه آماده نیست؛ صفحه را تازه‌سازی کنید.')),12000)})])}finally{clearTimeout(timer)}}
+function lp46SameKey(sub,key){const old=sub?.options?.applicationServerKey;if(!old)return true;const a=new Uint8Array(old);return a.length===key.length&&a.every((v,i)=>v===key[i])}
+async function lp46Off(){
+ const token=lp46Token(),hadPush=lp46State()!=='off'||!!token;exLocalPut(noticeDeviceKey,'off');
+ if(!hadPush){lp46Message='اعلان دستگاه غیرفعال شد.';return}
+ exLocalPut(lp46StateKey,'pending-off');
+ let localDone=false,remoteDone=!token;
+ try{if('serviceWorker' in navigator){const reg=await navigator.serviceWorker.getRegistration();const sub=await reg?.pushManager?.getSubscription();localDone=!sub||await sub.unsubscribe()}}catch{}
+ if(token)try{await lp46Api('unsubscribe',{token});remoteDone=true}catch{}
+ if(remoteDone){exLocalPut(lp46StateKey,'off');lp46Message='ارسال اعلان دستگاه از سرور غیرفعال شد.'}
+ else{lp46Message=localDone?'اشتراک دستگاه لغو شد؛ حذف ثبت سرور پس از اتصال دوباره انجام می‌شود.':'لغو ثبت اعلان هنوز تأیید نشده؛ بعد از اتصال دوباره تلاش کنید.'}
+}
+async function lp46On(){
+ if(noticePref()==='off')throw Error('ابتدا نمایش همه اعلان‌ها یا اعلان‌های تیم محبوب را انتخاب کنید.');
+ if(!('Notification' in window))throw Error('این مرورگر اعلان دستگاه را پشتیبانی نمی‌کند.');
+ const permission=Notification.permission==='granted'?'granted':await Notification.requestPermission();
+ if(permission!=='granted')throw Error('اجازه اعلان صادر نشد. تنظیمات اعلان مرورگر یا دستگاه را بررسی کنید.');
+ if(!lp46Supported()){exLocalPut(noticeDeviceKey,'on');lp46Message='اعلان فقط هنگام باز بودن سایت فعال است. برای اعلان پس‌زمینه، مرورگر سازگار یا برنامه نصب‌شده لازم است.';return}
+ const [key,reg]=await Promise.all([lp46Key(),lp46Registration()]);
+ if(!reg?.pushManager)throw Error('اعلان پس‌زمینه در این مرورگر در دسترس نیست.');
+ const existingToken=lp46Token(),token=lp46CreateToken();
+ let sub=await reg.pushManager.getSubscription(),created=false;
+ if(sub&&(!existingToken||!lp46SameKey(sub,key))){await sub.unsubscribe();sub=null}
+ try{
+  if(!sub){sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});created=true}
+  await lp46Api('subscribe',{token,endpoint:sub.endpoint,...lp46Preferences()});
+  if(!exLocalPut(lp46StateKey,'on')){await lp46Api('unsubscribe',{token}).catch(()=>{});throw Error('ذخیره وضعیت اعلان دستگاه ممکن نشد.')}
+  exLocalPut(noticeDeviceKey,'off');lp46Remember();lp46Message='ثبت اعلان پس‌زمینه انجام شد. برای بررسی تحویل روی همین دستگاه، دکمه ارسال اعلان آزمایشی را بزنید.';
+ }catch(e){if(created&&sub)await sub.unsubscribe().catch(()=>{});throw e}
+}
+async function lp46Sync(){
+ if(lp46State()==='pending-off'){await lp46Off();return}
+ if(lp46State()!=='on')return;
+ if(noticePref()==='off'||!lp46Supported()||Notification.permission!=='granted'||!lp46Token()){await lp46Off();return}
+ const reg=await lp46Registration(),sub=await reg.pushManager?.getSubscription();
+ if(!sub){await lp46Off();return}
+ if(!lp46NeedsRenew())return;
+ try{await lp46Api('subscribe',{token:lp46Token(),endpoint:sub.endpoint,...lp46Preferences()});lp46Remember();lp46Message='تنظیمات اعلان پس‌زمینه به‌روزرسانی شد.'}
+ catch(e){await lp46Off();throw Error('همگام‌سازی تنظیمات اعلان ممکن نشد؛ ارسال پس‌زمینه متوقف یا در انتظار لغو است.')}
+}
+async function lp46Test(){if(lp46State()!=='on'||!lp46Token())throw Error('ابتدا اعلان پس‌زمینه را فعال کنید.');await lp46Api('test',{token:lp46Token()});lp46Message='سرویس ارسال، اعلان آزمایشی را پذیرفت. رسیدن اعلان به این دستگاه را بررسی کنید.'}
+async function lp46Run(task){if(lp46Busy)return;lp46Busy=true;lp46Message='در حال ارتباط با سرویس اعلان…';renderNotices();try{await task()}catch(e){lp46Message=e instanceof Error?e.message:'عملیات اعلان انجام نشد.'}finally{lp46Busy=false;renderNotices()}}
+function lp46PrefsChanged(){if(noticePref()==='off'){exLocalPut(noticeDeviceKey,'off');if(lp46State()!=='off')void lp46Run(lp46Off);return}if(lp46State()==='on')void lp46Run(lp46Sync)}
+function lp46Attach(){if(lp46Attached)return;lp46Attached=true;if(lp46State()!=='off')void lp46Run(lp46Sync);window.addEventListener('online',()=>{if(lp46State()!=='off')void lp46Run(lp46Sync)})}
+function lp46Render(){
+ const btn=$('#noticePermission'),test=$('#noticePushTest'),status=$('#noticePushStatus');if(!btn||!test||!status)return;
+ const state=lp46State(),foreground=exLocalGet(noticeDeviceKey)==='on';
+ btn.disabled=lp46Busy;btn.textContent=state==='pending-off'?'تلاش مجدد برای لغو اعلان':state==='on'||foreground?'غیرفعال‌کردن اعلان دستگاه':'فعال‌کردن اعلان دستگاه';
+ btn.onclick=()=>lp46Run(state!=='off'||foreground?lp46Off:lp46On);
+ test.hidden=state!=='on';test.disabled=lp46Busy;test.onclick=()=>lp46Run(lp46Test);
+ status.textContent=lp46Message||(state==='on'?'اعلان پس‌زمینه برای این دستگاه ثبت شده؛ تحویل را با اعلان آزمایشی بررسی کنید.':state==='pending-off'?'لغو اشتراک در انتظار تأیید است.':foreground?'اعلان فقط در زمان باز بودن سایت فعال است.':lp46Supported()?'اعلان دستگاه اختیاری است؛ فقط اعلان عمومی لیگ ارسال می‌شود.':'برای دریافت اعلان پس‌زمینه از مرورگر سازگار یا برنامه نصب‌شده استفاده کنید.');
+ if(lp46Supported()&&state==='off'&&!lp46Busy)void lp46Key().catch(()=>{});
+}
+
 function renderNotices(){
  renderNoticeBell();const root=$('#noticeList');if(!root||location.hash!=='#notices')return;
- const pref=$('#noticePreference'),status=$('#noticeStatus');pref.value=noticePref();pref.onchange=()=>{if(exLocalPut(noticePrefKey,pref.value)){renderNotices()}else status.textContent='ذخیره تنظیمات مرورگر ممکن نشد.'};
+ const pref=$('#noticePreference'),status=$('#noticeStatus');pref.value=noticePref();pref.disabled=lp46Busy;pref.onchange=()=>{if(exLocalPut(noticePrefKey,pref.value)){lp46PrefsChanged();renderNotices()}else status.textContent='ذخیره تنظیمات مرورگر ممکن نشد.'};
  $('#noticeReadAll').onclick=()=>{exLocalPut(noticeSeenKey,Math.max(noticeSeen(),noticeMax));renderNotices()};$('#noticeRefresh').onclick=()=>refreshNotices();
- const perm=$('#noticePermission');perm.textContent=exLocalGet(noticeDeviceKey)==='on'?'غیرفعال‌کردن اعلان دستگاه':'فعال‌کردن اعلان دستگاه';
- perm.onclick=async()=>{if(exLocalGet(noticeDeviceKey)==='on'){exLocalPut(noticeDeviceKey,'off');renderNotices();return}if(!('Notification' in window)){status.textContent='این مرورگر اعلان دستگاه را پشتیبانی نمی‌کند.';return}try{const p=await Notification.requestPermission();if(p==='granted'){exLocalPut(noticeDeviceKey,'on');renderNotices();status.textContent='اعلان دستگاه در زمان باز بودن سایت فعال است.'}else status.textContent='اجازه اعلان از مرورگر دریافت نشد.'}catch{status.textContent='اجازه اعلان در این دستگاه در دسترس نیست.'}};
- const items=noticeFiltered();status.textContent=noticeLoading?'در حال دریافت اعلان‌ها…':noticeError?'ارتباط با سرویس اعلان‌ها برقرار نیست.':noticePref()==='off'?'نمایش اعلان‌ها غیرفعال است.':'اعلان‌های عمومی ثبت‌شده پس از فعال‌سازی این قابلیت؛ ارسال پس‌زمینه هنوز فعال نیست.';
+ lp46Render();
+ const items=noticeFiltered();status.textContent=noticeLoading?'در حال دریافت اعلان‌ها…':noticeError?'ارتباط با سرویس اعلان‌ها برقرار نیست.':noticePref()==='off'?'نمایش اعلان‌ها غیرفعال است.':'اعلان‌های عمومی رسمی لیگ؛ دریافت اعلان دستگاه با انتخاب خود کاربر فعال می‌شود.';
  root.innerHTML=items.length?items.map(n=>'<button type="button" class="notice-entry" data-notice-route="'+noticeKinds[n.kind][1]+'"><span><b>'+esc(noticeKinds[n.kind][0])+'</b><small>'+esc([n.home,n.away].filter(Boolean).join(' – '))+' · '+esc(marketDate(n.created_at))+'</small></span>'+(Number(n.id)>noticeSeen()?'<i aria-label="خوانده نشده"></i>':'')+'</button>').join(''):'<p class="muted">اعلان قابل نمایش ثبت نشده است.</p>';
  root.querySelectorAll('[data-notice-route]').forEach(b=>b.onclick=()=>navigate(b.dataset.noticeRoute));
 }
@@ -265,11 +340,11 @@ async function refreshNotices(){
  if(!online||!client||noticeLoading||connectionOffline()||document.hidden)return false;noticeLoading=true;renderNotices();
  try{const {data,error}=await client.rpc('league_notices');if(error||!Array.isArray(data))throw Error('notices unavailable');const valid=data.filter(n=>Object.hasOwn(noticeKinds,n.kind)&&Number.isSafeInteger(Number(n.id))&&Number(n.id)>0);const max=Math.max(0,...valid.map(n=>Number(n.id)));
   const newItems=noticeReady?noticeFiltered(valid).filter(n=>Number(n.id)>noticeMax):[];noticeItems=valid;noticeMax=Math.max(noticeMax,max);noticeReady=true;noticeError=false;
-  if(newItems.length&&exLocalGet(noticeDeviceKey)==='on'&&'Notification' in window&&Notification.permission==='granted'){const n=newItems[0],title=noticeKinds[n.kind][0];try{const reg=await navigator.serviceWorker?.getRegistration();if(reg)await reg.showNotification(title,{body:'برای مشاهده وارد سایت لیگ شوید.',icon:'league-icon.webp',tag:'league-notice-'+n.id});else new Notification(title,{body:'برای مشاهده وارد سایت لیگ شوید.',icon:'league-icon.webp'})}catch{}}
+  if(newItems.length&&lp46State()!=='on'&&exLocalGet(noticeDeviceKey)==='on'&&'Notification' in window&&Notification.permission==='granted'){const n=newItems[0],title=noticeKinds[n.kind][0];try{const reg=await navigator.serviceWorker?.getRegistration();if(reg)await reg.showNotification(title,{body:'برای مشاهده وارد سایت لیگ شوید.',icon:'league-icon.webp',tag:'league-notice-'+n.id});else new Notification(title,{body:'برای مشاهده وارد سایت لیگ شوید.',icon:'league-icon.webp'})}catch{}}
   return true;
  }catch{noticeError=true;return false}finally{noticeLoading=false;renderNotices()}
 }
-function startNoticeTimers(){if(noticeTimer)return;noticeTimer=true;refreshNotices();setInterval(()=>{if(!document.hidden&&!busy&&!authWorking)refreshNotices()},30000)}
+function startNoticeTimers(){if(noticeTimer)return;noticeTimer=true;lp46Attach();refreshNotices();setInterval(()=>{if(!document.hidden&&!busy&&!authWorking)refreshNotices()},30000)}
 /* Private admin history and explicit reason before a state write. */
 function requestChangeReason(){
  const dialog=$('#changeReasonDialog'),form=$('#changeReasonForm');
