@@ -3,7 +3,7 @@
 <head><meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://cdn.jsdelivr.net; font-src https://cdn.jsdelivr.net; img-src https://league-football.github.io data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>آزمایش V56 | کاپیتان ۸/۱</title><meta name="theme-color" content="#0b1720"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>آزمایش V57 | کاپیتان ۸/۱</title><meta name="theme-color" content="#0b1720"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default">
   
   <style>
     :root{
@@ -2008,7 +2008,32 @@ function projectedFixturePoints(previous,incoming){
  for(const t of n.league.teams){t.points=Number(t.points)+(next.get(t.name)||0)-(old.get(t.name)||0);if(!Number.isSafeInteger(t.points)||t.points<0)throw Error('امتیاز تیم نامعتبر یا منفی است.');}
  return n;
 }
-async function save(n){if(!admin)throw Error('فقط مدیر مجاز به ویرایش است.');if(busy)throw Error('یک ذخیره دیگر در جریان است.');busy=true;try{if(!preview)connectionGuard('league');const projected=projectedFixturePoints(state,n);if(preview){localStorage.setItem('league-v4-private-preview',JSON.stringify(projected));state=projected;}else{const reason=await requestChangeReason();if(!reason)throw Error('ذخیره لغو شد؛ دلیل اصلاح ثبت نشده است.');const data=await connectionWrite('league','league_save_reasoned',{new_state:n,expected_revision:revision,reason_arg:reason});revision=data;state=projected;try{await fetchState()}catch{}}renderAll();}finally{busy=false;renderConnection()}}
+// V57: ask only for material sporting, financial or publication changes.
+// Compare normalized values rather than form serialization or row order.
+function changeReasonRequired(previous,incoming){
+ const arr=x=>Array.isArray(x)?x:[];
+ const str=x=>String(x??'').trim();
+ const num=(x,emptyZero=false)=>{const a=englishDigits(str(x)).replace('٫','.').replace(/\s*میلیون(?:\s*تومان)?$/,'').trim();return !a?(emptyZero?0:null):/^[+-]?\d+(?:\.\d+)?$/.test(a)&&Number.isFinite(Number(a))?Number(a):a};
+ const canon=x=>Array.isArray(x)?x.map(canon):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canon(x[k])])):x;
+ const sortRows=x=>x.map(v=>canon(v)).sort((a,b)=>{const x=JSON.stringify(a),y=JSON.stringify(b);return x<y?-1:x>y?1:0});
+ function critical(s){
+  const l=s?.league||{},p=s?.profiles||{};
+  return {
+   teams:sortRows(arr(l.teams).map(t=>[str(t.name),num(t.points,true),num(t.budget),num(t.cups,true),str(t.captain)])),
+   players:sortRows(arr(l.players).map(b=>{const x={...b,...(p[b.id]||{})};return [str(b.id),str(b.team),str(x.team),num(x.price),str(x.contract),num(x.goals,true),num(x.cups,true)]})),
+   captains:sortRows(arr(l.captains).map(x=>[str(x.team),str(x.name)])),
+   results:sortRows(arr(l.weeklyFixtures).filter(x=>['played','cancelled'].includes(x.status)).map(x=>[str(x.id),str(x.type),str(x.home),str(x.away),str(x.status),num(x.homeScore),num(x.awayScore),num(x.homePenalties),num(x.awayPenalties),sortRows(arr(x.scorers))])),
+   archivedResults:sortRows(arr(l.resultsHistory).map(x=>[str(x.date),arr(x.results)])),
+   loans:sortRows(arr(l.loans).map(x=>[str(x.player),str(x.owner),str(x.host),str(x.term),str(x.state)])),
+   removed:sortRows(arr(l.removedPlayers).map(x=>str(x.id||x.name))),
+   rules:[arr(l.gameRules),arr(l.transferRules)],
+   championship:[str(l.meta?.seasonId),num(l.meta?.championTarget),str(l.meta?.season)],
+   publication:[s?.publishPlayers===true,s?.publishContacts===true]
+  };
+ }
+ return JSON.stringify(canon(critical(previous)))!==JSON.stringify(canon(critical(incoming)));
+}
+async function save(n){if(!admin)throw Error('فقط مدیر مجاز به ویرایش است.');if(busy)throw Error('یک ذخیره دیگر در جریان است.');busy=true;try{if(!preview)connectionGuard('league');const projected=projectedFixturePoints(state,n);if(preview){localStorage.setItem('league-v4-private-preview',JSON.stringify(projected));state=projected;}else{let reason=null;if(changeReasonRequired(state,n)){reason=await requestChangeReason();if(!reason)throw Error('ذخیره لغو شد؛ دلیل اصلاح ضروری ثبت نشده است.');}const data=await connectionWrite('league','league_save_reasoned',{new_state:n,expected_revision:revision,reason_arg:reason});revision=data;state=projected;try{await fetchState()}catch{}}renderAll();}finally{busy=false;renderConnection()}}
 function downloadBackup(){const a=document.createElement('a');const u=URL.createObjectURL(new Blob([JSON.stringify({version:4,state},null,2)],{type:'application/json'}));a.href=u;a.download='league-full-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),2000)}
 const textInput=(name,label,value='',type='text')=>`<label>${label}<input name="${name}" type="${type}" value="${esc(value)}" required ${type==='password'?'autocomplete="new-password"':''}></label>`;
 
