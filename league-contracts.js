@@ -29,13 +29,19 @@ function c47Card(p,profile=false){
 }
 function c47Offers(items){return items.length?'<div class="card glass"><h3>پیشنهادهای در انتظار</h3>'+items.map(o=>{const p=league.players.find(p=>p.id===o.player);if(!p)return '';return '<div class="rule-item"><h4>'+esc(p.name)+' · '+esc(o.team)+'</h4><p>'+esc(c47dur(o.duration))+(o.base?' · تمدید':' · قرارداد جدید')+'</p>'+
  (c47.admin?'<form class="c47-approve" data-offer="'+esc(o.id)+'"><label><input type="checkbox" name="player" required> رضایت داوطلبانه بازیکن تأیید شده است.</label><label><input type="checkbox" name="captain" required> موافقت کاپیتان ثبت شده است.</label><button class="primary-action" type="submit">تأیید نهایی</button></form><button class="soft-btn" data-c47-reject="'+esc(o.id)+'">رد</button>':'')+'<button class="soft-btn" data-c47-cancel="'+esc(o.id)+'">لغو پیشنهاد</button></div>'}).join('')+'</div>':''}
+function c47PlanDate(value,today){
+ const raw=String(value??'').trim();if(!raw)return null;
+ const iso=jalaliToISO(raw);if(!validDay(iso))throw Error('تاریخ شمسی معتبر وارد کنید؛ مانند ۱۴۰۵/۰۹/۲۰.');
+ if(iso<=today)throw Error('تاریخ پایان باید بعد از امروز باشد.');
+ return iso;
+}
 function c47Bind(root){
  root.querySelectorAll('[data-c47-profile]').forEach(b=>b.onclick=()=>navigate('contract/'+encodeURIComponent(b.dataset.c47Profile)));
  root.querySelectorAll('.c47-offer').forEach(f=>f.onsubmit=e=>{e.preventDefault();void c47Action('offer',{player:f.dataset.player,duration:f.elements.duration.value})});
  root.querySelectorAll('.c47-approve').forEach(f=>f.onsubmit=e=>{e.preventDefault();void c47Action('approve',{offer:f.dataset.offer,player_consent:f.elements.player.checked,captain_consent:f.elements.captain.checked})});
  for(const type of ['reject','cancel'])root.querySelectorAll('[data-c47-'+type+']').forEach(b=>b.onclick=()=>void c47Action(type,{offer:b.getAttribute('data-c47-'+type)}));
  root.querySelectorAll('[data-c47-terminate]').forEach(b=>b.onclick=()=>{if(confirm('درخواست یا رضایت داوطلبانه بازیکن برای فسخ ثبت شده است؟ عضویت تیم تغییر نمی‌کند.'))void c47Action('terminate',{player:b.dataset.c47Terminate,player_consent:true})});
- const form=root.querySelector('#c47Plan');if(form)form.onsubmit=e=>{e.preventDefault();void c47Action('plan',{end:form.elements.end.value||null})};
+ const form=root.querySelector('#c47Plan');if(form){const input=form.elements.end;const status=root.querySelector('#c47PlanStatus');input.oninput=()=>{input.setCustomValidity('');if(status)status.textContent=''};form.onsubmit=e=>{e.preventDefault();try{const end=c47PlanDate(input.value,c47.today);input.setCustomValidity('');void c47Action('plan',{end})}catch(err){input.setCustomValidity(err.message);if(status)status.textContent=err.message;input.reportValidity()}}};
  const close=root.querySelector('#c47Close');if(close)close.onclick=()=>{if(confirm('بستن قراردادهای فصل غیرقابل بازگشت است؛ جدول و بودجه تغییر نمی‌کند. ادامه می‌دهید؟'))void c47Action('close',{})};
  const refresh=root.querySelector('#c47Refresh');if(refresh)refresh.onclick=()=>void c47Load();
  const team=root.querySelector('#c47Team');if(team)team.onchange=()=>{c47team=team.value;c47Render()};
@@ -48,7 +54,7 @@ function c47Render(){
  if(route==='profile'||route==='contract'){const p=league.players.find(x=>x.id===root.dataset.player);if(!p){root.innerHTML='<p class="muted">بازیکن پیدا نشد.</p>';return}root.innerHTML=msg+c47Card(p,route==='profile')+c47Offers(c47.offers.filter(o=>o.player===p.id));c47Bind(root);return}
  const list=league.players.filter(p=>c47team==='all'||p.team===c47team);
  root.innerHTML='<div class="card glass"><div class="section-title"><div><h3>مرکز قراردادهای لیگ</h3><p>فصل '+esc(c47.season)+' · '+esc(c47.admin?'مدیر':c47.captain?'کاپیتان تیم '+c47.captain:'مشاهده عمومی')+'</p></div><button id="c47Refresh" class="soft-btn">تازه‌سازی</button></div><p class="muted">قراردادها ورزشی و داوطلبانه‌اند؛ بدون جریمه یا پرداخت واقعی. عضویت و حق خروج از لیگ محفوظ است.</p><span class="tag">'+(c47.closed?'فصل بسته شده':'فصل فعال')+'</span> <span class="tag">'+esc(c47.durations.map(c47dur).join('، '))+'</span>'+msg+
- (c47.admin&&!c47.closed?'<form id="c47Plan" class="c47-offer"><label>پایان برنامه‌ریزی‌شده <input name="end" type="date" value="'+esc(c47.planned_end||'')+'"></label><button class="soft-btn" type="submit">ثبت تاریخ</button></form><button id="c47Close" class="soft-btn">بستن رسمی قراردادهای فصل</button>':'')+
+ (c47.admin&&!c47.closed?'<form id="c47Plan" class="c47-offer"><label>پایان برنامه‌ریزی‌شده (شمسی) <input name="end" type="text" inputmode="numeric" dir="ltr" autocomplete="off" maxlength="10" placeholder="۱۴۰۵/۰۹/۲۰" value="'+esc(jalaliInput(c47.planned_end)||'')+'"><small class="muted">سال/ماه/روز؛ خالی = بدون تاریخ مشخص</small><span id="c47PlanStatus" role="status"></span></label><button class="soft-btn" type="submit">ثبت تاریخ</button></form><button id="c47Close" class="soft-btn">بستن رسمی قراردادهای فصل</button>':'')+
  '<label>تیم <select id="c47Team"><option value="all">همه تیم‌ها</option>'+league.teams.map(t=>'<option value="'+esc(t.name)+'" '+(c47team===t.name?'selected':'')+'>'+esc(t.name)+'</option>').join('')+'</select></label></div>'+c47PendingLinks(c47.offers)+'<div class="card glass"><div class="players-grid" style="margin-top:16px">'+(list.length?list.map(c47Compact).join(''):'<p>بازیکنی برای نمایش وجود ندارد.</p>')+'</div></div>';c47Bind(root);
 }
 async function c47Load(){
