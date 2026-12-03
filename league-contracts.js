@@ -14,21 +14,23 @@ function c47Compact(p){
 function c47PendingLinks(items){
  if(!items.length)return '';
  const links=items.map(o=>{const p=league.players.find(p=>p.id===o.player);return p?'<button type="button" class="soft-btn" data-c47-profile="'+esc(p.id)+'">'+esc(p.name)+' · '+esc(c47dur(o.duration))+' ←</button>':''}).join('');
- return links?'<div class="card glass c47-pending"><h3>پیشنهادهای در انتظار</h3><p class="muted">برای بررسی و تأیید، پرونده بازیکن را باز کنید.</p><div class="c47-pending-links">'+links+'</div></div>':'';
+ return links?'<div class="card glass c47-pending"><h3>پیشنهادهای در انتظار</h3><p class="muted">برای بررسی پیشنهاد، پرونده بازیکن را باز کنید؛ تأیید فقط توسط مدیر اول انجام می‌شود.</p><div class="c47-pending-links">'+links+'</div></div>':'';
 }
 
+function c47OneStep(p){return c47?.one_step===true&&c47?.can_approve===true&&c47?.captain==='۸/۲'&&p.team===c47.captain;}
 function c47Card(p,profile=false){
  const h=c47.history.filter(x=>x.player===p.id),c=h.find(x=>x.season===c47.season&&['active','ending'].includes(x.status)),last=c||h[0],o=c47.offers.find(x=>x.player===p.id),allowed=!c47.closed&&(c47.admin||c47.captain===p.team);
+ const direct=c47OneStep(p);
  const days=c?.end?Math.max(0,Math.round((Date.parse(c.end)-Date.parse(c47.today))/86400000)):null;
  return '<article class="card glass c47-card"><div class="section-title"><div><h3>'+esc(profile?'قرارداد ورزشی بازیکن':p.name)+'</h3><p>تیم '+esc(p.team)+'</p></div><span class="tag">'+esc(last?c47status[last.status]||last.status:'ثبت نشده')+'</span></div>'+
  (last?'<div class="profile-stats c47-stats"><div class="profile-stat"><span class="muted">مدت</span><b>'+esc(c47dur(last.duration))+'</b></div><div class="profile-stat"><span class="muted">شروع</span><b>'+esc(c47date(last.start))+'</b></div><div class="profile-stat"><span class="muted">پایان</span><b>'+esc(c47date(last.closed_on||last.end))+'</b></div>'+(days===null?'':'<div class="profile-stat"><span class="muted">باقی‌مانده</span><b>'+toFaDigits(days)+' روز</b></div>')+'</div>':'<p class="muted">قرارداد تأییدشده‌ای ثبت نشده است؛ عضویت تیم تغییر نمی‌کند.</p>')+
- (o?'<p>پیشنهاد در انتظار مدیر: '+esc(c47dur(o.duration))+'</p>':'')+
- (allowed&&!o&&(!c||c.duration!=='season')?'<form class="c47-offer" data-player="'+esc(p.id)+'"><label>مدت <select name="duration">'+c47.durations.map(d=>'<option value="'+esc(d)+'" '+(d==='7'||d==='60'?'selected':'')+'>'+esc(c47dur(d))+'</option>').join('')+'</select></label><button class="primary-action" type="submit" '+(c47busy?'disabled':'')+'>'+(c?'پیشنهاد تمدید':'پیشنهاد قرارداد')+'</button></form>':'')+
+ (o?'<p>پیشنهاد در انتظار مدیر اول: '+esc(c47dur(o.duration))+'</p>':'')+
+ (allowed&&!o&&(!c||c.duration!=='season')?'<form class="c47-offer" data-player="'+esc(p.id)+'"><label>مدت <select name="duration">'+c47.durations.map(d=>'<option value="'+esc(d)+'" '+(d==='7'||d==='60'?'selected':'')+'>'+esc(c47dur(d))+'</option>').join('')+'</select></label>'+(direct?'<label><input type="checkbox" name="player" required> رضایت داوطلبانه بازیکن تأیید شده است.</label><label><input type="checkbox" name="captain" required> موافقت کاپیتان ثبت شده است.</label>':'')+'<button class="primary-action" type="submit" '+(c47busy?'disabled':'')+'>'+(direct?(c?'تمدید و تأیید قرارداد':'ثبت و تأیید قرارداد'):(c?'پیشنهاد تمدید':'پیشنهاد قرارداد'))+'</button></form>':'')+
  (c47.admin&&c?'<button class="soft-btn" data-c47-terminate="'+esc(p.id)+'">فسخ با رضایت بازیکن</button>':'')+
  (h.length?'<details><summary>تاریخچه قراردادها</summary>'+h.map(x=>'<p class="muted">'+esc(x.team)+' · '+esc(c47dur(x.duration))+' · '+esc(c47date(x.start))+' تا '+esc(c47date(x.closed_on||x.end))+' · '+esc(c47status[x.status]||x.status)+'</p>').join('')+'</details>':'')+'</article>';
 }
 function c47Offers(items){return items.length?'<div class="card glass"><h3>پیشنهادهای در انتظار</h3>'+items.map(o=>{const p=league.players.find(p=>p.id===o.player);if(!p)return '';return '<div class="rule-item"><h4>'+esc(p.name)+' · '+esc(o.team)+'</h4><p>'+esc(c47dur(o.duration))+(o.base?' · تمدید':' · قرارداد جدید')+'</p>'+
- (c47.admin?'<form class="c47-approve" data-offer="'+esc(o.id)+'"><label><input type="checkbox" name="player" required> رضایت داوطلبانه بازیکن تأیید شده است.</label><label><input type="checkbox" name="captain" required> موافقت کاپیتان ثبت شده است.</label><button class="primary-action" type="submit">تأیید نهایی</button></form><button class="soft-btn" data-c47-reject="'+esc(o.id)+'">رد</button>':'')+'<button class="soft-btn" data-c47-cancel="'+esc(o.id)+'">لغو پیشنهاد</button></div>'}).join('')+'</div>':''}
+ (c47.can_approve===true?'<form class="c47-approve" data-offer="'+esc(o.id)+'"><label><input type="checkbox" name="player" required> رضایت داوطلبانه بازیکن تأیید شده است.</label><label><input type="checkbox" name="captain" required> موافقت کاپیتان ثبت شده است.</label><button class="primary-action" type="submit">تأیید نهایی</button></form><button class="soft-btn" data-c47-reject="'+esc(o.id)+'">رد</button>':'')+'<button class="soft-btn" data-c47-cancel="'+esc(o.id)+'">لغو پیشنهاد</button></div>'}).join('')+'</div>':''}
 function c47PlanDate(value,today){
  const raw=String(value??'').trim();if(!raw)return null;
  const iso=jalaliToISO(raw);if(!validDay(iso))throw Error('تاریخ شمسی معتبر وارد کنید؛ مانند ۱۴۰۵/۰۹/۲۰.');
@@ -37,7 +39,7 @@ function c47PlanDate(value,today){
 }
 function c47Bind(root){
  root.querySelectorAll('[data-c47-profile]').forEach(b=>b.onclick=()=>navigate('contract/'+encodeURIComponent(b.dataset.c47Profile)));
- root.querySelectorAll('.c47-offer').forEach(f=>f.onsubmit=e=>{e.preventDefault();void c47Action('offer',{player:f.dataset.player,duration:f.elements.duration.value})});
+ root.querySelectorAll('.c47-offer').forEach(f=>f.onsubmit=e=>{e.preventDefault();const p=league.players.find(x=>x.id===f.dataset.player);if(p&&c47OneStep(p)){if(!f.elements.player?.checked||!f.elements.captain?.checked)return;void c47Action('sign_once',{player:p.id,duration:f.elements.duration.value,player_consent:true,captain_consent:true})}else void c47Action('offer',{player:f.dataset.player,duration:f.elements.duration.value})});
  root.querySelectorAll('.c47-approve').forEach(f=>f.onsubmit=e=>{e.preventDefault();void c47Action('approve',{offer:f.dataset.offer,player_consent:f.elements.player.checked,captain_consent:f.elements.captain.checked})});
  for(const type of ['reject','cancel'])root.querySelectorAll('[data-c47-'+type+']').forEach(b=>b.onclick=()=>void c47Action(type,{offer:b.getAttribute('data-c47-'+type)}));
  root.querySelectorAll('[data-c47-terminate]').forEach(b=>b.onclick=()=>{if(confirm('درخواست یا رضایت داوطلبانه بازیکن برای فسخ ثبت شده است؟ عضویت تیم تغییر نمی‌کند.'))void c47Action('terminate',{player:b.dataset.c47Terminate,player_consent:true})});
@@ -65,7 +67,7 @@ async function c47Load(){
 }
 async function c47Action(action,payload){
  if(c47busy||preview||!client||passwordSetup||!session)return;c47busy=true;c47msg='';c47Render();
- let msg='';try{connectionGuard('league');const {data,error}=await client.rpc('league_contracts_action',{action,payload});if(error||!data?.ok)throw Error(error?.message||'ثبت ناموفق');msg='عملیات ثبت شد.'}
+ let msg='';try{connectionGuard('league');const {data,error}=await client.rpc('league_contracts_action',{action,payload});if(error||!data?.ok)throw Error(error?.message||'ثبت ناموفق');msg=action==='sign_once'?'قرارداد ثبت و تأیید شد.':action==='offer'?'پیشنهاد ثبت شد؛ در انتظار تأیید مدیر اول.':'عملیات ثبت شد.'}
  catch(e){msg=connectionProblem(e)?'ارتباط قطع شد؛ نتیجه را با تازه‌سازی بررسی کنید. عملیات خودکار تکرار نمی‌شود.':String(e.message||'عملیات ناموفق').slice(0,220);}
  finally{c47busy=false;await c47Load();c47msg=msg;c47Render()}
 }
