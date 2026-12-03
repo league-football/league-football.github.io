@@ -9,7 +9,7 @@ function c47Compact(p){
  const history=c47.history.filter(x=>x.player===p.id),c=history.find(x=>x.season===c47.season&&['active','ending'].includes(x.status)),o=c47.offers.find(x=>x.player===p.id),last=c||history[0];
  const label=c?c47status[c.status]:o?'در انتظار تأیید':last?c47status[last.status]||'ثبت شده':'ثبت نشده';
  const summary=c?'قرارداد با '+c.team+' · '+(c.duration==='season'?'تا پایان فصل':c.end?'تا '+c47date(c.end):c47dur(c.duration)):o?'پیشنهاد قرارداد · '+c47dur(o.duration):'قرارداد فعال ثبت نشده';
- return '<button type="button" class="player-card c47-compact" data-c47-profile="'+esc(p.id)+'"><div class="c47-compact-top"><div class="player-top"><div class="avatar" aria-hidden="true">'+esc(String(p.name||'').charAt(0))+'</div><div class="c47-identity"><h4>'+esc(p.name)+'</h4><small class="muted">تیم '+esc(p.team)+'</small></div></div><span class="tag">'+esc(label)+'</span></div><p class="c47-summary">'+esc(summary)+'</p><span class="c47-open muted">مشاهده پرونده ←</span></button>';
+ return '<div class="market-player-wrap"><button type="button" class="player-card" data-c47-profile="'+esc(p.id)+'"><div class="player-top"><div class="avatar" aria-hidden="true">'+esc(String(p.name||'').charAt(0))+'</div><div><h4>'+esc(p.name)+'</h4><div class="muted">تیم '+esc(p.team)+'</div></div></div><div class="price">'+esc(summary)+'</div><div class="meta">'+esc(label)+' · مشاهده قرارداد ←</div></button></div>';
 }
 function c47PendingLinks(items){
  if(!items.length)return '';
@@ -30,7 +30,7 @@ function c47Card(p,profile=false){
 function c47Offers(items){return items.length?'<div class="card glass"><h3>پیشنهادهای در انتظار</h3>'+items.map(o=>{const p=league.players.find(p=>p.id===o.player);if(!p)return '';return '<div class="rule-item"><h4>'+esc(p.name)+' · '+esc(o.team)+'</h4><p>'+esc(c47dur(o.duration))+(o.base?' · تمدید':' · قرارداد جدید')+'</p>'+
  (c47.admin?'<form class="c47-approve" data-offer="'+esc(o.id)+'"><label><input type="checkbox" name="player" required> رضایت داوطلبانه بازیکن تأیید شده است.</label><label><input type="checkbox" name="captain" required> موافقت کاپیتان ثبت شده است.</label><button class="primary-action" type="submit">تأیید نهایی</button></form><button class="soft-btn" data-c47-reject="'+esc(o.id)+'">رد</button>':'')+'<button class="soft-btn" data-c47-cancel="'+esc(o.id)+'">لغو پیشنهاد</button></div>'}).join('')+'</div>':''}
 function c47Bind(root){
- root.querySelectorAll('[data-c47-profile]').forEach(b=>b.onclick=()=>navigate('profile/'+b.dataset.c47Profile));
+ root.querySelectorAll('[data-c47-profile]').forEach(b=>b.onclick=()=>navigate('contract/'+encodeURIComponent(b.dataset.c47Profile)));
  root.querySelectorAll('.c47-offer').forEach(f=>f.onsubmit=e=>{e.preventDefault();void c47Action('offer',{player:f.dataset.player,duration:f.elements.duration.value})});
  root.querySelectorAll('.c47-approve').forEach(f=>f.onsubmit=e=>{e.preventDefault();void c47Action('approve',{offer:f.dataset.offer,player_consent:f.elements.player.checked,captain_consent:f.elements.captain.checked})});
  for(const type of ['reject','cancel'])root.querySelectorAll('[data-c47-'+type+']').forEach(b=>b.onclick=()=>void c47Action(type,{offer:b.getAttribute('data-c47-'+type)}));
@@ -42,17 +42,17 @@ function c47Bind(root){
  if(c47busy)root.querySelectorAll('button,input,select').forEach(x=>x.disabled=true);
 }
 function c47Render(){
- const route=c47route(),root=route==='contracts'?$('#contractsHost'):route==='profile'?$('#c47Profile'):null;if(!root)return;
+ const route=c47route(),root=route==='contracts'?$('#contractsHost'):route==='profile'?$('#c47Profile'):route==='contract'?$('#contractDetailHost'):null;if(!root)return;
  const msg=c47msg?'<p role="status">'+esc(c47msg)+'</p>':'';
  if(!c47){root.innerHTML=msg+'<p class="muted">'+(preview?'قراردادهای واقعی در پیش‌نمایش غیرفعال هستند.':'در حال دریافت قراردادها…')+'</p><button id="c47Refresh" class="soft-btn">تازه‌سازی</button>';c47Bind(root);return}
- if(route==='profile'){const p=league.players.find(x=>x.id===root.dataset.player);if(!p)return;root.innerHTML=msg+c47Card(p,true)+c47Offers(c47.offers.filter(o=>o.player===p.id));c47Bind(root);return}
+ if(route==='profile'||route==='contract'){const p=league.players.find(x=>x.id===root.dataset.player);if(!p){root.innerHTML='<p class="muted">بازیکن پیدا نشد.</p>';return}root.innerHTML=msg+c47Card(p,route==='profile')+c47Offers(c47.offers.filter(o=>o.player===p.id));c47Bind(root);return}
  const list=league.players.filter(p=>c47team==='all'||p.team===c47team);
  root.innerHTML='<div class="card glass"><div class="section-title"><div><h3>مرکز قراردادهای لیگ</h3><p>فصل '+esc(c47.season)+' · '+esc(c47.admin?'مدیر':c47.captain?'کاپیتان تیم '+c47.captain:'مشاهده عمومی')+'</p></div><button id="c47Refresh" class="soft-btn">تازه‌سازی</button></div><p class="muted">قراردادها ورزشی و داوطلبانه‌اند؛ بدون جریمه یا پرداخت واقعی. عضویت و حق خروج از لیگ محفوظ است.</p><span class="tag">'+(c47.closed?'فصل بسته شده':'فصل فعال')+'</span> <span class="tag">'+esc(c47.durations.map(c47dur).join('، '))+'</span>'+msg+
  (c47.admin&&!c47.closed?'<form id="c47Plan" class="c47-offer"><label>پایان برنامه‌ریزی‌شده <input name="end" type="date" value="'+esc(c47.planned_end||'')+'"></label><button class="soft-btn" type="submit">ثبت تاریخ</button></form><button id="c47Close" class="soft-btn">بستن رسمی قراردادهای فصل</button>':'')+
- '<label>تیم <select id="c47Team"><option value="all">همه تیم‌ها</option>'+league.teams.map(t=>'<option value="'+esc(t.name)+'" '+(c47team===t.name?'selected':'')+'>'+esc(t.name)+'</option>').join('')+'</select></label></div>'+c47PendingLinks(c47.offers)+'<div class="c47-grid">'+(list.length?list.map(c47Compact).join(''):'<p>بازیکنی برای نمایش وجود ندارد.</p>')+'</div>';c47Bind(root);
+ '<label>تیم <select id="c47Team"><option value="all">همه تیم‌ها</option>'+league.teams.map(t=>'<option value="'+esc(t.name)+'" '+(c47team===t.name?'selected':'')+'>'+esc(t.name)+'</option>').join('')+'</select></label></div>'+c47PendingLinks(c47.offers)+'<div class="card glass"><div class="players-grid" style="margin-top:16px">'+(list.length?list.map(c47Compact).join(''):'<p>بازیکنی برای نمایش وجود ندارد.</p>')+'</div></div>';c47Bind(root);
 }
 async function c47Load(){
- if(!['contracts','profile'].includes(c47route())||!state)return;const epoch=++c47epoch,uid=session?.user?.id||null;
+ if(!['contracts','profile','contract'].includes(c47route())||!state)return;const epoch=++c47epoch,uid=session?.user?.id||null;
  c47=null;c47Render();if(preview||!client)return;
  try{const {data,error}=await client.rpc('league_contracts_view');if(error||!data||!Array.isArray(data.history)||!Array.isArray(data.offers)||!Array.isArray(data.durations))throw Error('دریافت ناموفق');if(epoch!==c47epoch||uid!==(session?.user?.id||null))return;c47=data;c47msg='';}
  catch{if(epoch!==c47epoch)return;c47msg='ارتباط با بخش قراردادها برقرار نیست؛ دوباره تلاش کنید.'}if(epoch===c47epoch)c47Render();
@@ -64,3 +64,5 @@ async function c47Action(action,payload){
  finally{c47busy=false;await c47Load();c47msg=msg;c47Render()}
 }
 function c47Profile(p){const host=$('#profileContent');if(!host)return;const node=document.createElement('div');node.id='c47Profile';node.dataset.player=p.id;host.append(node);void c47Load();}
+
+function c47OpenDetail(id){const host=$('#contractDetailHost');let pid;try{pid=decodeURIComponent(id||'')}catch{pid=''}const p=league.players.find(x=>x.id===pid);if(!p){host.dataset.player='';host.innerHTML='<p class="muted">بازیکن پیدا نشد.</p>';return}host.dataset.player=p.id;void c47Load();}
