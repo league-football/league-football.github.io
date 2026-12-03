@@ -446,7 +446,7 @@ body::before{background:#166a65;opacity:.23;filter:blur(70px)}body::after{backgr
         <section id="connectionBanner" class="connection-banner" hidden aria-live="polite" aria-atomic="true"><div class="connection-symbol" aria-hidden="true">!</div><div class="connection-copy"><strong id="connectionTitle"></strong><p id="connectionDetail"></p></div><button type="button" class="soft-btn" id="connectionRetry">تلاش مجدد</button></section>
 
         <section class="page active" id="dashboardPage">
-          <section class="sv-banner" aria-label="نظرسنجی لیگ"><div><small>صدای بازیکنان و اعضای لیگ · فصل ۱۴۰۵</small><h2>نظرسنجی رسمی لیگ فوتبال مدرسه</h2><p>نظر شما درباره مسابقات، مسئولان، داوری و سایت؛ برای بهتر شدن لیگ.</p><small>۳۴ سؤال · داوطلبانه · فعلاً پیش‌نمایش، فعال‌سازی پس از مجوز مدرسه</small></div><a href="/survey/">شرکت در نظرسنجی ←</a></section>
+          <section class="sv-banner" aria-label="نظرسنجی لیگ"><div><small>صدای بازیکنان و اعضای لیگ · فصل ۱۴۰۵</small><h2>نظرسنجی رسمی لیگ فوتبال مدرسه</h2><p>نظر شما درباره مسابقات، مسئولان، داوری و سایت؛ برای بهتر شدن لیگ.</p><small>۳۴ سؤال · داوطلبانه · ورود با کد یک‌بارمصرف</small></div><a href="/survey/">شرکت در نظرسنجی ←</a></section>
           <section class="hero glass">
             <div>
               <h2>مرکز رسمی مسابقات فوتبال</h2>
@@ -1322,7 +1322,7 @@ function mountSurveyIndividual(box){
  const S=window.LeagueSurvey,esc=S.esc,fa=S.fa;
  let run=0,offset=0,authorized=false,synthetic=false;
  const panel=document.createElement('section');panel.className='sv-card';
- panel.innerHTML='<h3>پاسخ‌های فردی بازیکنان</h3><p class="sv-muted">دسترسی محدود به دو حساب مدیر تعیین‌شده؛ بدون انتشار، خروجی گروهی یا دسترسی عمومی. داده واقعی تا فعال‌سازی مجاز و اعلام صریح سطح دسترسی به پاسخ‌دهندگان بسته است.</p><div class="sv-tabs"><button type="button" class="soft-btn" data-svi-load>بررسی مجوز و فهرست</button><button type="button" class="soft-btn" data-svi-demo disabled>نمونه پاسخ فردی</button></div><div data-svi-body aria-live="polite"></div>';
+ panel.innerHTML='<h3>پاسخ‌های فردی بازیکنان</h3><p class="sv-muted">دسترسی محدود به دو حساب مدیر تعیین‌شده؛ فقط پاسخ‌هایی که با رضایت صریح ثبت شده‌اند. بدون انتشار، خروجی گروهی یا دسترسی عمومی.</p><div class="sv-tabs"><button type="button" class="soft-btn" data-svi-load>بررسی مجوز و فهرست</button><button type="button" class="soft-btn" data-svi-demo disabled>نمونه پاسخ فردی</button></div><div data-svi-body aria-live="polite"></div>';
  box.append(panel);
  const root=panel.querySelector('[data-svi-body]'),load=panel.querySelector('[data-svi-load]'),demo=panel.querySelector('[data-svi-demo]');
  const clear=()=>{run++;authorized=false;synthetic=false;offset=0;demo.disabled=true;load.disabled=false;root.textContent='برای مشاهده، مجوز حساب را بررسی کنید.';};
@@ -1355,7 +1355,7 @@ function mountSurveyIndividual(box){
   if(preview){authorized=true;demo.disabled=false;showList(mock,true);return;}
   const r=await read(null,pos);if(!r)return;
   if(r.status==='ready'&&Array.isArray(r.rows))showList(r.rows,false);
-  else if(r.status==='closed'&&r.authorized===true)root.textContent='مجوز این حساب تأیید شد. ثبت و مشاهده پاسخ واقعی هنوز بسته است؛ نمونه فردی در دسترس است.';
+  else if(r.status==='closed'&&r.authorized===true)root.textContent='مجوز این حساب تأیید شد. مشاهده پاسخ واقعی در حال حاضر بسته است؛ نمونه فردی در دسترس است.';
   else root.textContent='این حساب به پاسخ‌های فردی دسترسی ندارد.';
  }
  async function fetchDetail(id){if(!authorized||synthetic)return;const r=await read(id,offset);if(!r)return;if(r.status==='ready'&&r.response)showDetail(r.response,false);else root.textContent='پاسخ در دسترس نیست یا مجوز کافی وجود ندارد.';}
@@ -1366,7 +1366,7 @@ function mountSurveyIndividual(box){
 
 function mountSurveyAdmin(pane){
  const box=document.createElement('div');box.id='svAdminPanel';
- box.innerHTML='<p class="sv-muted">نتایج تجمیعیِ بازبینی‌شده مدرسه، بدون نام و پاسخ‌های فردی. جمع‌آوری واقعی هنوز تأیید نشده است.</p><div class="sv-tabs"><button type="button" class="soft-btn" id="svAdminRefresh">دریافت گزارش مجاز</button><button type="button" class="soft-btn" id="svAdminDemo">نمایش داده نمونه</button><a class="soft-btn" href="/survey/?demo=1" style="text-decoration:none">پیش‌نمایش فرم</a></div><div id="svAdminCharts" aria-live="polite"></div>';
+ box.innerHTML='<p class="sv-muted">نمای آماریِ تجمیعی و بخش خصوصی پاسخ‌های فردی از هم جدا هستند. گزارش تجمیعی پس از بازبینی منتشر می‌شود.</p><div class="sv-tabs"><button type="button" class="soft-btn" id="svAdminRefresh">دریافت گزارش مجاز</button><button type="button" class="soft-btn" id="svAdminDemo">نمایش داده نمونه</button><a class="soft-btn" href="/survey/?demo=1" style="text-decoration:none">پیش‌نمایش فرم</a></div><div id="svAdminCharts" aria-live="polite"></div>';
  pane.append(box);const charts=box.querySelector('#svAdminCharts'),refresh=box.querySelector('#svAdminRefresh'),demo=box.querySelector('#svAdminDemo');
  mountSurveyIndividual(box);
  window.LeagueSurvey.bindDashboard(charts,{status:'not_released'});
