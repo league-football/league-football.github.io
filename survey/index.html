@@ -53,7 +53,7 @@ async function submit(){
  if(!open||!consent||!S.validName(answers.q01)){error='ارسال مجاز نیست.';render();return}
  if(!frozen){try{frozen=S.payload(answers);request=crypto.randomUUID()}catch{error='پاسخ‌ها معتبر نیستند.';frozen=null;render();return}}
  busy=true;error='';render();
- try{const r=await rpc('league_survey_submit',{p_code:code,p_request:request,p_answers:frozen});if(r?.status==='accepted'){answers={};frozen=null;code='';consent=false;done=true}else if(r?.status==='used'){error='این کد قبلاً مصرف شده است. برای بررسی با مسئول مجاز مدرسه تماس بگیرید.'}else if(r?.status==='closed'){error='جمع‌آوری پاسخ بسته است؛ چیزی ثبت نشد.'}else{error='کد یا پاسخ‌ها معتبر نیستند؛ ثبت انجام نشد.'}}catch{error='پاسخ قطعی از سرور دریافت نشد. همان ارسال را دوباره امتحان کنید؛ پاسخ دوم ایجاد نمی‌شود.'}finally{busy=false;render()}
+ try{const r=await rpc('league_survey_submit',{p_code:code,p_request:request,p_answers:frozen,p_notice_version:1,p_consent:consent});if(r?.status==='accepted'){answers={};frozen=null;code='';consent=false;done=true}else if(r?.status==='used'){error='این کد قبلاً مصرف شده است. برای بررسی با مسئول مجاز مدرسه تماس بگیرید.'}else if(r?.status==='closed'){error='جمع‌آوری پاسخ بسته است؛ چیزی ثبت نشد.'}else{error='کد یا پاسخ‌ها معتبر نیستند؛ ثبت انجام نشد.'}}catch{error='پاسخ قطعی از سرور دریافت نشد. همان ارسال را دوباره امتحان کنید؛ پاسخ دوم ایجاد نمی‌شود.'}finally{busy=false;render()}
 }
 render();
 if(forcedDemo){status='closed';render()}else rpc('league_survey_status').then(r=>{open=r?.open===true&&r?.schema_version===1;status=open?'open':'closed';if(step===-1)render()}).catch(()=>{status='closed';open=false;if(step===-1)render()});
