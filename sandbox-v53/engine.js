@@ -11,6 +11,17 @@ function makeSandbox(snapshot){
  const fail=msg=>{throw Error(msg)};
  const now=()=>new Date().toISOString();
  let counter=0;const uid=()=> 'sandbox-'+(++counter);
+ const isCaptain=p=>p&&st.league.teams.some(t=>t.name===p.team&&[p.name,st.league.players.find(q=>q.id===p.id)?.name].includes(t.captain));
+ const target=player('p1'), targetContract=c.history.find(x=>x.player==='p1'&&x.season===c.season&&['active','ending'].includes(x.status));
+ if(target&&m.published&&target.team!==cap&&Number.isFinite(Number(target.price))&&Number(target.price)>0){let l=m.listings.find(x=>x.player_id===target.id);if(!l){l={player_id:target.id,seller:target.team,price:Number(target.price),created_at:now(),sandbox_seed:true};m.listings.push(l)}l.sandbox_clause=targetContract?.release_clause??null}
+ function captainSale(a){
+  const p=player(a.player_id_arg),q=player(a.successor_id_arg),team=st.league.teams.find(t=>t.name===cap);
+  if(a.consent_arg!==true||!own(p)||!own(q)||!isCaptain(p)||p.id===q.id||!team||st.league.players.find(x=>x.id===p.id)?.team!==cap||st.league.players.find(x=>x.id===q.id)?.team!==cap)fail('فقط جانشین دیگری از همان تیم مجاز است.');
+  if(m.listings.some(l=>[p.id,q.id].includes(l.player_id))||m.requests.some(r=>r.player_id===q.id&&['seller_pending','admin_pending'].includes(r.status))||!q.name||players().some(x=>x.id!==q.id&&x.team===cap&&x.name===q.name)||String(q.contract||'').includes('قرض')||String(p.contract||'').includes('قرض')||(st.league.loans||[]).some(l=>[p.name,q.name].includes(l.player)&&!/(پایان|تمام|بازگشت|لغو|منقضی|خاتمه)/.test(String(l.state||'')))||!Number.isFinite(Number(p.price))||Number(p.price)<=0)fail('پرونده یا لیست فروش نیازمند تعیین تکلیف است.');
+  team.captain=q.name;const old=(st.league.captains||[]).find(x=>x.team===cap);if(old){old.name=q.name;old.note='کاپیتان فعلی تیم'}else{st.league.captains=st.league.captains||[];st.league.captains.push({team:cap,name:q.name,note:'کاپیتان فعلی تیم'})}
+  st.league.statuses=(st.league.statuses||[]).filter(x=>!(String(x.text||'').trim()==='در لیست فروش'&&(x.player_id===p.id||(!x.player_id&&x.title===p.name))));
+  m.listings.push({player_id:p.id,seller:cap,price:Number(p.price),valid:true,created_at:now()});event('listed',p.id);d.league.revision=Number(d.league.revision||0)+1;return marketView()
+ }
  const fixtures=st.league.weeklyFixtures||[];
  const ops={admin:false,referee:false,captain_team:cap,fixtures:fixtures.filter(x=>[x.home,x.away].includes(cap)).map(x=>({...x,id:String(x.id??[x.date,x.slot,x.home,x.away].join('|')),can_edit:x.status==='scheduled'})),players:players().filter(own).map(p=>({id:p.id,name:p.name,team:p.team})),referees:[],assignments:[],eligibility:[],attendance:[],lineups:[],reports:[]};
  ops.eligibility=ops.fixtures.flatMap(f=>ops.players.map(p=>({fixture_id:f.id,player_id:p.id,team:cap,eligible:true})));
@@ -18,7 +29,7 @@ function makeSandbox(snapshot){
  function event(e,p,r){m.events.unshift({id:uid(),event:e,player_id:p,actor_role:'captain',actor_team:cap,buyer:r?.buyer,seller:r?.seller,created_at:now()});m.unread++}
  function marketAction(a){
   const p=player(a.player_id_arg),r=m.requests.find(x=>x.id===a.request_id_arg),l=m.listings.find(x=>x.player_id===a.player_id_arg);
-  if(a.action==='list'){if(!own(p)||l||!Number.isFinite(Number(p.price))||Number(p.price)<=0)fail('فقط بازیکن تیم خود با قیمت معتبر قابل ثبت است.');m.listings.push({player_id:p.id,seller:cap,price:Number(p.price),valid:true,created_at:now()});event('listed',p.id)}
+  if(a.action==='list'){if(isCaptain(p))fail('ابتدا کاپیتان بعدی را انتخاب کنید.');if(!own(p)||l||!Number.isFinite(Number(p.price))||Number(p.price)<=0)fail('فقط بازیکن تیم خود با قیمت معتبر قابل ثبت است.');m.listings.push({player_id:p.id,seller:cap,price:Number(p.price),valid:true,created_at:now()});event('listed',p.id)}
   else if(a.action==='unlist'){if(!l||l.seller!==cap)fail('دسترسی مجاز نیست.');m.listings=m.listings.filter(x=>x!==l);m.requests.filter(x=>x.player_id===l.player_id&&['seller_pending','admin_pending'].includes(x.status)).forEach(x=>x.status='cancelled');event('unlisted',l.player_id)}
   else if(a.action==='inquire'){if(!l||l.seller===cap||!p||m.requests.some(x=>x.player_id===p.id&&['seller_pending','admin_pending'].includes(x.status)))fail('استعلام معتبر نیست.');const rr={id:uid(),player_id:p.id,player_name:p.name,buyer:cap,seller:l.seller,price:l.price,status:'seller_pending',valid:true,funds_ok:true,created_at:now(),updated_at:now()};m.requests.push(rr);event('inquired',p.id,rr)}
   else if(a.action==='cancel'){if(!r||r.buyer!==cap||!['seller_pending','admin_pending'].includes(r.status))fail('دسترسی مجاز نیست.');r.status='cancelled';r.updated_at=now();event('cancelled',r.player_id,r)}
@@ -51,6 +62,7 @@ function makeSandbox(snapshot){
    case 'get_league':return d.league;
    case 'league_market_view':return marketView();
    case 'league_market_action':return marketAction(a);
+   case 'league_captain_sale':return captainSale(a);
    case 'league_contracts_view':return c;
    case 'league_contracts_action':return contractAction(a);
    case 'league_ops_role':return {admin:false,referee:false,captain_team:cap};
