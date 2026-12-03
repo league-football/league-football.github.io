@@ -1,7 +1,7 @@
 <!doctype html>
-<html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://cdn.jsdelivr.net; font-src https://cdn.jsdelivr.net; img-src 'self' https://league-football.github.io data: blob:; connect-src 'self' https://tzcmwolpvoygelavuxwz.supabase.co; frame-src about: blob: 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="theme-color" content="#0b1720"><title>لیگ فوتبال V53 | آزمایش کاپیتان ۸/۱</title>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://cdn.jsdelivr.net; font-src https://cdn.jsdelivr.net; img-src 'self' https://league-football.github.io data: blob:; connect-src 'self' https://tzcmwolpvoygelavuxwz.supabase.co; frame-src about: blob: 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="theme-color" content="#0b1720"><title>لیگ فوتبال V55 | آزمایش کاپیتان ۸/۱</title>
 <style>html,body{height:100%;margin:0;background:#0b1720;color:#e3f3ee;font:14px/1.6 Tahoma,Arial,sans-serif}body{display:flex;flex-direction:column}.bar{flex:none;padding:8px 12px;border-bottom:1px solid #2e6958;background:#102b28;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.bar b{color:#86e6b4}.bar small{color:#b9d1c8}.bar button{margin-inline-start:auto;border:1px solid #79be9c;color:#d9f7e7;background:#163b34;border-radius:8px;padding:7px 10px;cursor:pointer}.status{padding:16px;text-align:center}.status[hidden]{display:none}iframe{display:block;width:100%;flex:1;min-height:0;border:0;background:#0b1720}iframe[hidden]{display:none}</style></head>
-<body><div class="bar"><b>محیط آزمایشی V53 · کاپیتان ۸/۱</b><small id="snapshotInfo">هیچ تغییری به لیگ اصلی ارسال نمی‌شود.</small><button id="reset" type="button">شروع مجدد آزمایش</button></div><div class="status" id="status" role="status">در حال دریافت تصویر لحظه‌ای اطلاعات عمومی لیگ…</div><iframe title="نسخه آزمایشی لیگ فوتبال V53" id="app" sandbox="allow-scripts allow-forms allow-modals allow-downloads" referrerpolicy="no-referrer" hidden></iframe>
+<body><div class="bar"><b>محیط آزمایشی V55 · کاپیتان ۸/۱</b><small id="snapshotInfo">هیچ تغییری به لیگ اصلی ارسال نمی‌شود.</small><button id="reset" type="button">شروع مجدد آزمایش</button></div><div class="status" id="status" role="status">در حال دریافت تصویر لحظه‌ای اطلاعات عمومی لیگ…</div><iframe title="نسخه آزمایشی لیگ فوتبال V55" id="app" sandbox="allow-scripts allow-forms allow-modals allow-downloads" referrerpolicy="no-referrer" hidden></iframe>
 <script>
 const config={"url":"https://tzcmwolpvoygelavuxwz.supabase.co","anonKey":"sb_publishable_hMB2y-crpSpao8340NlDTQ_XrzVu_0j"};
 const allowed=new Set(['get_league','league_market_view','league_contracts_view','league_notices','league_sport_records','league_seasons_list','league_polls_view','league_value_history','league_season_view']);
@@ -20,7 +20,7 @@ $('reset').onclick=()=>{if(snapshot&&confirm('تمام تغییرات آزمای
 async function init(){
  try{
  const [league,market,contracts,html,notices,sport,seasons,polls]=await Promise.all([
- readOnly('get_league'),readOnly('league_market_view'),readOnly('league_contracts_view'),fetch('./app.html',{credentials:'omit',cache:'no-store',redirect:'error'}).then(r=>{if(!r.ok)throw Error('template');return r.text()}),
+ readOnly('get_league'),readOnly('league_market_view'),readOnly('league_contracts_view'),fetch('./app.html?v=55',{credentials:'omit',cache:'no-store',redirect:'error'}).then(r=>{if(!r.ok)throw Error('template');return r.text()}),
  optional('league_notices'),optional('league_sport_records'),optional('league_seasons_list'),optional('league_polls_view')]);
  if(!league?.state?.league||!league.state.profiles||!Array.isArray(market?.listings)||!Array.isArray(contracts?.history)||!Array.isArray(contracts?.durations))throw Error('snapshot shape');
  // No private or personal contact data is copied, even when publicly configured.
@@ -32,7 +32,7 @@ async function init(){
  snapshot={league,market,contracts,notices,sport,seasons,polls,values,archives};template=html;
  $('snapshotInfo').textContent='تصویر عمومی هنگام ورود · نسخه داده '+String(league.revision)+' · تغییرات محلی و قابل بازنشانی';
  launch();
- }catch(e){$('status').textContent='دریافت اطلاعات عمومی فعلی یا فایل V53 ناموفق بود. صفحه را تازه‌سازی کنید؛ هیچ داده ساختگی جایگزین نشده است.';console.error('sandbox read failed',e)}
+ }catch(e){$('status').textContent='دریافت اطلاعات عمومی فعلی یا فایل V55 ناموفق بود. صفحه را تازه‌سازی کنید؛ هیچ داده ساختگی جایگزین نشده است.';console.error('sandbox read failed',e)}
 }
 init();
 </script></body></html>
