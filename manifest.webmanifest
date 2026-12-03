@@ -11,8 +11,14 @@
   "theme_color": "#0b1720",
   "icons": [
     {
+      "src": "league-app-icon-192.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
       "src": "league-app-icon.svg",
-      "sizes": "any",
+      "sizes": "512x512 any",
       "type": "image/svg+xml",
       "purpose": "any"
     },
