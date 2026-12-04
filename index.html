@@ -446,7 +446,7 @@ body::before{background:#166a65;opacity:.23;filter:blur(70px)}body::after{backgr
         <section id="connectionBanner" class="connection-banner" hidden aria-live="polite" aria-atomic="true"><div class="connection-symbol" aria-hidden="true">!</div><div class="connection-copy"><strong id="connectionTitle"></strong><p id="connectionDetail"></p></div><button type="button" class="soft-btn" id="connectionRetry">تلاش مجدد</button></section>
 
         <section class="page active" id="dashboardPage">
-          <section class="sv-banner" aria-label="نظرسنجی لیگ"><div><small>صدای بازیکنان و اعضای لیگ · فصل ۱۴۰۵</small><h2>نظرسنجی رسمی لیگ فوتبال مدرسه</h2><p>نظر شما درباره مسابقات، مسئولان، داوری و سایت؛ برای بهتر شدن لیگ.</p><small>۳۴ سؤال · داوطلبانه · ثبت واقعی پس از دریافت لینک اختصاصی مدرسه</small></div><a href="/survey/">شرکت در نظرسنجی ←</a></section>
+          <section class="sv-banner" aria-label="نظرسنجی لیگ"><div><small>صدای بازیکنان و اعضای لیگ · فصل ۱۴۰۵</small><h2>نظرسنجی رسمی لیگ فوتبال مدرسه</h2><p>نظر شما درباره مسابقات، مسئولان، داوری و سایت؛ برای بهتر شدن لیگ.</p><small>۳۴ سؤال · داوطلبانه · ثبت واقعی با لینک مشترک</small></div><a href="/survey/">شرکت در نظرسنجی ←</a></section>
           <section class="hero glass">
             <div>
               <h2>مرکز رسمی مسابقات فوتبال</h2>
@@ -1368,31 +1368,12 @@ function mountSurveyIndividual(box){
 let svInviteClear=null;
 function mountSurveyLinks(box){
  const panel=document.createElement('section');panel.className='sv-card';
- panel.innerHTML='<h3>لینک رسمی شرکت در نظرسنجی</h3><p class="sv-muted">صدور لینک اختصاصی ۳۰ روزه فقط پس از مجوز مدرسه و توسط مسئول مجاز مدرسه انجام شود. لینک هر بازیکن محرمانه است. شرکت داوطلبانه است؛ لینک‌ها را در گروه عمومی نفرستید. لینک فقط هنگام صدور نمایش داده می‌شود و کد به‌صورت دستی وارد نمی‌شود.</p><label>بازیکن<select data-svl-player><option value="">انتخاب بازیکن</option></select></label><div class="sv-tabs"><button type="button" class="primary-action" data-svl-issue>ساخت لینک رسمی</button></div><div data-svl-result aria-live="polite"></div>';
+ panel.innerHTML='<h3>لینک مشترک نظرسنجی رسمی</h3><p class="sv-muted">همه بازیکنان می‌توانند با همین لینک و پس از اعلام رضایت داوطلبانه پاسخ خود را ثبت کنند. نام‌ها خوداظهاری هستند و هویت پاسخ‌دهندگان احراز نمی‌شود.</p><div class="sv-tabs"><input type="text" readonly dir="ltr" aria-label="لینک مشترک نظرسنجی"><button type="button" class="primary-action">کپی لینک نظرسنجی</button></div><p role="status"></p>';
  box.prepend(panel);
- const select=panel.querySelector('[data-svl-player]'),issue=panel.querySelector('[data-svl-issue]'),result=panel.querySelector('[data-svl-result]');
- for(const p of league.players){const o=document.createElement('option');o.value=p.id;o.textContent=p.name+' · '+p.team;select.append(o)}
- let run=0;const clear=()=>{run++;result.replaceChildren();issue.disabled=!select.value;};svInviteClear=clear;
- select.onchange=clear;clear();
- issue.onclick=async()=>{const id=select.value;if(!id||issue.disabled)return;const uid=session?.user?.id,n=++run;result.textContent='در حال ساخت لینک…';issue.disabled=true;
- try{
-  if(preview){result.textContent='در نسخه آزمایشی هیچ لینک واقعی صادر نمی‌شود.';return;}
-  if(!admin||!session||!client){result.textContent='ورود مدیر لازم است.';return;}
-  const r=await client.rpc('league_survey_issue_invite',{p_player_id:id});
-  if(n!==run||!panel.isConnected||!admin||session?.user?.id!==uid)return;
-  if(r.error)throw Error('issue');
-  if(r.data?.status==='ready'&&/^[a-f0-9]{32}$/.test(r.data.token)){
-   const link=location.origin+'/survey/#invite='+r.data.token;
-   result.replaceChildren();
-   const msg=document.createElement('p');msg.textContent='لینک واقعی ساخته شد. همین حالا آن را کپی و خصوصی برای بازیکن ارسال کنید.';
-   const input=document.createElement('input');input.type='text';input.readOnly=true;input.dir='ltr';input.value=link;input.setAttribute('aria-label','لینک رسمی اختصاصی');
-   const copy=document.createElement('button');copy.type='button';copy.className='soft-btn';copy.textContent='کپی لینک رسمی';
-   copy.onclick=async()=>{try{await navigator.clipboard.writeText(input.value);copy.textContent='کپی شد'}catch{input.select();copy.textContent='لینک را انتخاب و کپی کنید'}};
-   result.append(msg,input,copy);
-  }else if(r.data?.status==='issued')result.textContent='برای این بازیکن قبلاً لینک صادر شده است. از همان لینک استفاده کنید.';
-  else result.textContent='صدور لینک مجاز نیست یا نظرسنجی بسته است.';
- }catch{if(n===run&&panel.isConnected)result.textContent='پاسخ قطعی از سرور دریافت نشد؛ قبل از تلاش دوباره وضعیت را بررسی کنید.'}finally{if(n===run&&panel.isConnected)issue.disabled=!select.value}
- };
+ const input=panel.querySelector('input'),button=panel.querySelector('button'),status=panel.querySelector('[role=status]');
+ input.value=location.origin+'/survey/';
+ button.onclick=async()=>{try{await navigator.clipboard.writeText(input.value);status.textContent='لینک کپی شد.'}catch{input.select();status.textContent='لینک را انتخاب و کپی کنید.'}};
+ svInviteClear=null;
 }
 
 function mountSurveyAdmin(pane){
