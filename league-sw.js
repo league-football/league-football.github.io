@@ -4,9 +4,9 @@ self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()));
 self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
 self.addEventListener('fetch',event=>{const r=event.request,u=new URL(r.url);if(r.method!=='GET'||u.origin!==self.location.origin)return;
  if(r.mode==='navigate'){const fallback=(server=false)=>new Response(server?OFFLINE.replace('اتصال اینترنت برقرار نیست','سرویس لیگ فعلاً در دسترس نیست').replace('اتصال اینترنت را بررسی کنید','کمی بعد دوباره تلاش کنید'):OFFLINE,{status:503,headers:{'Content-Type':'text/html;charset=utf-8','Cache-Control':'no-store'}});event.respondWith(fetch(r,{cache:'no-store'}).then(response=>[500,502,503,504].includes(response.status)?fallback(true):response).catch(()=>fallback()));return}
- if(/^\/(?:league-(?:pro|expansion)\.(?:js|css)|manifest\.webmanifest|league-app-icon(?:-192)?\.svg)$/.test(u.pathname))event.respondWith(fetch(r,{cache:'no-store'}));
+ if(/^\/(?:league-(?:pro|expansion)\.(?:js|css)|manifest\.webmanifest|league-app-icon(?:-192)?\.svg|league-icon(?:-v2)?\.webp)$/.test(u.pathname))event.respondWith(fetch(r,{cache:'no-store'}));
 });
 
 // Only generic public notification text; never use push payload content or URLs.
-self.addEventListener('push',event=>{event.waitUntil(self.registration.showNotification('لیگ فوتبال',{body:'برای مشاهده آخرین اعلان‌های رسمی وارد سایت شوید.',icon:'/league-app-icon-192.svg',tag:'league-background-notice',data:{leagueNotice:true}}))});
+self.addEventListener('push',event=>{event.waitUntil(self.registration.showNotification('لیگ فوتبال',{body:'برای مشاهده آخرین اعلان‌های رسمی وارد سایت شوید.',icon:'/league-icon-v2.webp',tag:'league-background-notice',data:{leagueNotice:true}}))});
 self.addEventListener('notificationclick',event=>{const n=event.notification;if(n.tag!=='league-background-notice'&&!/^league-notice-\d+$/.test(n.tag||''))return;n.close();event.waitUntil((async()=>{const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});const active=windows.find(c=>{try{return new URL(c.url).origin===self.location.origin}catch{return false}});if(active&&typeof active.focus==='function'){try{await active.focus();return}catch{}}await self.clients.openWindow(new URL('/#notices',self.location.origin).href)})())});
