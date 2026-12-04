@@ -446,7 +446,7 @@ body::before{background:#166a65;opacity:.23;filter:blur(70px)}body::after{backgr
         <section id="connectionBanner" class="connection-banner" hidden aria-live="polite" aria-atomic="true"><div class="connection-symbol" aria-hidden="true">!</div><div class="connection-copy"><strong id="connectionTitle"></strong><p id="connectionDetail"></p></div><button type="button" class="soft-btn" id="connectionRetry">تلاش مجدد</button></section>
 
         <section class="page active" id="dashboardPage">
-          <section class="sv-banner" aria-label="نظرسنجی لیگ"><div><small>صدای بازیکنان و اعضای لیگ · فصل ۱۴۰۵</small><h2>نظرسنجی رسمی لیگ فوتبال مدرسه</h2><p>نظر شما درباره مسابقات، مسئولان، داوری و سایت؛ برای بهتر شدن لیگ.</p><small>۳۴ سؤال · داوطلبانه · ورود با لینک اختصاصی</small></div><a href="/survey/">شرکت در نظرسنجی ←</a></section>
+          <section class="sv-banner" aria-label="نظرسنجی لیگ"><div><small>صدای بازیکنان و اعضای لیگ · فصل ۱۴۰۵</small><h2>نظرسنجی رسمی لیگ فوتبال مدرسه</h2><p>نظر شما درباره مسابقات، مسئولان، داوری و سایت؛ برای بهتر شدن لیگ.</p><small>۳۴ سؤال · داوطلبانه · ثبت واقعی پس از دریافت لینک اختصاصی مدرسه</small></div><a href="/survey/">شرکت در نظرسنجی ←</a></section>
           <section class="hero glass">
             <div>
               <h2>مرکز رسمی مسابقات فوتبال</h2>
@@ -1368,7 +1368,7 @@ function mountSurveyIndividual(box){
 let svInviteClear=null;
 function mountSurveyLinks(box){
  const panel=document.createElement('section');panel.className='sv-card';
- panel.innerHTML='<h3>لینک رسمی شرکت در نظرسنجی</h3><p class="sv-muted">برای هر بازیکن یک لینک اختصاصی ۳۰ روزه صادر کنید و فقط خصوصی به خودش بدهید. شرکت داوطلبانه است؛ لینک‌ها را در گروه عمومی نفرستید. لینک فقط هنگام صدور نمایش داده می‌شود و کد به‌صورت دستی وارد نمی‌شود.</p><label>بازیکن<select data-svl-player><option value="">انتخاب بازیکن</option></select></label><div class="sv-tabs"><button type="button" class="primary-action" data-svl-issue>ساخت لینک رسمی</button></div><div data-svl-result aria-live="polite"></div>';
+ panel.innerHTML='<h3>لینک رسمی شرکت در نظرسنجی</h3><p class="sv-muted">صدور لینک اختصاصی ۳۰ روزه فقط پس از مجوز مدرسه و توسط مسئول مجاز مدرسه انجام شود. لینک هر بازیکن محرمانه است. شرکت داوطلبانه است؛ لینک‌ها را در گروه عمومی نفرستید. لینک فقط هنگام صدور نمایش داده می‌شود و کد به‌صورت دستی وارد نمی‌شود.</p><label>بازیکن<select data-svl-player><option value="">انتخاب بازیکن</option></select></label><div class="sv-tabs"><button type="button" class="primary-action" data-svl-issue>ساخت لینک رسمی</button></div><div data-svl-result aria-live="polite"></div>';
  box.prepend(panel);
  const select=panel.querySelector('[data-svl-player]'),issue=panel.querySelector('[data-svl-issue]'),result=panel.querySelector('[data-svl-result]');
  for(const p of league.players){const o=document.createElement('option');o.value=p.id;o.textContent=p.name+' · '+p.team;select.append(o)}
@@ -1397,20 +1397,21 @@ function mountSurveyLinks(box){
 
 function mountSurveyAdmin(pane){
  const box=document.createElement('div');box.id='svAdminPanel';
- box.innerHTML='<p class="sv-muted">نمای آماریِ تجمیعی و بخش خصوصی پاسخ‌های فردی از هم جدا هستند. گزارش تجمیعی پس از بازبینی منتشر می‌شود.</p><div class="sv-tabs"><button type="button" class="soft-btn" id="svAdminRefresh">دریافت گزارش مجاز</button><button type="button" class="soft-btn" id="svAdminDemo">نمایش داده نمونه</button><a class="soft-btn" href="/survey/?demo=1" style="text-decoration:none">پیش‌نمایش فرم</a></div><div id="svAdminCharts" aria-live="polite"></div>';
+ box.innerHTML='<p class="sv-muted">نمای آماریِ تجمیعی و بخش خصوصی پاسخ‌های فردی از هم جدا هستند. گزارش تجمیعی پس از بازبینی منتشر می‌شود.</p><div class="sv-tabs"><button type="button" class="soft-btn" id="svAdminRefresh">دریافت گزارش مجاز</button><a class="primary-action" href="/survey/" style="text-decoration:none">باز کردن نسخه رسمی نظرسنجی</a><button type="button" class="soft-btn" id="svAdminDemo">فقط داده آزمایشی (غیرواقعی)</button><a class="soft-btn" href="/survey/?demo=1" style="text-decoration:none">فقط پیش‌نمایش آزمایشی</a></div><div id="svAdminCharts" aria-live="polite"></div>';
  pane.append(box);const charts=box.querySelector('#svAdminCharts'),refresh=box.querySelector('#svAdminRefresh'),demo=box.querySelector('#svAdminDemo');
  mountSurveyIndividual(box);
  mountSurveyLinks(box);
  window.LeagueSurvey.bindDashboard(charts,{status:'not_released'});
  demo.onclick=()=>{svAdminRun++;window.LeagueSurvey.bindDashboard(charts,window.LeagueSurvey.sample())};
  refresh.onclick=async()=>{const run=++svAdminRun;
- if(preview){window.LeagueSurvey.bindDashboard(charts,window.LeagueSurvey.sample());return}
+ if(preview){charts.textContent='گزارش واقعی در پیش‌نمایش در دسترس نیست. داده نمونه فقط با دکمه آزمایشی نمایش داده می‌شود.';return}
  if(!admin||!session||!client)return;
  refresh.disabled=true;charts.textContent='در حال دریافت گزارش…';
  try{const r=await client.rpc('league_survey_admin_results');if(run!==svAdminRun||!box.isConnected||!admin)return;
  if(r.error)throw Error('survey report');
  window.LeagueSurvey.bindDashboard(charts,r.data);
  }catch{if(run===svAdminRun&&box.isConnected)charts.textContent='گزارش قابل دریافت نیست. اتصال یا دسترسی را بررسی کنید.'}finally{refresh.disabled=false}};
+ if(!preview&&admin&&session&&client)void refresh.onclick();
 }
 
 function organizeAdminEditor(){
