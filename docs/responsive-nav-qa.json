@@ -1,0 +1,75 @@
+{
+  "base_commit": "d310907b6882004499ded28de7fe0fe27ab6c16b",
+  "scope": "Local Chromium tests using extracted navigation markup and geometry-related styles; full live app and Safari/iPad hardware were not tested.",
+  "viewport_count": 12,
+  "baseline_checks": 90,
+  "baseline_failures": 18,
+  "corrected_checks": 90,
+  "corrected_failures": 0,
+  "inline_script_syntax_checks": 2,
+  "approved_nav_preserved": true,
+  "role_permissions_changed": false,
+  "remote_domain_access_from_local_browser": false,
+  "device_profiles": [
+    [
+      "phone-small",
+      320,
+      568
+    ],
+    [
+      "phone",
+      390,
+      844
+    ],
+    [
+      "phone-landscape",
+      844,
+      390
+    ],
+    [
+      "ipad-mini-portrait",
+      768,
+      1024
+    ],
+    [
+      "ipad-mini-landscape",
+      1024,
+      768
+    ],
+    [
+      "ipad-air-portrait",
+      820,
+      1180
+    ],
+    [
+      "ipad-air-landscape",
+      1180,
+      820
+    ],
+    [
+      "ipad-pro-portrait",
+      1024,
+      1366
+    ],
+    [
+      "ipad-pro-landscape",
+      1366,
+      1024
+    ],
+    [
+      "ipad-pro-11-portrait",
+      834,
+      1194
+    ],
+    [
+      "desktop",
+      1440,
+      900
+    ],
+    [
+      "laptop",
+      1280,
+      720
+    ]
+  ]
+}
