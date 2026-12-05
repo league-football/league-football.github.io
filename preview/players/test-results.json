@@ -1,0 +1,324 @@
+{
+  "scope": "Synthetic model and isolation checks; not real auth or browser E2E",
+  "total": 79,
+  "passed": 79,
+  "failed": 0,
+  "results": [
+    {
+      "test": "demo-admin admin",
+      "pass": true
+    },
+    {
+      "test": "demo-admin captain",
+      "pass": true
+    },
+    {
+      "test": "demo-admin player",
+      "pass": true
+    },
+    {
+      "test": "demo-captain admin",
+      "pass": true
+    },
+    {
+      "test": "demo-captain captain",
+      "pass": true
+    },
+    {
+      "test": "demo-captain player",
+      "pass": true
+    },
+    {
+      "test": "demo-player admin",
+      "pass": true
+    },
+    {
+      "test": "demo-player captain",
+      "pass": true
+    },
+    {
+      "test": "demo-player player",
+      "pass": true
+    },
+    {
+      "test": "unknown admin",
+      "pass": true
+    },
+    {
+      "test": "unknown captain",
+      "pass": true
+    },
+    {
+      "test": "unknown player",
+      "pass": true
+    },
+    {
+      "test": "activate 4",
+      "pass": true
+    },
+    {
+      "test": "activate 5",
+      "pass": true
+    },
+    {
+      "test": "activate 6",
+      "pass": true
+    },
+    {
+      "test": "activate 7",
+      "pass": true
+    },
+    {
+      "test": "activate 8",
+      "pass": true
+    },
+    {
+      "test": "activate 9",
+      "pass": true
+    },
+    {
+      "test": "activate 10",
+      "pass": true
+    },
+    {
+      "test": "activate 11",
+      "pass": true
+    },
+    {
+      "test": "activate 12",
+      "pass": true
+    },
+    {
+      "test": "issue denied demo-player",
+      "pass": true
+    },
+    {
+      "test": "issue denied demo-captain",
+      "pass": true
+    },
+    {
+      "test": "issue denied unknown",
+      "pass": true
+    },
+    {
+      "test": "invalid binding demo-1",
+      "pass": true
+    },
+    {
+      "test": "invalid binding demo-2",
+      "pass": true
+    },
+    {
+      "test": "invalid binding demo-3",
+      "pass": true
+    },
+    {
+      "test": "invalid binding fake",
+      "pass": true
+    },
+    {
+      "test": "weak password 0",
+      "pass": true
+    },
+    {
+      "test": "weak password 5",
+      "pass": true
+    },
+    {
+      "test": "weak password 11",
+      "pass": true
+    },
+    {
+      "test": "expiry",
+      "pass": true
+    },
+    {
+      "test": "unknown invite",
+      "pass": true
+    },
+    {
+      "test": "duplicate active invite",
+      "pass": true
+    },
+    {
+      "test": "demo-admin appeal",
+      "pass": true
+    },
+    {
+      "test": "demo-admin message",
+      "pass": true
+    },
+    {
+      "test": "demo-admin offer",
+      "pass": true
+    },
+    {
+      "test": "demo-captain appeal",
+      "pass": true
+    },
+    {
+      "test": "demo-captain message",
+      "pass": true
+    },
+    {
+      "test": "demo-captain offer",
+      "pass": true
+    },
+    {
+      "test": "demo-player appeal",
+      "pass": true
+    },
+    {
+      "test": "demo-player message",
+      "pass": true
+    },
+    {
+      "test": "demo-player offer",
+      "pass": true
+    },
+    {
+      "test": "body validation 0",
+      "pass": true
+    },
+    {
+      "test": "body validation 2",
+      "pass": true
+    },
+    {
+      "test": "body validation 4",
+      "pass": true
+    },
+    {
+      "test": "body validation 1001",
+      "pass": true
+    },
+    {
+      "test": "target denied ۸/۳",
+      "pass": true
+    },
+    {
+      "test": "target denied bad",
+      "pass": true
+    },
+    {
+      "test": "target denied ",
+      "pass": true
+    },
+    {
+      "test": "unknown kind admin",
+      "pass": true
+    },
+    {
+      "test": "unknown kind transfer",
+      "pass": true
+    },
+    {
+      "test": "unknown kind ",
+      "pass": true
+    },
+    {
+      "test": "private decision demo-player",
+      "pass": true
+    },
+    {
+      "test": "private decision demo-captain",
+      "pass": true
+    },
+    {
+      "test": "private decision unknown",
+      "pass": true
+    },
+    {
+      "test": "private read demo-captain",
+      "pass": true
+    },
+    {
+      "test": "private read unknown",
+      "pass": true
+    },
+    {
+      "test": "decision accepted",
+      "pass": true
+    },
+    {
+      "test": "decision rejected",
+      "pass": true
+    },
+    {
+      "test": "admin review",
+      "pass": true
+    },
+    {
+      "test": "idempotent retry",
+      "pass": true
+    },
+    {
+      "test": "anonymous write",
+      "pass": true
+    },
+    {
+      "test": "invalid decision",
+      "pass": true
+    },
+    {
+      "test": "projection excludes personal fields",
+      "pass": true
+    },
+    {
+      "test": "fixture validation",
+      "pass": true
+    },
+    {
+      "test": "live cancelled status",
+      "pass": true
+    },
+    {
+      "test": "live revision",
+      "pass": true
+    },
+    {
+      "test": "invalid public response",
+      "pass": true
+    },
+    {
+      "test": "real fixture score null",
+      "pass": true
+    },
+    {
+      "test": "separate iframe",
+      "pass": true
+    },
+    {
+      "test": "no child network",
+      "pass": true
+    },
+    {
+      "test": "public RPC only",
+      "pass": true
+    },
+    {
+      "test": "no auth storage",
+      "pass": true
+    },
+    {
+      "test": "no form submit network",
+      "pass": true
+    },
+    {
+      "test": "no real password requirement",
+      "pass": true
+    },
+    {
+      "test": "reset state",
+      "pass": true
+    },
+    {
+      "test": "desktop mobile preview links",
+      "pass": true
+    },
+    {
+      "test": "main script bytes unchanged",
+      "pass": true
+    }
+  ]
+}
