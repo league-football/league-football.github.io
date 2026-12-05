@@ -1,45 +1,114 @@
 (()=>{"use strict";
-const media=matchMedia("(prefers-reduced-motion: reduce)"),ease="cubic-bezier(.16,1,.3,1)",active=new WeakMap(),running=new Set();let lastRoute=null,routeTime=0;
-function play(el,frames,duration=540,delay=0){
- if(!el||!el.isConnected||media.matches||typeof el.animate!=="function")return;
- const prev=active.get(el);if(prev)prev.cancel();
- let a;try{a=el.animate(frames,{duration,delay,easing:ease,fill:"none"});}catch{return}
- active.set(el,a);running.add(a);
- const done=()=>{running.delete(a);if(active.get(el)===a)active.delete(el)};
- a.finished.then(done,done);
- return a;
-}
-const rise=[{opacity:.55,transform:"translateY(16px)"},{opacity:1,transform:"none"}];
-const effects={
- dashboard:[{opacity:.55,transform:"scale(.965) translateY(14px)"},{opacity:1,transform:"none"}],
- profile:[{opacity:.45,transform:"perspective(1200px) rotateY(-7deg) scale(.96)"},{opacity:1,transform:"none"}],
- team:[{opacity:.5,transform:"scale(.955) translateY(12px)"},{opacity:1,transform:"none"}],
- contract:[{opacity:.5,transform:"translateY(22px) scale(.98)"},{opacity:1,transform:"none"}],
- matches:[{opacity:.5,transform:"translateY(20px) scale(.98)"},{opacity:1,transform:"none"}],
- draw:[{opacity:.55,transform:"scale(.96) translateY(15px)"},{opacity:1,transform:"none"}],
- players:[{opacity:.55,transform:"translateX(18px)"},{opacity:1,transform:"none"}],
- news:[{opacity:.45,transform:"translateY(14px)"},{opacity:1,transform:"none"}],
- admin:[{opacity:.65,transform:"translateY(12px)"},{opacity:1,transform:"none"}]
-};
-function route(key,el,identity=key){
- if(!el||lastRoute===identity)return;lastRoute=identity;routeTime=performance.now();
- if(media.matches)return;
- if(typeof el.animate!=="function"){el.classList.remove("lm-fallback");void el.offsetWidth;el.classList.add("lm-fallback");return}
- play(el,effects[key]||rise,["profile","team","matches","dashboard"].includes(key)?740:620);
-}
-const item=".player-card,.pro-match,.pro-team-card,.stat-card,.rule-item,.market-request,.market-sale-card,.list-item,.news-card,.timeline-item";
-const status=".status-message,[role=status]";
+const media=matchMedia("(prefers-reduced-motion: reduce)"),ease="cubic-bezier(.16,1,.3,1)",active=new WeakMap(),running=new Set(),ephemeral=new Set();
+let lastRoute=null,routeTime=0,lastPoint=null,lastTab=null,drag=null;
+const q=(s,r=document)=>r.querySelector(s),all=(s,r=document)=>[...r.querySelectorAll(s)];
 const visible=e=>!!e&&e.isConnected&&e.getClientRects().length>0&&!e.closest("[hidden],[inert],.page:not(.active)");
-function entrance(el,i=0){if(visible(el))play(el,rise,460,Math.min(i*28,140))}
-document.addEventListener("pointerdown",e=>{if(e.button!==0||media.matches)return;const b=e.target.closest("button,a.soft-btn,a.primary-action");if(!b||b.disabled||!visible(b))return;play(b,[{scale:1},{scale:.955,offset:.36},{scale:1}],330)},true);
-document.addEventListener("toggle",e=>{const el=e.target;if(el.tagName!=="DETAILS"||!el.open||!visible(el))return;let i=0;for(const child of el.children){if(child.tagName!=="SUMMARY"&&i<5)entrance(child,i++)}},true);
-document.addEventListener("invalid",e=>{if(!visible(e.target))return;play(e.target,[{transform:"translateX(0)"},{transform:"translateX(4px)"},{transform:"translateX(-4px)"},{transform:"translateX(0)"}],320)},true);
-const ob=new MutationObserver(records=>{if(media.matches)return;const found=new Set(),messages=new Set();for(const r of records){if(r.type==="attributes"){if(r.target.tagName==="DIALOG"&&r.target.open&&visible(r.target))play(r.target,[{opacity:.45,transform:"translateY(15px) scale(.94)"},{opacity:1,transform:"none"}],580);continue}
- const target=r.target.nodeType===1?r.target:r.target.parentElement;const st=target?.closest(status);if(st&&st.textContent.trim())messages.add(st);
- if(performance.now()-routeTime<100)continue;
- for(const n of r.addedNodes){if(n.nodeType!==1)continue;if(n.matches(item))found.add(n);else for(const x of n.querySelectorAll(item)){found.add(x);if(found.size>=12)break}if(found.size>=12)break}
- }let i=0;for(const n of found){if(i>=12)break;if(visible(n))entrance(n,i++)}for(const n of messages){if(visible(n))play(n,[{opacity:.5,transform:"translateY(5px)"},{opacity:1,transform:"none"}],400)}});
-ob.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["open"]});
-const changed=()=>{if(media.matches){for(const a of running)a.cancel();running.clear()}};if(media.addEventListener)media.addEventListener("change",changed);else if(media.addListener)media.addListener(changed);
-window.LeagueMotion=Object.freeze({route});
+function onscreen(e){if(!visible(e))return false;const r=e.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth}
+const key=(transform="none",opacity=1,extra={})=>({transform,opacity,...extra});
+const E={
+duo:[key("scale(.975)",.42,{filter:"blur(7px)"}),key("scale(1)",1,{filter:"blur(0px)"})],
+zoom:[key("translateY(22px) scale(.83)",.5,{borderRadius:"28px"}),key("none",1)],
+axis:[key("translateX(64px)",.25),key("none")],
+fade:[key("scale(.965)",0),key("scale(.965)",.25,{offset:.30}),key("none")],
+depth:[key("perspective(1200px) translateZ(-180px) scale(.89)",.15,{filter:"blur(6px)"}),key("none",1,{filter:"blur(0px)"})],
+iris:[key("none",.75,{clipPath:"circle(0% at 75% 65%)"}),key("none",1,{clipPath:"circle(150% at 75% 65%)"})],
+wipe:[key("none",.75,{clipPath:"inset(0 100% 0 0 round 18px)"}),key("none",1,{clipPath:"inset(0 0 0 0 round 0)"})],
+flip:[key("perspective(1000px) rotateY(-72deg)",.2),key("none")],
+split:[key("scale(.96)",.4),key("none")],
+morph:[key("scale(.72)",.5,{clipPath:"inset(15% 23% 15% 23% round 44px)"}),key("none",1,{clipPath:"inset(0 round 0)"})],
+sheet:[key("translateY(48px) scale(.95)",.3),key("translateY(-3px) scale(1.005)",1,{offset:.72}),key("none")],
+island:[key("scaleX(.45) scaleY(.75)",.45),key("scale(1.08)",1,{offset:.62}),key("none")],
+toast:[key("translateY(-25px) scale(.93)",.2),key("none")],
+stack:[key("translateY(30px) rotate(3deg)",.28),key("none")],
+stagger:[key("translateY(18px)",.45),key("none")],
+drag:[key("translateX(9px)"),key("translateX(-4px)"),key("translateX(2px)"),key("none")],
+magnet:[key("translate(0,0)"),key("translate(3px,-2px)"),key("none")],
+toggle:[key("scale(.8)"),key("scale(1.16)"),key("none")],
+tabs:[key("scaleX(.35)",.5),key("none")],
+bounce:[key("scale(.96)"),key("scale(1.045)"),key("none")],
+ripple:[key("scale(.25)",.72),key("scale(2.6)",0)],
+heart:[key("scale(.85)"),key("scale(1.24) rotate(-5deg)"),key("scale(.94)"),key("none")],
+shake:[key("none"),key("translateX(-5px)"),key("translateX(5px)"),key("translateX(-3px)"),key("none")],
+pulse:[key("scale(1)"),key("scale(1.10)"),key("none")],
+shimmer:[key("translateX(-110%)"),key("translateX(110%)")],
+spinner:[key("rotate(0)"),key("rotate(360deg)")],
+progress:[key("scaleX(0)"),key("scaleX(1)")],
+check:[key("scale(.2) rotate(-25deg)",0),key("scale(1.15) rotate(5deg)",1,{offset:.65}),key("none")],
+path:[{strokeDashoffset:100},{strokeDashoffset:0}],
+goal:[key("translate(0,0) rotate(0)",.9),key("translate(65px,-23px) rotate(240deg)",1,{offset:.6}),key("translate(110px,4px) rotate(540deg)",0)],
+trophy:[key("translateY(24px) scale(.64)",.2),key("translateY(-4px) scale(1.09)",1,{offset:.65}),key("none")],
+score:[key("translateY(18px)",.1,{filter:"blur(5px)"}),key("none",1,{filter:"blur(0px)"})],
+title:[key("translateY(13px)",.5,{clipPath:"inset(100% 0 0 0)"}),key("none",1,{clipPath:"inset(0)"})],
+carousel:[key("translateX(24px)",.65),key("none")],
+player:[key("perspective(1100px) rotateY(-38deg) scale(.9)",.25),key("none")],
+draw:[key("translateY(16px) rotateX(-20deg)",.15),key("translateY(-2px)",1,{offset:.7}),key("none")]
+};
+const durations={duo:1050,zoom:850,axis:700,fade:680,depth:820,iris:760,wipe:760,flip:800,split:850,morph:800,sheet:780,island:650,toast:620,stack:670,stagger:520,drag:540,magnet:380,toggle:450,tabs:480,bounce:370,ripple:620,heart:620,shake:420,pulse:700,shimmer:1300,spinner:1000,progress:950,check:650,path:700,goal:1050,trophy:900,score:740,title:650,carousel:600,player:830,draw:850};
+function play(el,name,delay=0,frames=E[name]){
+ if(media.matches||!el?.isConnected||typeof el.animate!=="function"||!frames)return null;
+ const prev=active.get(el);if(prev)prev.cancel();
+ let a;try{a=el.animate(frames,{duration:durations[name]||600,delay,easing:ease,fill:"none"});}catch{return null}
+ active.set(el,a);running.add(a);const done=()=>{running.delete(a);if(active.get(el)===a)active.delete(el)};a.finished.then(done,done);return a;
+}
+function remove(el){ephemeral.delete(el);el.remove()}
+function clearOverlays(){for(const el of ephemeral)el.remove();ephemeral.clear()}
+function temp(tag,cls,parent=document.body){const el=document.createElement(tag);el.className=cls;el.setAttribute("aria-hidden","true");ephemeral.add(el);parent.append(el);return el}
+function cleanup(el,a){if(a)a.finished.then(()=>remove(el),()=>remove(el));else remove(el)}
+function overlay(el){const r=el.getBoundingClientRect(),x=Math.max(0,r.left),y=Math.max(0,r.top),w=Math.min(innerWidth,r.right)-x,h=Math.min(innerHeight,r.bottom)-y;if(w<24||h<24)return null;const p=temp("div","lm-fx-overlay");Object.assign(p.style,{left:x+"px",top:y+"px",width:w+"px",height:h+"px"});return p}
+function cover(el,name){
+ if(media.matches||!onscreen(el))return;const p=overlay(el);if(!p)return;
+ if(name==="duo"){const flap=document.createElement("div");flap.className="lm-fx-pane";p.style.perspective="1050px";p.append(flap);cleanup(p,play(flap,"duo",0,[key("rotateY(0)",1,{filter:"blur(0px)"}),key("rotateY(-86deg)",.75,{offset:.58,filter:"blur(4px)"}),key("rotateY(-148deg)",0,{filter:"blur(0px)"})]));}
+ else{for(const sign of [-1,1]){const flap=document.createElement("div");flap.className="lm-fx-pane lm-half";p.append(flap);const a=play(flap,"split",0,[key("none",1),key("translateX("+sign*105+"%)",0)]);if(sign===1)cleanup(p,a)}}
+}
+const routeMap={dashboard:"duo",table:"axis",matches:"wipe",players:"iris",profile:"zoom",teams:"split",team:"flip",contracts:"depth",contract:"zoom",transfers:"axis",market:"depth",analytics:"morph",news:"fade",draw:"draw",rules:"fade",support:"sheet",admin:"depth",notices:"island",review:"wipe",settings:"morph",operations:"axis",activity:"fade",seasons:"stack",polls:"morph",gallery:"flip"};
+function setupCarousel(){
+ const el=q("#nextMatches");if(!el)return;const cards=all(":scope > .pro-match",el);const on=cards.length>1;
+ el.classList.toggle("lm-carousel",on);if(on){el.tabIndex=0;el.setAttribute("aria-label","مسابقات پیش رو؛ برای مشاهده بقیه کارت‌ها به صورت افقی پیمایش کنید")}else{el.removeAttribute("tabindex");el.removeAttribute("aria-label")}
+}
+function scoreEffects(root){
+ const rows=all(".pro-match",root).filter(onscreen).slice(0,5);
+ rows.forEach((row,i)=>{const s=q(".pro-score",row);if(s)play(s,"score",i*65);if(q(".pro-match-state.done",row)&&s){const nums=(s.textContent||"").replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776)).replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632)).match(/\d+/g);if(nums&&nums.length===2&&nums.some(n=>+n>0)&&i===0&&!media.matches){const p=overlay(s);if(p){const b=document.createElement("span");b.className="lm-ball";b.textContent="⚽";p.append(b);const dist=Math.max(12,p.clientWidth-27);cleanup(p,play(b,"goal",0,[key("translate(0,0) rotate(0)",.8),key("translate("+dist*.58+"px,-12px) rotate(240deg)",1,{offset:.6}),key("translate("+dist+"px,0) rotate(540deg)",0)]))}}}
+ if(row.classList.contains("pro-final")&&q(".pro-match-state.done",row))play(q(".pro-competition",row),"trophy",i*70)});
+}
+function route(k,el,id=k){
+ if(!el||lastRoute===id)return;lastRoute=id;routeTime=performance.now();clearOverlays();setupCarousel();
+ if(media.matches)return;const name=routeMap[k]||"fade";
+ if(typeof el.animate!=="function"){el.classList.remove("lm-fallback");void el.offsetWidth;el.classList.add("lm-fallback");return}
+ const first=all(":scope > .card,:scope > .hero,:scope > .sv-banner,:scope > div,:scope > section",el).find(onscreen)||el;
+ let frames=E[name];if(name==="iris"&&lastPoint){const r=el.getBoundingClientRect(),x=Math.max(0,Math.min(100,(lastPoint.x-r.left)/Math.max(1,r.width)*100)),y=Math.max(0,Math.min(100,(lastPoint.y-r.top)/Math.max(1,r.height)*100));frames=[key("none",.8,{clipPath:"circle(0% at "+x+"% "+y+"%)"}),key("none",1,{clipPath:"circle(150% at "+x+"% "+y+"%)"})]}
+ play(el,name,0,frames);if(name==="duo"||name==="split")cover(first,name);
+ const title=all("h2,h3",el).find(onscreen);if(title)play(title,"title",150);
+ const cards=all(".player-card,.pro-team-card,.stat-card,.dashboard-stat-box,.rule-item,.pro-match,.list-item,.timeline-item",el).filter(onscreen).slice(0,6);cards.forEach((c,i)=>play(c,k==="players"?"player":k==="draw"?"draw":k==="news"?"stack":"stagger",Math.min(i*45,200)));
+ if(k==="profile")play(q(".profile-hero .avatar",el),"player",180);if(k==="matches"||k==="dashboard")scoreEffects(el);
+ const carousel=q("#nextMatches.lm-carousel",el);if(carousel)play(carousel,"carousel",180);
+ all(".progress>span,.pro-track>span",el).filter(onscreen).slice(0,5).forEach(n=>play(n,"progress",120));
+}
+const statusSelector=".status-message,[role=status],#status,#connectionTitle";
+const statusSeen=new WeakMap(),successRe=/^(?:✅|✓|✔|عملیات با موفقیت ثبت شد|نتیجه و گل‌زن‌ها ذخیره شدند|پاسخ ثبت شد|نامه ثبت شد|نتیجه بررسی ثبت شد|ورود موفق|ورود کاپیتان موفق بود|ورود مدیر موفق بود|ورود بازیکن موفق بود|اطلاعات تازه شد|قرعه آماده بررسی است|رمز ذخیره شد)/;
+const loadingRe=/^در حال (?:بررسی|دریافت|بارگذاری|ثبت|ذخیره|ارسال|اتصال|به‌روزرسانی)/;
+function successIcon(el){if(!onscreen(el)||media.matches)return;const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("class","lm-check-icon");svg.setAttribute("aria-hidden","true");const p=document.createElementNS("http://www.w3.org/2000/svg","path");for(const [k,v] of Object.entries({d:"M4 12 L9 17 L20 6",fill:"none",stroke:"currentColor","stroke-width":"2.8","stroke-linecap":"round","stroke-linejoin":"round",pathLength:"100","stroke-dasharray":"100"}))p.setAttribute(k,v);svg.append(p);el.append(svg);ephemeral.add(svg);play(p,"path");cleanup(svg,play(svg,"check"))}
+function status(el){if(!el?.isConnected)return;const t=el.textContent.trim();if(statusSeen.get(el)===t)return;statusSeen.set(el,t);el.classList.toggle("lm-loading",loadingRe.test(t));if(!t||!onscreen(el))return;play(el,"toast");if(successRe.test(t)&&!/(?:ناموفق|نامعتبر|انجام نشد|نشدند)/.test(t))successIcon(el)}
+const tabSel="[data-market-tab],[data-stats-tab],[data-admin-tab],[role=tab],[data-role]";
+function tabEffect(el){const group=el.parentElement;if(!group)return;const next=all(tabSel,group).find(b=>b.classList.contains("selected")||b.getAttribute("aria-selected")==="true"||b.getAttribute("aria-pressed")==="true")||el;if(!onscreen(next))return;const r=next.getBoundingClientRect();const mark=temp("i","lm-tab-indicator");Object.assign(mark.style,{top:(r.bottom-4)+"px",left:r.left+"px",width:r.width+"px",color:getComputedStyle(next).color});const dx=lastTab?Math.max(-120,Math.min(120,lastTab.left-r.left)):0;cleanup(mark,play(mark,"tabs",0,[key("translateX("+dx+"px) scaleX(.55)",.4),key("none")]));}
+document.addEventListener("pointerdown",e=>{if(e.button!==0||media.matches)return;lastPoint={x:e.clientX,y:e.clientY};const b=e.target.closest("button,a.soft-btn,a.primary-action");if(b&&!b.disabled&&visible(b)){if(b.matches(tabSel))lastTab=b.getBoundingClientRect();play(b,"bounce");const r=temp("i","lm-ripple");Object.assign(r.style,{left:(e.clientX-14)+"px",top:(e.clientY-14)+"px",color:getComputedStyle(b).color});cleanup(r,play(r,"ripple"))}const cr=e.target.closest("#nextMatches.lm-carousel");if(cr)drag={el:cr,x:e.clientX,id:e.pointerId,left:cr.scrollLeft};},true);
+document.addEventListener("pointerup",e=>{if(!drag||drag.id!==e.pointerId)return;const d=drag;drag=null;if(Math.abs(e.clientX-d.x)>18&&onscreen(d.el)){const card=all(".pro-match",d.el).find(onscreen);if(card)play(card,"drag")}},true);
+document.addEventListener("pointercancel",()=>{drag=null},true);
+document.addEventListener("pointerover",e=>{if(media.matches||e.pointerType!=="mouse")return;const b=e.target.closest(".primary-action,.soft-btn");if(!b||b.contains(e.relatedTarget)||!onscreen(b)||b.disabled)return;play(b,"magnet")},true);
+document.addEventListener("click",e=>{const b=e.target.closest(tabSel);if(!b||media.matches)return;const group=b.parentElement,sel=b.hasAttribute("data-market-tab")?"#marketTabs":b.hasAttribute("data-stats-tab")?"#statsTabs":null;requestAnimationFrame(()=>{const root=sel?q(sel):group;const next=root&&all(tabSel,root).find(x=>x.classList.contains("selected")||x.getAttribute("aria-selected")==="true"||x.getAttribute("aria-pressed")==="true");if(next||b.isConnected)tabEffect(next||b)})},true);
+document.addEventListener("change",e=>{const b=e.target;if(b.id==="favoriteTeamSelect"){requestAnimationFrame(()=>{const panel=q("#favoriteTeamPanel");if(panel&&q("#favoriteTeamSelect")?.value)play(q(".section-title h3",panel)||panel,"heart")});return}if(b.matches('input[type="checkbox"],input[type="radio"],[role=switch]')&&onscreen(b))play(b,"toggle")},true);
+document.addEventListener("toggle",e=>{const d=e.target;if(d.tagName==="DETAILS"&&d.open&&onscreen(d)){all(":scope > :not(summary)",d).filter(onscreen).slice(0,6).forEach((n,i)=>play(n,"stagger",i*45))}},true);
+document.addEventListener("invalid",e=>{if(onscreen(e.target))play(e.target,"shake")},true);
+document.addEventListener("keydown",e=>{if(!e.target.matches("#nextMatches.lm-carousel")||!["ArrowLeft","ArrowRight"].includes(e.key))return;e.preventDefault();e.target.scrollBy({left:(e.key==="ArrowLeft"?-1:1)*Math.max(150,e.target.clientWidth*.7),behavior:media.matches?"auto":"smooth"})});
+const selector=".player-card,.pro-match,.pro-team-card,.stat-card,.dashboard-stat-box,.rule-item,.market-request,.market-sale-card,.list-item,.news-card,.timeline-item";
+const ob=new MutationObserver(records=>{const cards=new Set(),statuses=new Set(),targets=new Set();for(const r of records){
+ if(r.type==="attributes"){const t=r.target;if(t.tagName==="DIALOG"&&t.open&&onscreen(t))play(t,"sheet");if(t.id==="noticeUnread"&&!t.hidden&&onscreen(t))play(t,"pulse");continue}
+ const target=r.target.nodeType===1?r.target:r.target.parentElement;if(!target||target.closest(".lm-fx-overlay,.lm-check-icon,.lm-ripple,.lm-tab-indicator"))continue;const st=target.closest(statusSelector);if(st)statuses.add(st);
+ const special=target.closest("#nextMatches,#weeklyDrawPreview,#drawList,#noticeUnread,#favoriteTeamPanel");if(special)targets.add(special);
+ for(const n of r.addedNodes){if(n.nodeType!==1||n.matches(".lm-fx-overlay,.lm-check-icon,.lm-ripple,.lm-tab-indicator"))continue;if(n.matches(statusSelector))statuses.add(n);if(n.matches(selector))cards.add(n);else for(const v of all(selector,n).slice(0,12))cards.add(v)}
+ }for(const n of statuses)status(n);
+ for(const n of targets){if(n.id==="nextMatches")setupCarousel();if(n.id==="noticeUnread"&&!n.hidden&&onscreen(n))play(n,"island");if((n.id==="weeklyDrawPreview"||n.id==="drawList")&&n.textContent.trim()&&onscreen(n))play(n,"draw")}
+ if(performance.now()-routeTime<100||media.matches)return;let i=0;for(const n of cards){if(i>=9)break;if(!onscreen(n))continue;play(n,n.matches(".player-card")?"player":n.closest("#newsList")?"stack":"stagger",Math.min(i++*35,180));if(n.matches(".pro-match")){const s=q(".pro-score",n);if(s)play(s,"score",100);if(n.classList.contains("pro-final")&&q(".pro-match-state.done",n))play(q(".pro-competition",n),"trophy",100)}}});
+ob.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["open","hidden"]});
+const changed=()=>{if(media.matches){for(const a of running)a.cancel();running.clear();clearOverlays()}};if(media.addEventListener)media.addEventListener("change",changed);else if(media.addListener)media.addListener(changed);
+window.LeagueMotion=Object.freeze({route,version:"2",catalog:Object.freeze(Object.keys(E))});
 })();
