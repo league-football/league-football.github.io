@@ -1,11 +1,19 @@
 {
-  "serverRollbackChecks": 1000,
-  "staticClient": {
-    "scope": "Static client checks; no browser E2E or real account enrollment",
-    "total": 207,
-    "passed": 207,
-    "failed": 0
+  "serverLetterAndSessionChecks": 1000,
+  "isolatedPostgresServerFlowChecks": 5700,
+  "groupsWith100Checks": 57,
+  "mainAuthorizationMockChecks": 800,
+  "mainAuthGroups": {
+    "existing admin": 100,
+    "existing captain": 100,
+    "existing referee": 100,
+    "existing triple": 100,
+    "linked player accepted": 100,
+    "unlinked rejected": 100,
+    "unconfirmed rejected": 100,
+    "different uid rejected": 100
   },
   "realAccountsCreated": 0,
-  "activationEnabled": false
+  "activationEnabled": false,
+  "browserE2E": false
 }
