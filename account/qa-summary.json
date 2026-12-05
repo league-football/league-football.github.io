@@ -1,0 +1,11 @@
+{
+  "serverRollbackChecks": 1000,
+  "staticClient": {
+    "scope": "Static client checks; no browser E2E or real account enrollment",
+    "total": 207,
+    "passed": 207,
+    "failed": 0
+  },
+  "realAccountsCreated": 0,
+  "activationEnabled": false
+}
