@@ -41,12 +41,13 @@ const CONFIG={"url":"https://tzcmwolpvoygelavuxwz.supabase.co","anonKey":"sb_pub
  function reviewQueueMarkup(data,players){
  const pending=players.filter(p=>p.status==='pending_verification');
  return '<section class="reviewQueue"><h3>درخواست‌های اتصال در انتظار بررسی <span class="tag">'+fa(pending.length)+'</span></h3>'+
- '<p class="muted">هر دو مدیر مجاز لیگ می‌توانند تأیید نهایی را انجام دهند. فقط یک تأیید نهایی کافی است؛ مدیر تأییدکننده باید با صاحب حساب و صادرکننده دعوت متفاوت باشد.</p>'+
- (!data.reviewer_configured?'<div class="reviewNotice"><strong>تأیید نهایی هنوز در دسترس نیست</strong><p>هیچ حساب تأییدکننده مستقل لیگ تعریف نشده است. درخواست‌های ثبت‌شده محفوظ می‌مانند؛ برای تکمیل اتصال، مسئول مجاز لیگ باید دسترسی تأیید هویت مستقل داشته باشد.</p></div>':'')+
+ '<p class="muted">هر درخواست فقط یک تأیید نهایی نیاز دارد. مدیر صادرکننده دعوت و صاحب حساب نمی‌توانند همان درخواست را نهایی کنند.</p>'+
+ (!data.reviewer_configured?'<div class="reviewNotice"><strong>تأیید نهایی در دسترس نیست</strong><p>هیچ تأییدکننده مستقلی فعال نیست. درخواست‌ها محفوظ می‌مانند.</p></div>':'')+
  (pending.length?pending.map(p=>'<article class="reviewRow"><h4>'+esc(p.name)+' — '+esc(p.team)+'</h4><p>نوع حساب: '+(p.account_kind==='existing'?'حساب قبلی':p.account_kind==='new'?'حساب جدید':'ثبت‌نام')+'</p>'+
- (p.own_pending?'<span class="tag">درخواست خود شما</span><p>حساب مدیریتی شما فعال است. برای اتصال پرونده شخصی خودتان، مدیر دیگر باید یک بار تأیید نهایی کند؛ نیازی به ثبت‌نام یا صدور کد دوباره نیست.</p>':p.manager_reviewed?'<span class="tag">تأیید اولیه مدیر ثبت شد</span><p>در انتظار یک تأیید نهایی از مدیر واجد شرایط.</p>':'<span class="tag">منتظر بررسی</span>')+
- (p.can_precheck&&!p.can_finalize?'<form data-precheck="'+esc(p.id)+'"><label class="checkline"><input type="checkbox" name="consent" required> درخواست و رضایت بازیکن را بررسی کردم.</label><button>ثبت بررسی اولیه (اختیاری)</button></form>':'')+
- (p.can_finalize?'<form data-finalize="'+esc(p.id)+'"><label class="checkline"><input type="checkbox" name="consent" required> هویت، مالکیت حساب و رضایت بازیکن را مستقل از صادرکننده بررسی کردم.</label><button>تأیید نهایی و اتصال پرونده</button></form>':'')+'</article>').join(''):'<p>درخواست منتظر بررسی وجود ندارد.</p>')+'</section>';
+ '<span class="tag">پرونده هنوز متصل نشده</span>'+
+ (p.own_pending?'<p>درخواست خود شماست. مدیر دیگر باید مالکیت پرونده را تأیید کند. نیازی به ثبت‌نام دوباره نیست.</p>':p.can_finalize?'<p>این درخواست با یک تأیید نهایی از حساب شما تکمیل می‌شود.</p>':p.can_precheck?'<p>شما صادرکننده دعوت هستید. مدیر دیگر باید یک بار تأیید نهایی کند؛ بررسی اولیه به‌تنهایی حساب را فعال نمی‌کند.</p>':'<p>این حساب مجاز به نهایی کردن این درخواست نیست. مدیر واجد شرایط می‌تواند آن را با یک تأیید نهایی تکمیل کند.</p>')+
+ (p.manager_reviewed?'<p class="muted">بررسی اولیه قبلی ثبت شده، اما تأیید نهایی انجام نشده است.</p>':'')+
+ (p.can_finalize&&!p.own_pending?'<form data-finalize="'+esc(p.id)+'"><label class="checkline"><input type="checkbox" name="consent" required> هویت، مالکیت حساب و رضایت بازیکن را مستقل از صادرکننده بررسی کردم.</label><button>تأیید نهایی و اتصال پرونده</button></form>':'')+'</article>').join(''):'<p>درخواست منتظر بررسی وجود ندارد.</p>')+'</section>';
 }
 
  async function enrollmentPanel(){
@@ -60,13 +61,13 @@ const CONFIG={"url":"https://tzcmwolpvoygelavuxwz.supabase.co","anonKey":"sb_pub
    '<p class="muted">'+(data.can_issue?'کد دعوت یک‌بارمصرف و معتبر تا ۲۴ ساعت است. فقط پس از رضایت بازیکن، خصوصی به خودش تحویل دهید. دعوت مدیر به‌تنهایی دسترسی به پرونده را فعال نمی‌کند.':'این حساب مجوز بررسی و تأیید نهایی درخواست‌های واجد شرایط را دارد. صدور کد دعوت همچنان در اختیار مدیر اصلی است.')+'</p>'+
    (data.can_issue?'<form id="newIssue"><h3>۱. نام بازیکن را وارد کنید</h3><label>جستجوی نام و نام خانوادگی<input id="playerQuery" type="search" autocomplete="off" placeholder="نام بازیکن..." maxlength="100"></label><label>انتخاب پرونده دقیق<select name="player_id" id="issuePlayer" required><option value="">ابتدا بازیکن را انتخاب کنید</option></select></label><div id="selectedPlayer" class="selectedPlayer" aria-live="polite">بازیکنی انتخاب نشده است.</div><h3>۲. نوع حساب</h3><label><select name="account_kind" id="issueKind" required><option value="">نوع حساب را مشخص کنید</option><option value="new">بازیکن حساب قبلی ندارد؛ ثبت‌نام جدید</option><option value="existing">حساب قبلی دارد (مثلاً کاپیتان یا مدیر)</option></select></label><p id="issueHint" class="muted"></p><h3>۳. صدور کد</h3><label class="checkline"><input type="checkbox" name="consent" required> بازیکن خودش درخواست اتصال داده و کد فقط خصوصی به او تحویل می‌شود.</label><button id="issueButton" disabled>صدور کد دعوت بازیکن</button></form><div id="issuedCard" class="selectedPlayer" hidden><h3>کد صادر شد</h3><p id="issuedFor"></p><pre id="newCode"></pre><button type="button" class="secondary" id="copyInvite">کپی کد دعوت</button><small id="issueExpiry"></small></div>':'')+
 '<div class="enrollmentList">'+players.map(p=>'<article><b>'+esc(p.name)+'</b><span class="tag">'+esc(labels[p.status]||p.status)+'</span><p>'+esc(p.team)+' · نام کاربری: <bdi dir="ltr">'+esc(p.login_name)+'</bdi></p></article>').join('')+'</div>';
-  target.querySelectorAll('[data-precheck],[data-finalize]').forEach(form=>form.onsubmit=task(async e=>{
-   const d=new FormData(e.target),finalize=!!form.dataset.finalize,id=finalize?form.dataset.finalize:form.dataset.precheck;
+  target.querySelectorAll('[data-finalize]').forEach(form=>form.onsubmit=task(async e=>{
+   const d=new FormData(e.target);
    if(d.get('consent')!=='on')return;
-   const result=await enrollAdmin(finalize?'approve':'precheck',{player_id:id,consent:true});
+   const result=await enrollAdmin('approve',{player_id:form.dataset.finalize,consent:true});
    if(stamp!==epoch||!root.contains(target))return;
-   if(result.status!==(finalize?'linked':'manager_reviewed'))throw Error('unexpected review status');
-   message(finalize?'اتصال نهایی پرونده انجام شد.':'بررسی اولیه ثبت شد؛ برای اتصال فقط یک تأیید نهایی از مدیر دیگر لازم است.');
+   if(result.status!=='linked')throw Error('unexpected review status');
+   message('تأیید نهایی انجام شد و پرونده متصل شد.');
    await enrollmentPanel();
   }));
   if(data.can_issue&&$('newIssue')){
