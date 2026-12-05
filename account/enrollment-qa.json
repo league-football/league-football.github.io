@@ -1,0 +1,10 @@
+{
+  "prepared_usernames": 22,
+  "new_signup_isolated_sql_checks": 2200,
+  "new_activation_edge_mock_checks": 900,
+  "new_login_helper_checks": 200,
+  "live_browser_e2e": false,
+  "real_accounts_created": 0,
+  "credentials_issued": 0,
+  "verified_issuer_required": true
+}
