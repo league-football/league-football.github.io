@@ -203,3 +203,12 @@ html[data-league-next] #playersGrid .market-player-wrap .soft-btn{min-height:0;f
 }
 @media(max-width:960px){html[data-league-next=main] #playersPage{width:100%}}
 @media(max-width:640px){html[data-league-next] #playersGrid .player-card h4{font-size:13px;overflow-wrap:anywhere}}
+
+/* Release clause belongs inside the contract card; independent controls, no nested buttons. */
+html[data-league-next] .ln-contract-wrap{min-width:0;align-self:start;gap:0;border:1px solid var(--ln-line);border-radius:22px;background:rgba(178,224,230,.055);overflow:hidden}
+html[data-league-next] .ln-contract-wrap>.ln-contract-open{flex:0 0 auto;min-width:0;display:block;width:100%;border:0!important;background:transparent!important;box-shadow:none;border-radius:inherit;transform:none;padding:16px;text-align:right}
+html[data-league-next] .ln-contract-wrap>.ln-contract-open:focus-visible{outline-offset:-3px}
+html[data-league-next] .ln-contract-clause-actions{display:flex;flex-direction:column;align-items:stretch;gap:6px;min-width:0;padding:0 16px 16px;margin:0}
+html[data-league-next] .ln-contract-clause-actions .tag{align-self:flex-start;max-width:100%;white-space:normal;overflow-wrap:anywhere;color:var(--ln-danger);border-color:var(--ln-danger)}
+html[data-league-next] .ln-contract-clause-actions button{width:100%;max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.55}
+@media(max-width:640px){html[data-league-next] .ln-contract-wrap>.ln-contract-open{padding:12px}html[data-league-next] .ln-contract-clause-actions{padding:0 12px 12px}}
