@@ -88,3 +88,16 @@ input[type=checkbox].lm-v7-input-switch:disabled{opacity:.55;cursor:default}
 #nextMatches.lm-v7-carousel{scrollbar-width:thin;touch-action:pan-x pan-y;cursor:grab}
 #nextMatches.lm-v7-carousel:active{cursor:grabbing}
 #nextMatches.lm-v7-carousel>.pro-match{min-height:0}
+
+/* Exact V7 sport motifs, shown transiently only on actual completed fixtures. */
+.lm-v7-scene[data-v7-scene=goal],.lm-v7-scene[data-v7-scene=trophy]{display:grid;place-items:center}
+.lm-v7-pitch{position:absolute;inset:8px;background:repeating-linear-gradient(90deg,#18463a 0 32px,#1c503e 32px 64px);border:1px solid #b5ffdb66;border-radius:9px;overflow:hidden}
+.lm-v7-pitch:after{content:'';position:absolute;top:0;bottom:0;left:50%;border-left:1px solid #fff5}
+.lm-v7-pitch .lm-v7-ball{left:6%;top:65%;font-size:35px;z-index:2}
+.lm-v7-goal{position:absolute;right:5px;top:25%;bottom:25%;width:25px;border:2px solid #fff9;border-right:0;background:repeating-linear-gradient(0deg,#fff1 0 2px,transparent 2px 6px)}
+.lm-v7-trophy{font-size:clamp(42px,8vw,80px);filter:drop-shadow(0 0 14px #ffe39866);z-index:2;line-height:1}
+.lm-v7-scene[data-v7-scene=trophy]{background:radial-gradient(ellipse,#0c2123ce,transparent 75%)}
+.lm-v7-favorite-heart{display:inline-block;font-size:1.35em;color:#fc779f;line-height:1;vertical-align:middle;margin-inline:6px}
+#nextMatches.lm-v7-carousel{touch-action:pan-y pinch-zoom}
+.lm-v7-dragging{transition:none!important;user-select:none;cursor:grabbing}
+@media(prefers-reduced-motion:no-preference){.lm-v7-favorite-heart{transform-origin:center}}
