@@ -17,6 +17,7 @@ async function staged(browser,preview){
  await p.route("**/*",async route=>{
   const req=route.request(),u=new URL(req.url()),method=req.method();
   if(u.origin===origin){
+   if(!preview&&process.env.LIVE_PUBLIC==="1")return ["GET","HEAD","OPTIONS"].includes(method)?route.continue():route.abort();
    let rel=u.pathname.replace(/^\/+/,"")||"index.html";let f=path.resolve(root,rel);if(!f.startsWith(root+path.sep)||!fs.existsSync(f)||!fs.statSync(f).isFile())return route.abort();
    return route.fulfill({status:200,body:fs.readFileSync(f),contentType:types[path.extname(f)]||"application/octet-stream"});
   }
