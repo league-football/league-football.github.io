@@ -702,7 +702,7 @@ body::before{background:#166a65;opacity:.23;filter:blur(70px)}body::after{backgr
           <button class="soft-btn" data-page="admin">پنل مدیریت</button>
           <button class="soft-btn" data-page="settings">تنظیمات و نصب</button>
         </div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>window.LEAGUE_CONFIG={"url":"https://tzcmwolpvoygelavuxwz.supabase.co","anonKey":"sb_publishable_hMB2y-crpSpao8340NlDTQ_XrzVu_0j"};</script><script src="league-pro.js?v=5-v7-weekly-duo"></script><script src="league-expansion.js?v=8-v7"></script><script src="survey/survey-kit.js?v=64"></script><script src="league-contracts.js?v=next-preview-1"></script><script src="/league-motion.js?v=next-preview-1"></script><script src="/league-next.js?v=1"></script><script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>window.LEAGUE_CONFIG={"url":"https://tzcmwolpvoygelavuxwz.supabase.co","anonKey":"sb_publishable_hMB2y-crpSpao8340NlDTQ_XrzVu_0j"};</script><script src="league-pro.js?v=5-v7-weekly-duo"></script><script src="league-expansion.js?v=next-preview-1"></script><script src="survey/survey-kit.js?v=64"></script><script src="league-contracts.js?v=next-preview-1"></script><script src="/league-motion.js?v=next-preview-1"></script><script src="/league-next.js?v=1"></script><script>
     const pages = {
       dashboard: {label:'داشبورد', el:'dashboardPage'},
       table: {label:'جدول لیگ', el:'tablePage'},
@@ -1015,7 +1015,19 @@ function renderConnection(){
 }
 function setConnection(scope,failed){connectionFlags[scope]=failed;renderConnection()}
 function connectionGuard(scope){if(preview)return;if(connectionOffline()){renderConnection();throw Error('اینترنت قطع است؛ عملیات ارسال نشد. پس از اتصال دوباره تلاش کنید.')}if(connectionUncertain)throw Error('نتیجه عملیات قبلی مشخص نیست؛ ابتدا «تلاش مجدد» را بزنید و نتیجه را بررسی کنید.');if(connectionFlags.league||(scope==='market'&&connectionFlags.market)){renderConnection();throw Error('ارتباط با سرویس برقرار نیست؛ ابتدا «تلاش مجدد» را بزنید.')}}
+const connectionReadFlight=new Map();
 async function connectionRead(scope,name,valid){
+ // Deduplicate only simultaneous identical reads for the same current auth session.
+ // No persistent cache; writes, retries, authorization and validators are unchanged.
+ const key=scope+'|'+name+'|'+(session?.access_token||'anonymous');
+ let flight=connectionReadFlight.get(key);
+ if(!flight){
+  flight=connectionReadOnce(scope,name,valid);connectionReadFlight.set(key,flight);
+  flight.finally(()=>{if(connectionReadFlight.get(key)===flight)connectionReadFlight.delete(key)}).catch(()=>{});
+ }
+ return flight;
+}
+async function connectionReadOnce(scope,name,valid){
  try{
   if(connectionOffline())throw Error('offline');
   let timer,result;
@@ -1181,7 +1193,7 @@ async function pollMarket(){
 }
 
 function message(t){$('#adminStatus').textContent=t}
-async function fetchState(){const data=await connectionRead('league','get_league',d=>d?.state&&d.state.league&&d.state.profiles&&Number.isFinite(Number(d.revision)));state=data.state;revision=data.revision;rankHistory=Array.isArray(data.rankHistory)?data.rankHistory:[];await refreshMarket();window.LeagueNext?.received(data)}
+async function fetchState(){const data=await connectionRead('league','get_league',d=>d?.state&&d.state.league&&d.state.profiles&&Number.isFinite(Number(d.revision)));state=data.state;revision=data.revision;rankHistory=Array.isArray(data.rankHistory)?data.rankHistory:[];window.LeagueNext?.received(data);await refreshMarket()}
 function fixturePointTotals(snapshot){
  const totals=new Map();
  for(const m of snapshot?.league?.weeklyFixtures||[]){
