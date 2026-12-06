@@ -84,11 +84,9 @@ const hubs=[
  ["درخواست بررسی","review","file","ثبت و پیگیری طبق دسترسی حساب"]
  ]},
  {id:"accountCenter",title:"حساب کاربری",icon:"user",desc:"دسترسی به حساب اختصاصی، اعلان‌ها و تنظیمات دستگاه.",tone:"info",metrics:[],cards:[
- ["پروفایل اختصاصی","/account/","user","ورود به حساب متصل به پرونده بازیکن"],
- ["اطلاعات حساب","/account/","shield","اطلاعات و مدیریت حساب اختصاصی موجود"],
+ ["پنل اختصاصی بازیکنان","/account/","user","ورود، پرونده شخصی، اطلاعات حساب و درخواست‌های رسمی"],
  ["اعلان‌های شخصی","notices","bell","تنظیم اعلان تیم محبوب و اعلان‌های رسمی"],
- ["تنظیمات و نصب برنامه","settings","settings","حالت نمایش و نصب سایت"],
- ["ورود حساب‌های رسمی","admin","shield","صفحه ورود موجود؛ دسترسی‌ها بدون تغییر"]
+ ["تنظیمات و نصب برنامه","settings","settings","حالت نمایش و نصب سایت"]
  ]}
 ];
 const hubOf={table:"competitionCenter",matches:"competitionCenter",draw:"competitionCenter",teams:"squadCenter",team:"squadCenter",players:"squadCenter",profile:"squadCenter",contracts:"transferCenter",contract:"transferCenter",market:"transferCenter",transfers:"transferCenter",analytics:"statisticsCenter",seasons:"statisticsCenter",news:"mediaCenter",notices:"mediaCenter",polls:"mediaCenter",gallery:"mediaCenter",rules:"officialCenter",support:"officialCenter",review:"officialCenter",settings:"accountCenter"};
