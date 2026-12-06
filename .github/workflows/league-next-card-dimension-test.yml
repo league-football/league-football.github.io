@@ -1,0 +1,45 @@
+name: Official and experimental player card dimension parity
+on:
+  push:
+    branches: ['preview/player-card-dimension-parity']
+permissions:
+  contents: read
+jobs:
+  compare:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit, firefox]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - env:
+          BROWSER: ${{ matrix.browser }}
+        run: |
+          node <<'JS'
+          const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),pw=require('playwright');
+          const origin='https://league-football.github.io',root=process.cwd();
+          const cards=Array.from({length:6},(_,i)=>'<div class="market-player-wrap"><button class="player-card"><div class="player-top"><div class="avatar">آ</div><div><h4>بازیکن آزمایشی '+(i+1)+'</h4><div class="muted">۸/۲ · حمله</div></div></div><div class="price">۶ میلیون تومان</div><div class="meta">⚽ گل: ۰ · جام: ۰ · مشاهده پرونده ←</div></button></div>').join('');
+          (async()=>{const browser=await pw[process.env.BROWSER].launch();try{
+            for(const v of [{width:1536,height:960},{width:1440,height:900},{width:1280,height:800},{width:1024,height:768},{width:768,height:1024},{width:390,height:844},{width:360,height:800}]){
+              const ctx=await browser.newContext({viewport:v,serviceWorkers:'block',reducedMotion:'reduce'});const results=[];
+              for(const prefix of ['/','/experimental/league-next/']){
+                const p=await ctx.newPage();
+                await p.route('**/*',async r=>{const u=new URL(r.request().url());if(u.origin!==origin)return u.hostname==='cdn.jsdelivr.net'&&r.request().method()==='GET'?r.continue():r.abort();
+                  let f=path.resolve(root,u.pathname.slice(1)+(u.pathname.endsWith('/')?'index.html':''));if(!f.startsWith(root+path.sep)||!fs.existsSync(f)||!fs.statSync(f).isFile())return r.abort();
+                  if(f.endsWith('.html')){let s=fs.readFileSync(f,'utf8').replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi,'');return r.fulfill({body:s,contentType:'text/html; charset=utf-8'})}
+                  return r.fulfill({body:fs.readFileSync(f),contentType:f.endsWith('.css')?'text/css':f.endsWith('.webp')?'image/webp':'application/octet-stream'})});
+                await p.goto(origin+prefix,{waitUntil:'domcontentloaded'});
+                await p.evaluate(async markup=>{document.querySelectorAll('.page.active').forEach(e=>e.classList.remove('active'));document.querySelector('#playersPage').classList.add('active');document.querySelector('#playersGrid').innerHTML=markup;await document.fonts.ready},cards);
+                const m=await p.locator('#playersGrid .player-card').first().evaluate(e=>{const r=e.getBoundingClientRect(),g=document.querySelector('#playersGrid'),s=getComputedStyle(e),h=getComputedStyle(e.querySelector('h4'));return {w:r.width,h:r.height,grid:g.getBoundingClientRect().width,cols:getComputedStyle(g).gridTemplateColumns.split(' ').length,padding:s.padding,font:s.fontSize,line:s.lineHeight,heading:h.fontSize,headingLine:h.lineHeight}});results.push(m);await p.close();
+              }
+              console.log('DIMENSIONS',v.width,JSON.stringify(results));const [a,b]=results;
+              assert.equal(b.cols,a.cols,'columns at '+v.width);assert.ok(Math.abs(a.w-b.w)<=1,'card width mismatch at '+v.width);assert.ok(Math.abs(a.h-b.h)<=1,'card height mismatch at '+v.width);await ctx.close()
+            }
+          }finally{await browser.close()}})().catch(e=>{console.error(e);process.exit(1)});
+          JS
