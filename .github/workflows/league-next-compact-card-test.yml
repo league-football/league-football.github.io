@@ -1,0 +1,65 @@
+name: League Next original compact cards
+on:
+  push:
+    branches: ['preview/compact-original-players']
+permissions:
+  contents: read
+jobs:
+  sections:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit, firefox]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - env:
+          BROWSER: ${{ matrix.browser }}
+        run: |
+          node <<'JS'
+          const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),pw=require('playwright');
+          const origin='https://league-football.github.io',base='/experimental/league-next/',root=process.cwd();
+          const types={'.html':'text/html; charset=utf-8','.js':'application/javascript','.css':'text/css','.webp':'image/webp','.svg':'image/svg+xml','.json':'application/json'};
+          const reads=new Set(['get_league','league_market_view','league_notices','league_sport_records','league_seasons_list','league_season_view','league_polls_view','league_gallery_view','league_contracts_view','league_value_history']);
+          (async()=>{const b=await pw[process.env.BROWSER].launch();try{
+            for(const width of [1440,390]){
+              const ctx=await b.newContext({viewport:{width,height:900},serviceWorkers:'block',reducedMotion:'no-preference'}),p=await ctx.newPage(),errors=[];
+              p.on('pageerror',e=>errors.push(String(e)));
+              await p.route('**/*',async r=>{const req=r.request(),u=new URL(req.url());if(u.origin===origin){let f=path.resolve(root,u.pathname.slice(1)+(u.pathname.endsWith('/')?'index.html':''));if(!f.startsWith(root+path.sep)||!fs.existsSync(f)||!fs.statSync(f).isFile())return r.abort();return r.fulfill({body:fs.readFileSync(f),contentType:types[path.extname(f)]||'application/octet-stream'})}if(req.method()==='POST'&&u.hostname.endsWith('.supabase.co')&&reads.has(u.pathname.split('/').pop()))return r.continue();if(['GET','HEAD','OPTIONS'].includes(req.method()))return r.continue();return r.abort()});
+              await p.goto(origin+base+'#matches');await p.waitForFunction(()=>window.LeagueNext&&typeof state!=='undefined'&&state&&document.querySelector('#matchesPage.active'),{},{timeout:30000});
+              const go=async r=>{await p.evaluate(r=>navigate(r),r);await p.waitForFunction(r=>location.hash==='#'+r,r);await p.waitForTimeout(100)};
+              const inspect=()=>p.evaluate(()=>{const ids=s=>[...document.querySelectorAll(s+' .pro-match')].map(e=>e.dataset.matchKey);const rows=fixtures();return {schedule:ids('#schedule8Azar'),results:ids('#lnResultsList'),expectedSchedule:rows.filter(m=>!validPlayed(m)&&m.status!=='cancelled').map(m=>String(m.id)),expectedResults:rows.filter(m=>validPlayed(m)||m.status==='cancelled').map(m=>String(m.id))}});
+              const verify=async()=>{const a=await inspect();assert.deepEqual(a.schedule,a.expectedSchedule);assert.deepEqual(a.results.slice().sort(),a.expectedResults.slice().sort());assert.equal(a.schedule.some(x=>a.results.includes(x)),false)};
+              await verify();assert.ok(await p.locator('#lnScheduleView').isVisible());assert.ok(await p.locator('#lnResultsView').isHidden());
+              await go('matches/results');assert.ok(await p.locator('#lnResultsView').isVisible());assert.ok(await p.locator('#lnScheduleView').isHidden());assert.ok(await p.locator('#lnHistoryView').isHidden());
+              // Simulate a result update exclusively in browser memory, never save it.
+              const changed=await p.evaluate(()=>{const m=league.weeklyFixtures.find(m=>m.status==='scheduled');if(!m)return false;m.status='played';m.homeScore=2;m.awayScore=1;renderMatches();return true});if(changed)await verify();
+              await go('matches/archive');assert.ok(await p.locator('#lnHistoryView').isVisible());assert.ok(await p.locator('#lnResultsView').isHidden());
+              await go('squadCenter');assert.equal(await p.locator('#squadCenterPage [data-ln-destination="players/status"]').count(),0);assert.equal(await p.locator('#squadCenterPage [data-ln-destination="players"]').count(),1);assert.equal(await p.locator('#squadCenterPage [data-ln-destination="players/profiles"]').count(),0);
+              await p.evaluate(()=>{window.__cardMotion=[];new MutationObserver(rs=>{for(const r of rs){const el=r.target;if(el.matches?.('.ln-player-card.ln-card-enter')){const a=getComputedStyle(el);window.__cardMotion.push({name:a.animationName,duration:a.animationDuration})}}}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['class']})});
+              await go('players');await p.locator('#playersGrid').scrollIntoViewIfNeeded();await p.waitForTimeout(300);
+              assert.ok(await p.locator('#playersGrid.players-grid').isVisible());assert.equal(await p.locator('#playersGrid.ln-roster').count(),0);
+              const count=await p.locator('#playersGrid .ln-player-card').count();assert.ok(count>0,'Expected published players in read-only preview');
+              const dims=await p.locator('#playersGrid').evaluate(g=>({cols:getComputedStyle(g).gridTemplateColumns.split(' ').length,overflow:document.documentElement.scrollWidth>innerWidth+2}));
+              assert.ok(dims.cols>=2,'Cards must have multiple columns');assert.equal(await p.locator('#playersGrid .player-card').first().evaluate(n=>getComputedStyle(n).minHeight),'auto');assert.equal(await p.locator('#playersGrid .ln-player-numbers').count(),0);assert.equal(dims.overflow,false);
+              const motion=await p.evaluate(()=>window.__cardMotion);assert.ok(motion.some(a=>a.name==='lnPlayerEnter'&&a.duration==='0.22s'),'Card entry animation evidence missing '+JSON.stringify(motion));
+              const card=p.locator('#playersGrid .ln-player-card').first();const id=await card.getAttribute('data-profile');await card.click();await p.waitForFunction(()=>document.querySelector('#profilePage.active'));assert.ok(await p.locator('#profileContent .profile-hero').isVisible());assert.equal(await p.evaluate(()=>location.hash),'#profile/'+id);
+              await p.locator('#profilePage [data-page-link="players"]').click();await p.waitForFunction(()=>location.hash==='#players');
+              await p.evaluate(()=>navigate('players/profiles'));await p.waitForFunction(()=>location.hash==='#players');assert.equal(await p.locator('#playersGrid .ln-player-card').count(),count);
+              await p.emulateMedia({reducedMotion:'reduce'});await go('squadCenter');await go('players');assert.equal(await p.locator('#playersGrid .ln-player-card').first().evaluate(n=>getComputedStyle(n).animationName),'none');
+              await p.emulateMedia({reducedMotion:'no-preference'});console.log('PASS unified cards and animation',width, count, dims.cols);
+              await go('transferCenter');assert.equal(await p.locator('#transferCenterPage .ln-card').count(),5);
+              await go('transfers');for(const id of ['lnSaleView','lnLoansView','lnFreeView','lnStatusView'])assert.ok(await p.locator('#'+id).isVisible());assert.ok(await p.locator('#lnTransferHistoryView').isHidden());
+              const before=await p.locator('#lnFreeList').textContent();
+              await p.evaluate(()=>{league.statuses.push({title:'آزمایش وضعیت بدون نام واقعی',text:'بازیکن آزاد'});renderTransfers()});
+              assert.ok((await p.locator('#lnFreeList').textContent()).includes('آزمایش وضعیت بدون نام واقعی'));assert.ok(!(await p.locator('#transferStatuses').textContent()).includes('آزمایش وضعیت بدون نام واقعی'));
+              await go('transfers/history');assert.ok(await p.locator('#lnTransferHistoryView').isVisible());assert.ok(await p.locator('#lnSaleView').isHidden());
+              assert.deepEqual(errors,[]);await ctx.close();console.log('PASS',width,'schedule/results, in-memory result update, player directory, four status groups, history');
+            }
+          }finally{await b.close()}})().catch(e=>{console.error(e.message);process.exit(1)});
+          JS
