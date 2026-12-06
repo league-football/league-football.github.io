@@ -115,7 +115,7 @@ function moveWeekly(step,gesture=false){
  const old=cards[weeklyIndex],incoming=cards[next];
  if(weeklyFlap)remove(weeklyFlap);weeklyFlap=null;
  // Snapshot only the outgoing match; no simulated pitch and no page-level cover.
- let copy=null;if(!reduced()&&onscreen(old)){copy=cleanClone(old);copy.removeAttribute("data-weekly-hidden");copy.removeAttribute("aria-hidden");copy.inert=true;copy.querySelectorAll("button").forEach(n=>n.remove())}
+ let copy=null;if(!reduced()&&visible(old)){copy=cleanClone(old);copy.removeAttribute("data-weekly-hidden");copy.removeAttribute("aria-hidden");copy.inert=true;copy.querySelectorAll("button").forEach(n=>n.remove())}
  showWeekly(next);weeklyChanges++;viewSeen.add(incoming);if(gesture)el.dataset.weeklyGesture="swipe";
  if(copy&&!reduced()){
   const scene=temp("div","lm-weekly-transition",el);weeklyFlap=scene;scene.dataset.v7Scene="weekly-duo";scene.classList.toggle("lm-weekly-back",step<0);
