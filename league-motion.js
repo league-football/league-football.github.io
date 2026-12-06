@@ -118,7 +118,7 @@ function observeView(root){
   let delay=0;for(const entry of entries){const n=entry.target;if(!entry.isIntersecting||viewSeen.has(n)||!visible(n))continue;
     viewSeen.add(n);viewObserver.unobserve(n);const name=n.matches(".player-card")?"player":n.matches(".pro-track>span,.progress>span")?"progress":n.matches("h3")?"title":n.matches(".timeline-item")?"stack":n.matches(".pro-team-card")?"flip":n.matches(".pro-match")?"stagger":"stagger";
     if(!active.has(n))play(n,name,Math.min(delay,350));delay+=85;
-    if(n.matches(".pro-match")){const score=q(".pro-score",n);if(score)play(score,"score",140);if(q(".pro-match-state.done",n)&&n.classList.contains("pro-final")){play(q(".pro-competition",n),"trophy",160);confetti(n)}}
+    if(n.matches(".pro-match")){const score=q(".pro-score",n);if(score)play(score,"score",140);if(q(".pro-match-state.done",n)&&score){const nums=(score.textContent||"").replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776)).replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632)).match(/\d+/g);if(nums?.length===2&&nums.some(x=>+x>0)){const p=overlay(n);if(p){const ball=document.createElement("span");ball.className="lm-v7-ball";ball.textContent="⚽";p.append(ball);cleanup(p,original(ball,"ball"))}}if(n.classList.contains("pro-final")){play(q(".pro-competition",n),"trophy",160);confetti(n)}}}
   }
  },{threshold:.12});
  for(const n of all(viewSelector,root))if(!viewSeen.has(n)&&!n.closest(".lm-v7-scene"))viewObserver.observe(n);
