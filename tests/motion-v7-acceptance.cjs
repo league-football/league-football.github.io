@@ -26,7 +26,7 @@ async function staged(browser,preview){
   return route.continue();
  });
  await p.goto(origin+"/?stage=exact-v7",{waitUntil:"domcontentloaded"});
- await p.waitForFunction(()=>window.LeagueMotion?.version==="7-performance"&&document.querySelector("#dashboardPage .stat-card"),{},{timeout:25000});
+ await p.waitForFunction(()=>window.LeagueMotion?.version==="7-performance2"&&document.querySelector("#dashboardPage .stat-card"),{},{timeout:25000});
  await p.waitForTimeout(2600);return {p,ctx};
 }
 async function jump(p,key){await p.evaluate(k=>{location.hash=k},key);const target=key.split("/")[0];await p.waitForFunction(k=>document.querySelector(".page.active")?.id===(k==="team"?"teamDetailPage":k+"Page")||document.querySelector(".page.active")?.dataset.v7Route&&location.hash.split("/")[0]==="#"+k,target,{timeout:3000}).catch(()=>{});await p.waitForTimeout(80)}
@@ -77,7 +77,7 @@ async function scroll(p,selector){const l=p.locator(selector).first();await l.wa
  await settled(p);
  await mark("heart","staged-public-control",async()=>{const b=await scroll(p,"#favoriteTeamSelect");await settled(p);await b.selectOption({index:1});await p.waitForTimeout(100);return await anim(p,"heart",["v7-heart"],".lm-v7-favorite-heart")});
  await settled(p);
- await mark("carousel","staged-public-scroll",async()=>{await jump(p,"table");await settled(p);await jump(p,"dashboard");await settled(p);await scroll(p,"#nextMatches .pro-match");return await anim(p,"carousel",["v7-carousel"])});
+ await mark("carousel","staged-public-scroll",async()=>{await jump(p,"table");await settled(p);await jump(p,"dashboard");await settled(p);const target=await scroll(p,"#nextMatches .pro-match:last-child");await p.waitForFunction(()=>Array.from(document.querySelectorAll("#nextMatches .pro-match:last-child")).some(e=>e.getAnimations().some(a=>a.id==="v7-carousel"&&a.playState==="running")),{},{timeout:2000});return await anim(p,"carousel",["v7-carousel"],"#nextMatches .pro-match:last-child")});
  await settled(p);
  await mark("drag","staged-public-control",async()=>{const b=await scroll(p,"#nextMatches .pro-match");const r=await b.boundingBox();const x=r.x+r.width*.45,y=r.y+r.height*.5;await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x+55,y,{steps:5});const f=await customMotion(p,".lm-v7-dragging");await p.mouse.up();assert.ok(f&&f.style!=="none","Spring drag did not move");await p.waitForTimeout(180);assert.equal(await p.locator(".lm-v7-dragging").count(),0);return {dragChanged:true,springRelease:true}});
  await settled(p);
@@ -123,7 +123,7 @@ async function scroll(p,selector){const l=p.locator(selector).first();await l.wa
  await mark("score","staged-fixture-scroll",async()=>await anim(t,"score",["v7-score"]));
  await mark("goal","staged-fictional-scored-match",async()=>await anim(t,"goal",["v7-ball"]));
  await settled(t);
- await mark("trophy","staged-fictional-final",async()=>{await jump(t,"table");await settled(t);await jump(t,"matches");await scroll(t,"#schedule8Azar .pro-final");return await anim(t,"trophy",["v7-trophy"])});
+ await mark("trophy","staged-fictional-final",async()=>{await jump(t,"table");await settled(t);await jump(t,"matches");await scroll(t,"#schedule8Azar .pro-final");return await anim(t,"trophy",["v7-trophy"],"#schedule8Azar .pro-final")});
  await settled(t);
  await jump(t,"admin");await settled(t);await t.locator("#previewToggle").click();await jump(t,"admin/matches");await settled(t);
  await mark("toggle","staged-local-admin-control",async()=>{await t.locator("#weeklyDrawForm details").evaluate(e=>e.open=true);const c=await scroll(t,'#weeklyDrawForm input[type="checkbox"]');await settled(t);const f=await c.evaluate(e=>getComputedStyle(e,"::after").transform);await c.click();await t.waitForTimeout(350);const l=await c.evaluate(e=>getComputedStyle(e,"::after").transform);assert.notEqual(f,l);return {switchThumbChanged:true}});
