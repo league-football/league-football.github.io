@@ -319,7 +319,7 @@ function noticePref(){const p=exLocalGet(noticePrefKey,'all');return ['all','fav
 function noticeSeen(){return Math.max(0,Number(exLocalGet(noticeSeenKey,'0'))||0)}
 function noticeFiltered(items=noticeItems,pref=noticePref(),fav=league?exFavoriteRead():''){if(pref==='off')return [];return items.filter(n=>Object.hasOwn(noticeKinds,n.kind)&&(pref!=='favorite'||!fav||(!n.home&&!n.away)||n.home===fav||n.away===fav))}
 function noticeCount(items=noticeItems){const seen=noticeSeen();return noticeFiltered(items).filter(n=>Number(n.id)>seen).length}
-function renderNoticeBell(){const b=$('#noticeBell'),badge=$('#noticeUnread');if(!b||!badge)return;b.onclick=()=>navigate('notices');const n=noticeCount();badge.hidden=n===0;badge.textContent=exN(Math.min(n,99))+(n>99?'+':'');b.setAttribute('aria-label','مرکز اعلان‌ها؛ '+exN(n)+' خوانده‌نشده')}
+function renderNoticeBell(){const b=$('#noticeBell'),badge=$('#noticeUnread');if(!b||!badge)return;b.onclick=()=>navigate('notices');const n=noticeCount();badge.hidden=n===0;badge.textContent=exN(Math.min(n,99))+(n>99?'+':'');b.setAttribute('aria-label','مرکز اعلان‌ها؛ '+exN(n)+' خوانده‌نشده');window.LeagueNext?.updateNotices()}
 /* V46 opt-in device Push: only public generic alerts, no account or private payload. */
 const lp46TokenKey='league-push-token-v46',lp46StateKey='league-push-state-v46',lp46StampKey='league-push-stamp-v46';
 let lp46Busy=false,lp46Message='',lp46KeyPromise=null,lp46Attached=false;
