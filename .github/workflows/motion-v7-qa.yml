@@ -1,0 +1,24 @@
+name: V7 motion browser regression
+on:
+  push:
+    branches: [v7-source-motion-integration]
+  pull_request:
+    paths:
+      - 'league-motion.js'
+      - 'league-motion.css'
+      - 'index.html'
+permissions:
+  contents: read
+jobs:
+  browser-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - name: Test actual V7 assets against representative RTL site DOM
+        run: node tests/motion-v7-smoke.cjs
