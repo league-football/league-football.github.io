@@ -49,7 +49,6 @@ const hubs=[
  ["تیم‌ها","teams","shield","پرونده و آمار تیم‌ها","teams"],
  ["بازیکنان فعال","players","users","کارت بازیکنان و دسترسی مستقیم به پرونده کامل","players"],
  ["کاپیتان‌ها","dashboard/captains","flag","کاپیتان‌های رسمی تیم‌ها"],
- ["وضعیت و محرومیت‌ها","players/status","alert","وضعیت ثبت‌شده و محرومیت‌های فعلی"],
  ["آرشیو بازیکنان سابق","players/archive","history","سوابق بازیکنان سابق"]
  ]},
  {id:"transferCenter",title:"مرکز نقل‌وانتقالات",icon:"transfer",desc:"معاملات، قراردادها و بودجه مجازی؛ مطابق قوانین و دسترسی‌های فعلی.",tone:"info",metrics:["teams","listings","loans"],cards:[
@@ -97,7 +96,6 @@ const detailRoute={
  "matches/results":["#lnResultsView","نتایج مسابقات"],
  "matches/archive":["#lnArchiveView","آرشیو مسابقات"],
  "dashboard/captains":["#captainsList","کاپیتان‌ها"],
- "players/status":["#playerStatus","وضعیت و محرومیت‌ها"],
  "players/archive":["#removedPlayers","بازیکنان سابق"],
  "transfers/loans":["#lnLoansView","وضعیت نقل‌وانتقالات"],
  "transfers/history":["#lnTransferHistoryView","تاریخچه نقل‌وانتقالات"],
@@ -173,8 +171,8 @@ function applySectionViews(key,id){
   for(const a of all("#matchesPage .ln-view-tabs a")){const selected=a.getAttribute("href")==="#matches"+(result?"/results":archive?"/archive":"");a.classList.toggle("selected",selected);if(selected)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")}
  }
  if(key==="players"){
-  const archive=id==="archive",status=id==="status",directory=!archive&&!status;
-  hide("#lnPlayerDirectory",!directory);hide("#lnPlayerScorers",!directory);hide("#lnPlayerOther",directory);hide("#lnPlayerArchive",!archive);hide("#lnPlayerStatus",!status);
+  const archive=id==="archive",directory=!archive;
+  hide("#lnPlayerDirectory",!directory);hide("#lnPlayerScorers",!directory);hide("#lnPlayerOther",directory);hide("#lnPlayerArchive",!archive);hide("#lnPlayerStatus",true);
   q("#lnPlayerHeading").textContent="بازیکنان فعال";
   q("#lnPlayerDescription").textContent="برای مشاهده پرونده کامل، روی کارت بازیکن بزنید."
   if(directory)animatePlayers();
