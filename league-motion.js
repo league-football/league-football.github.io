@@ -57,11 +57,11 @@ function play(el,name,delay=0,frames=E[name],duration=1800){
  if(media.matches||!el?.isConnected||typeof el.animate!=="function"||!frames)return null;
  const prev=active.get(el);if(prev)prev.cancel();
  let a;try{a=el.animate(frames,{duration,delay,easing:ease,fill:"both"});}catch{return null}
- active.set(el,a);running.add(a);const timer=setTimeout(()=>{if(active.get(el)===a)a.cancel()},duration+delay+100);const done=()=>{clearTimeout(timer);running.delete(a);if(active.get(el)===a){active.delete(el);a.cancel()}};a.finished.then(done,done);return a;
+ active.set(el,a);running.add(a);guardMotion();const timer=setTimeout(()=>{if(active.get(el)===a)a.cancel()},duration+delay+100);const done=()=>{clearTimeout(timer);running.delete(a);if(active.get(el)===a){active.delete(el);a.cancel()}};a.finished.then(done,done);return a;
 }
 function remove(el){const dispose=disposers.get(el);disposers.delete(el);if(dispose)dispose();ephemeral.delete(el);el.remove()}
 function clearOverlays(){for(const el of [...ephemeral])remove(el)}
-function temp(tag,cls,parent=document.body){const el=document.createElement(tag);el.className=cls;el.setAttribute("aria-hidden","true");ephemeral.add(el);parent.append(el);return el}
+function temp(tag,cls,parent=document.body){const el=document.createElement(tag);el.className=cls;el.setAttribute("aria-hidden","true");ephemeral.add(el);parent.append(el);guardMotion();return el}
 function cleanup(el,a){if(!a){remove(el);return}const prior=disposers.get(el);const timing=a.effect?.getComputedTiming();const deadline=Math.max(0,Number(timing?.endTime)||1800)+100;const timer=setTimeout(()=>remove(el),deadline);disposers.set(el,()=>{clearTimeout(timer);if(prior)prior();a.cancel()});a.finished.then(()=>remove(el),()=>remove(el))}
 function overlay(el){const r=el.getBoundingClientRect(),x=Math.max(0,r.left),y=Math.max(0,r.top),w=Math.min(innerWidth,r.right)-x,h=Math.min(innerHeight,r.bottom)-y;if(w<24||h<24)return null;const p=temp("div","lm-v7-scene");Object.assign(p.style,{left:x+"px",top:y+"px",width:w+"px",height:h+"px"});return p}
 function cleanClone(el){
@@ -77,7 +77,7 @@ function cover(el,name,old){
   let frame=0,start=null;const originalFilter=el.style.filter,originalOpacity=el.style.opacity;
   function restore(){el.style.filter=originalFilter;el.style.opacity=originalOpacity}
   const deadline=setTimeout(()=>remove(p),2300);disposers.set(p,()=>{clearTimeout(deadline);cancelAnimationFrame(frame);restore()});
-  function draw(t){if(!p.isConnected){remove(p);return}if(start===null)start=t;const f=Math.min(1,(t-start)/2200),v=f*f*(3-2*f);flap.style.transform="rotateY("+(-v*148)+"deg)";flap.style.opacity=String(1-Math.max(0,(v-.58)/.42));flap.style.filter="blur("+(Math.sin(v*Math.PI)*4)+"px)";el.style.filter="blur("+((1-v)*8)+"px)";el.style.opacity=String(.4+.6*v);if(f<1)frame=requestAnimationFrame(draw);else remove(p)}draw(performance.now());
+  function draw(t){if(!p.isConnected||media.matches||matchMedia("(prefers-reduced-motion: reduce)").matches){remove(p);return}if(start===null)start=t;const f=Math.min(1,(t-start)/2200),v=f*f*(3-2*f);flap.style.transform="rotateY("+(-v*148)+"deg)";flap.style.opacity=String(1-Math.max(0,(v-.58)/.42));flap.style.filter="blur("+(Math.sin(v*Math.PI)*4)+"px)";el.style.filter="blur("+((1-v)*8)+"px)";el.style.opacity=String(.4+.6*v);if(f<1)frame=requestAnimationFrame(draw);else remove(p)}draw(performance.now());
 
  }else if(name==="split"){for(const side of ["L","R"]){const flap=document.createElement("div");flap.className="lm-v7-split"+side;p.append(flap);const a=original(flap,"split"+side);if(side==="R")cleanup(p,a)}}
  else if(name==="axis"||name==="fade"){if(!old){remove(p);return}p.append(old);cleanup(p,original(old,name==="axis"?"axisold":"fadeold"))}
@@ -142,6 +142,9 @@ const ob=new MutationObserver(records=>{const cards=new Set(),statuses=new Set()
  for(const n of targets){if(n.id==="nextMatches")setupCarousel();if(n.id==="noticeUnread"&&!n.hidden&&onscreen(n)){const bell=q("#noticeBell");if(bell)cover(bell,"island")};if(n.id==="weeklyDrawPreview"&&n.textContent.trim()&&onscreen(n))drawPreview(n);if(n.id==="drawList"&&n.textContent.trim()&&onscreen(n))play(n,"draw")}
  if(performance.now()-routeTime<100||media.matches)return;let i=0;for(const n of cards){if(i>=9)break;if(!onscreen(n))continue;play(n,n.matches(".player-card")?"player":n.closest("#newsList")?"stack":"stagger",Math.min(i++*35,180));if(n.matches(".pro-match")){const s=q(".pro-score",n);if(s)play(s,"score",100);if(n.classList.contains("pro-final")&&q(".pro-match-state.done",n)){play(q(".pro-competition",n),"trophy",100);confetti(n)}}}});
 ob.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["open","hidden"]});
-const changed=()=>{if(media.matches){for(const a of running)a.cancel();running.clear();clearOverlays();endDrag();all(".lm-v7-magnet").forEach(n=>{n.style.transform=""})}};if(media.addEventListener)media.addEventListener("change",changed);else if(media.addListener)media.addListener(changed);
+const changed=()=>{if(media.matches||matchMedia("(prefers-reduced-motion: reduce)").matches){for(const a of running)a.cancel();running.clear();clearOverlays();endDrag();all(".lm-v7-magnet").forEach(n=>{n.style.transform=""})}};
+if(media.addEventListener)media.addEventListener("change",changed);if(media.addListener)media.addListener(changed);
+let motionGuard=null;function guardMotion(){if(motionGuard!==null)return;motionGuard=setInterval(()=>{changed();if(!running.size&&!ephemeral.size){clearInterval(motionGuard);motionGuard=null}},40)}
+document.addEventListener("visibilitychange",changed);window.addEventListener("focus",changed);
 window.LeagueMotion=Object.freeze({route,capture,version:"7-source",catalog:Object.freeze(Object.keys(E))});
 })();
