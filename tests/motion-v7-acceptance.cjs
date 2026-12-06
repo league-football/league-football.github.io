@@ -28,18 +28,18 @@ async function staged(browser,preview){
  await p.waitForFunction(()=>window.LeagueMotion?.version==="7-acceptance"&&document.querySelector("#dashboardPage .stat-card"),{},{timeout:25000});
  await p.waitForTimeout(2600);return {p,ctx};
 }
-async function jump(p,key){await p.evaluate(k=>{location.hash=k},key);const target=key.split("/")[0];await p.waitForFunction(k=>document.querySelector(".page.active")?.id===(k==="team"?"teamDetailPage":k+"Page")||document.querySelector(".page.active")?.dataset.v7Route&&location.hash.split("/")[0]==="#"+k,k=>k,{timeout:1000}).catch(()=>{});await p.waitForTimeout(80)}
+async function jump(p,key){await p.evaluate(k=>{location.hash=k},key);const target=key.split("/")[0];await p.waitForFunction(k=>document.querySelector(".page.active")?.id===(k==="team"?"teamDetailPage":k+"Page")||document.querySelector(".page.active")?.dataset.v7Route&&location.hash.split("/")[0]==="#"+k,target,{timeout:3000}).catch(()=>{});await p.waitForTimeout(80)}
 async function sample(p,ids,selector=null){
  return p.evaluate(({ids,selector})=>{
   const visible=e=>e&&e.isConnected&&e.getClientRects?.().length&&getComputedStyle(e).visibility!=="hidden";
   let a;
   if(selector){const e=document.querySelector(selector);a=e?.getAnimations?.({subtree:true})?.find(x=>ids.includes(x.id)||ids.includes(x.animationName)||ids.includes(x.transitionProperty))}
   else a=document.getAnimations().find(x=>(ids.includes(x.id)||ids.includes(x.animationName)||ids.includes(x.transitionProperty))&&visible(x.effect?.target));
-  if(!a)return null;window.__qaMotion=a;const e=a.effect.target,r=e.getBoundingClientRect(),c=getComputedStyle(e,a.effect.pseudoElement||null);
+  if(!a)return null;window.__qaMotion=a;const e=a.effect.target,r=e.getBoundingClientRect(),c=getComputedStyle(e,a.effect.pseudoElement||(a.animationName==="v7-shine"?"::after":a.animationName==="v7-spin"?"::before":null));
   return {id:a.id||a.animationName||a.transitionProperty,progress:a.effect.getComputedTiming().progress,rect:[r.x,r.y,r.width,r.height],style:[c.transform,c.opacity,c.filter,c.clipPath,c.strokeDashoffset,c.width,c.height,c.backgroundColor,c.boxShadow,c.left,c.top,c.borderRadius].join("|"),visible:r.width>0&&r.height>0&&r.right>0&&r.left<innerWidth&&r.bottom>0&&r.top<innerHeight};
  },{ids,selector});
 }
-async function sampleAgain(p){return p.evaluate(()=>{const a=window.__qaMotion;if(!a||!a.effect?.target)return null;const e=a.effect.target,r=e.getBoundingClientRect(),c=getComputedStyle(e,a.effect.pseudoElement||null);return {progress:a.effect.getComputedTiming().progress,style:[c.transform,c.opacity,c.filter,c.clipPath,c.strokeDashoffset,c.width,c.height,c.backgroundColor,c.boxShadow,c.left,c.top,c.borderRadius].join("|"),visible:r.width>0&&r.height>0&&r.right>0&&r.left<innerWidth&&r.bottom>0&&r.top<innerHeight}})}
+async function sampleAgain(p){return p.evaluate(()=>{const a=window.__qaMotion;if(!a||!a.effect?.target)return null;const e=a.effect.target,r=e.getBoundingClientRect(),c=getComputedStyle(e,a.effect.pseudoElement||(a.animationName==="v7-shine"?"::after":a.animationName==="v7-spin"?"::before":null));return {progress:a.effect.getComputedTiming().progress,style:[c.transform,c.opacity,c.filter,c.clipPath,c.strokeDashoffset,c.width,c.height,c.backgroundColor,c.boxShadow,c.left,c.top,c.borderRadius].join("|"),visible:r.width>0&&r.height>0&&r.right>0&&r.left<innerWidth&&r.bottom>0&&r.top<innerHeight}})}
 async function mark(name,mode,fn){try{const evidence=await fn();report[name]={pass:true,mode,...evidence};console.log("EFFECT PASS",name,mode,JSON.stringify(evidence))}catch(e){report[name]={pass:false,mode,error:String(e)};failures.push(name);console.log("EFFECT FAIL",name,mode,String(e))}}
 async function anim(p,name,ids,selector=null){
  const first=await sample(p,ids,selector);assert.ok(first,"No active named motion: "+name);
@@ -103,10 +103,10 @@ async function scroll(p,selector){const l=p.locator(selector).first();await l.wa
  await mark("score","staged-fixture-scroll",async()=>await anim(t,"score",["v7-score"]));
  await mark("goal","staged-fictional-scored-match",async()=>await anim(t,"goal",["v7-ball"]));
  await settled(t);
- await mark("trophy","staged-fictional-final",async()=>{await scroll(t,"#schedule8Azar .pro-final");return await anim(t,"trophy",["v7-trophy"])});
+ await mark("trophy","staged-fictional-final",async()=>{await jump(t,"table");await settled(t);await jump(t,"matches");await scroll(t,"#schedule8Azar .pro-final");return await anim(t,"trophy",["v7-trophy"])});
  await settled(t);
  await jump(t,"admin");await settled(t);await t.locator("#previewToggle").click();await jump(t,"admin/matches");await settled(t);
- await mark("toggle","staged-local-admin-control",async()=>{const c=await scroll(t,'#weeklyDrawForm input[type="checkbox"]');await settled(t);const f=await c.evaluate(e=>getComputedStyle(e,"::after").transform);await c.click();await t.waitForTimeout(350);const l=await c.evaluate(e=>getComputedStyle(e,"::after").transform);assert.notEqual(f,l);return {switchThumbChanged:true}});
+ await mark("toggle","staged-local-admin-control",async()=>{await t.locator("#weeklyDrawForm details").evaluate(e=>e.open=true);const c=await scroll(t,'#weeklyDrawForm input[type="checkbox"]');await settled(t);const f=await c.evaluate(e=>getComputedStyle(e,"::after").transform);await c.click();await t.waitForTimeout(350);const l=await c.evaluate(e=>getComputedStyle(e,"::after").transform);assert.notEqual(f,l);return {switchThumbChanged:true}});
  await jump(t,"admin");await settled(t);
  const status=async(text)=>{await t.locator("#adminStatus").evaluate((n,v)=>{n.textContent=v;n.scrollIntoView({block:"center",behavior:"instant"})},text);await t.waitForTimeout(100)};
  await mark("toast","staged-simulated-response",async()=>{await status("اطلاعات تازه شد");return await anim(t,"toast",["v7-toast"])});
