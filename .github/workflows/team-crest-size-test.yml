@@ -1,0 +1,39 @@
+name: Match team crest size QA
+on:
+  push:
+    branches: ['fix/team-crest-dimensions']
+permissions:
+  contents: read
+jobs:
+  crest:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - env:
+          BROWSER: ${{ matrix.browser }}
+        run: |
+          node <<'JS'
+          const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),pw=require('playwright');
+          const origin='https://league-football.github.io',root=process.cwd();
+          const source=fs.readFileSync('league-pro.js','utf8');
+          const crest=source.match(/function teamCrest\([^\n]+/)[0];
+          const render=new Function('esc','teamColor',crest+';return teamCrest;')(s=>s,()=> '#65e6ac');
+          (async()=>{const browser=await pw[process.env.BROWSER].launch();try{
+            for(const prefix of ['/','/experimental/league-next/'])for(const width of [1440,768,390,360]){
+              const ctx=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block',reducedMotion:'reduce'}),p=await ctx.newPage();
+              await p.route('**/*',async r=>{const u=new URL(r.request().url());if(u.origin!==origin)return r.abort();let f=path.resolve(root,u.pathname.slice(1)+(u.pathname.endsWith('/')?'index.html':''));if(!f.startsWith(root+path.sep)||!fs.existsSync(f)||!fs.statSync(f).isFile())return r.abort();let body=fs.readFileSync(f);if(f.endsWith('.html'))body=body.toString().replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi,'');return r.fulfill({body,contentType:f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css':'application/octet-stream'})});
+              await p.goto(origin+prefix,{waitUntil:'domcontentloaded'});
+              await p.evaluate(markup=>{document.body.innerHTML='<main style="width:100%;padding:12px"><article class="pro-match"><div class="pro-match-board"><div>'+markup[0]+'<b>تیم نمونه الف</b></div><div class="pro-score">—</div><div>'+markup[1]+'<b>تیم نمونه ب</b></div></div></article></main>'},[render('۸/۱'),render('۸/۲')]);
+              const m=await p.evaluate(()=>{const box=e=>{const r=e.getBoundingClientRect();return {w:r.width,h:r.height,x:r.x,y:r.y,right:r.right,bottom:r.bottom}};return {crests:[...document.querySelectorAll('.pro-crest')].map(e=>({box:box(e),svg:box(e.querySelector('svg')),text:box(e.querySelector('b')),team:box(e.parentElement)})),score:box(document.querySelector('.pro-score'))}});
+              assert.equal(m.crests.length,2);
+              for(const c of m.crests){assert.ok(Math.abs(c.box.w-(width<=600?42:48))<1);assert.ok(Math.abs(c.box.h-(width<=600?47:54))<1);assert.ok(Math.abs(c.svg.h-c.box.h)<1&&Math.abs(c.svg.w-c.box.w)<1);assert.ok(c.text.y>=c.box.y-1&&c.text.bottom<=c.box.bottom+1);assert.ok(c.box.x>=c.team.x-1&&c.box.right<=c.team.right+1);assert.ok(c.box.right<=m.score.x+1||c.box.x>=m.score.right-1)}
+              console.log('PASS',prefix,width,'crest canvas',m.crests[0].box.w,m.crests[0].box.h);await ctx.close()
+            }
+          }finally{await browser.close()}})().catch(e=>{console.error(e);process.exit(1)});
+          JS
