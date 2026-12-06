@@ -13,7 +13,7 @@ async function setup(browser,viewport,theme="dark",opts={}){
  const ctx=await browser.newContext({viewport,deviceScaleFactor:1,serviceWorkers:"block",reducedMotion:"no-preference",hasTouch:viewport.width<700});
  const p=await ctx.newPage(),errors=[],blocked=[];
  p.on("pageerror",e=>errors.push(String(e).slice(0,200)));
- await p.addInitScript(({theme})=>{try{localStorage.setItem("league-theme-v1",theme)}catch{}},{theme});
+ await p.addInitScript(({theme})=>{try{if(!localStorage.getItem("league-theme-v1"))localStorage.setItem("league-theme-v1",theme)}catch{}},{theme});
  await p.route("**/*",async route=>{
   const req=route.request(),u=new URL(req.url()),method=req.method();
   if(u.origin===origin){
@@ -96,8 +96,13 @@ async function screenshot(p,name){if(process.env.SCREENSHOTS!=="1")return;fs.mkd
     await go(p,"dashboard");await dimensions(p,"light-dashboard");await go(p,"table");await dimensions(p,"light-table");await go(p,"matches");await dimensions(p,"light-matches");
     await go(p,"dashboard");const next=p.locator("[data-weekly-next]");if(await next.count()&&await next.isVisible()&&await next.isEnabled()){
      await p.locator("#weeklyMatchNav").scrollIntoViewIfNeeded();const idx=await p.locator("#nextMatches").getAttribute("data-weekly-index");
-     await next.click();await p.waitForTimeout(50);
-     const timing=await p.evaluate(()=>Array.from(document.getAnimations()).filter(a=>a.id==="v7-duo").map(a=>a.effect.getTiming().duration));assert.ok(timing.length>0&&timing.every(t=>t>=150&&t<=250),"Duo must run in 150–250ms");
+     await p.evaluate(()=>{window.__duoEvidence=[];const original=Element.prototype.animate;Element.prototype.animate=function(frames,options){const a=original.call(this,frames,options);if(this.classList.contains("lm-weekly-flap")){const record={duration:a.effect.getTiming().duration,initial:getComputedStyle(this).transform,advanced:false,visible:false};window.__duoEvidence.push(record);const el=this;const sample=()=>{if(!el.isConnected)return;const r=el.getBoundingClientRect();record.visible ||= r.width>0&&r.height>0&&r.bottom>0&&r.top<innerHeight;record.advanced ||= getComputedStyle(el).transform!==record.initial;if(!record.advanced||!record.visible)requestAnimationFrame(sample)};requestAnimationFrame(sample)}return a}});
+     // Scroll the actual card into the viewport; click the real next button.
+     await p.locator("#nextMatches").evaluate(e=>e.scrollIntoView({block:"center",behavior:"instant"}));
+     await next.click();await p.waitForTimeout(120);
+     const evidence=await p.evaluate(()=>window.__duoEvidence);
+     assert.ok(evidence.length&&evidence.every(e=>e.duration>=150&&e.duration<=250)&&evidence.some(e=>e.advanced&&e.visible),"Duo evidence: "+JSON.stringify(evidence));
+     const timing=evidence.map(e=>e.duration);
      await p.waitForTimeout(330);assert.notEqual(await p.locator("#nextMatches").getAttribute("data-weekly-index"),idx);assert.equal(await p.locator(".lm-weekly-transition").count(),0);
      await p.emulateMedia({reducedMotion:"reduce"});const prev=p.locator("[data-weekly-prev]");await prev.click();assert.equal(await p.locator(".lm-weekly-transition").count(),0);await p.emulateMedia({reducedMotion:"no-preference"});record("weekly-duo-and-reduced-motion:"+viewport.width,{duration:timing[0]});
     }else record("weekly-duo-unavailable:"+viewport.width,{skip:"Fewer than two displayed weekly fixtures"});
@@ -119,6 +124,6 @@ async function screenshot(p,name){if(process.env.SCREENSHOTS!=="1")return;fs.mkd
   const fail=await setup(browser,{width:390,height:844},"dark",{failLeague:true});
   try{await fail.p.goto(origin+"/?stage=failed#dashboard",{waitUntil:"domcontentloaded"});await fail.p.waitForFunction(()=>!document.querySelector("#connectionBanner").hidden,{},{timeout:20000});assert.ok(await fail.p.locator("#connectionRetry").isVisible());assert.equal(await fail.p.locator("#dashboardPage .stat-card").count(),0);record("failed-read-no-fake-zero")}finally{await fail.ctx.close()}
   console.log("QA RESULTS",JSON.stringify({passed:report.checks.length,errors:0,platform:report.platform,engine,version:report.browser}));
- }catch(e){report.errors++;console.error("QA FAILURE",String(e));throw e}
+ }catch(e){report.errors++;console.error("QA FAILURE",String(e),e.stack?.split("\n").slice(1,4).join("\n"));throw e}
  finally{fs.mkdirSync("qa-next",{recursive:true});fs.writeFileSync("qa-next/report-"+report.platform+"-"+report.engine+".json",JSON.stringify(report,null,2));await browser.close()}
 })().catch(()=>process.exit(1));
