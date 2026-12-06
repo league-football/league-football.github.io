@@ -15,10 +15,10 @@ jobs:
           set -eu
           curl -fLsS --max-time 25 -H 'Cache-Control: no-cache' "https://league-football.github.io/?verify=${GITHUB_SHA}" -o /tmp/live.html
           grep -oE 'league-motion\.(js|css)\?v=[^"]+' /tmp/live.html || true
-          curl -fLsS --max-time 25 "https://league-football.github.io/league-motion.js?v=7-qa2&verify=${GITHUB_SHA}" -o /tmp/live.js
+          curl -fLsS --max-time 25 "https://league-football.github.io/league-motion.js?v=7-visible4&verify=${GITHUB_SHA}" -o /tmp/live.js
           grep -o 'version:"[^"]*"' /tmp/live.js || true
-          grep -q 'league-motion.js?v=7-qa2' /tmp/live.html
-          grep -q 'guardMotion' /tmp/live.js
+          grep -q 'league-motion.js?v=7-visible4' /tmp/live.html
+          grep -q 'observeView' /tmp/live.js
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -42,5 +42,21 @@ jobs:
             const motion=await page.evaluate(()=>({active:document.querySelector('.page.active')?.id,animations:document.querySelector('#tablePage')?.getAnimations({subtree:true}).map(a=>a.effect.getKeyframes().map(k=>k.transform).filter(Boolean))}));
             console.log('LIVE ROUTE',JSON.stringify(motion));
             if(motion.active!=='tablePage'||!motion.animations?.length)throw Error('Actual navigation motion not observed');
+            await page.waitForTimeout(2100);
+            for(const [route,expected] of [['matches','wipe'],['players','iris'],['teams','split'],['news','fade'],['draw','draw'],['analytics','morph'],['dashboard','duo']]){
+              await page.evaluate(r=>{location.hash=r},route);
+              await page.waitForTimeout(180);
+              const observed=await page.evaluate(()=>({page:document.querySelector('.page.active')?.id,effect:document.querySelector('.page.active')?.dataset.v7Route,animations:document.querySelector('.page.active')?.getAnimations({subtree:true}).length,overlays:document.querySelectorAll('.lm-v7-scene').length}));
+              console.log('LIVE EFFECT',route,JSON.stringify(observed));
+              if(observed.effect!==expected||(!observed.animations&&!observed.overlays))throw Error('Route effect not observed: '+route);
+              await page.waitForTimeout(2400);
+            }
+            const card=page.locator('#nextMatches .pro-match').first();
+            await card.scrollIntoViewIfNeeded();
+            await page.waitForTimeout(150);
+            const scrollMotion=await card.evaluate(e=>({animations:e.getAnimations({subtree:true}).length,width:e.getBoundingClientRect().width}));
+            console.log('LIVE SCROLL',JSON.stringify(scrollMotion));
+            if(!scrollMotion.animations)throw Error('Scrolled-to match did not animate');
+
           }finally{await browser.close()}})().catch(e=>{console.error(e);process.exit(1)});
           JS
