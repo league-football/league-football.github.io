@@ -1,6 +1,6 @@
 (()=>{"use strict";
 const media=matchMedia("(prefers-reduced-motion: reduce)"),mobile=matchMedia("(max-width: 960px), (pointer: coarse)"),ease="cubic-bezier(.16,1,.3,1)",active=new WeakMap(),running=new Set(),ephemeral=new Set(),disposers=new Map();
-let lastRoute=null,routeTime=0,lastPoint=null,lastTab=null,drag=null,previousCard=null,viewObserver=null,viewSeen=new WeakSet(),celebrated=new WeakSet(),routeRoot=null,observed=new WeakSet(),sceneRoot=null;
+let lastRoute=null,routeTime=0,lastPoint=null,lastTab=null,drag=null,previousCard=null,viewObserver=null,viewSeen=new WeakSet(),celebrated=new WeakSet(),routeRoot=null,observed=new WeakSet(),sceneRoot=null,sceneQueue=new Set();
 const q=(s,r=document)=>r.querySelector(s),all=(s,r=document)=>[...r.querySelectorAll(s)];
 const visible=e=>!!e&&e.isConnected&&e.getClientRects().length>0&&!e.closest("[hidden],[inert],.page:not(.active)");
 function viewportRect(e){const r=e.getBoundingClientRect(),c=e.closest("#nextMatches.lm-carousel");const b=c&&c!==e?c.getBoundingClientRect():{left:0,top:0,right:innerWidth,bottom:innerHeight};return {left:Math.max(0,r.left,b.left),top:Math.max(0,r.top,b.top),right:Math.min(innerWidth,r.right,b.right),bottom:Math.min(innerHeight,r.bottom,b.bottom)}}
@@ -63,8 +63,8 @@ function play(el,name,delay=0,frames=E[name],duration=1800){
  let a;try{a=el.animate(frames,{duration,delay,easing:ease,fill:"both"});}catch{return null}
  active.set(el,a);running.add(a);guardMotion();a.id="v7-"+name;const timer=setTimeout(()=>{if(active.get(el)===a)a.cancel()},duration+delay+150);const done=()=>{clearTimeout(timer);running.delete(a);if(active.get(el)===a){active.delete(el);a.cancel()}};a.finished.then(done,done);return a;
 }
-function remove(el){const dispose=disposers.get(el);disposers.delete(el);if(dispose)dispose();ephemeral.delete(el);if(sceneRoot===el)sceneRoot=null;for(const a of el.getAnimations?.({subtree:true})||[])a.cancel();el.remove()}
-function clearOverlays(){for(const el of [...ephemeral])remove(el)}
+function remove(el){const dispose=disposers.get(el);disposers.delete(el);if(dispose)dispose();ephemeral.delete(el);if(sceneRoot===el){sceneRoot=null;if(!clearing)requestAnimationFrame(drainScenes)}for(const a of el.getAnimations?.({subtree:true})||[])a.cancel();el.remove()}
+let clearing=false;function clearOverlays(){clearing=true;sceneQueue.clear();for(const el of [...ephemeral])remove(el);clearing=false}
 function temp(tag,cls,parent=document.body){const el=document.createElement(tag);el.className=cls;el.setAttribute("aria-hidden","true");ephemeral.add(el);parent.append(el);guardMotion();return el}
 function cleanup(el,a){if(!a){remove(el);return}const prior=disposers.get(el);const timing=a.effect?.getComputedTiming();const deadline=Math.max(0,Number(timing?.endTime)||1800)+100;const timer=setTimeout(()=>remove(el),deadline);disposers.set(el,()=>{clearTimeout(timer);if(prior)prior();a.cancel()});a.finished.then(()=>remove(el),()=>remove(el))}
 function overlay(el){const r=viewportRect(el),x=r.left,y=r.top,w=r.right-x,h=r.bottom-y;if(w<24||h<24)return null;const p=temp("div","lm-v7-scene");Object.assign(p.style,{left:x+"px",top:y+"px",width:w+"px",height:h+"px"});return p}
@@ -96,19 +96,20 @@ function setupCarousel(){
  const el=q("#nextMatches");if(!el)return;const cards=all(":scope > .pro-match",el);const on=cards.length>1;
  el.classList.toggle("lm-carousel",on);el.classList.toggle("lm-v7-carousel",on);if(on){el.tabIndex=0;el.setAttribute("aria-label","مسابقات پیش رو؛ برای مشاهده بقیه کارت‌ها به صورت افقی پیمایش کنید")}else{el.removeAttribute("tabindex");el.removeAttribute("aria-label")}
 }
+function drainScenes(){if(sceneRoot||media.matches)return;for(const row of sceneQueue){sceneQueue.delete(row);if(routeRoot?.contains(row)&&onscreen(row)&&!celebrated.has(row)){matchCelebration(row);if(sceneRoot)break}}}
 function matchCelebration(row,force=false){
  if(media.matches||(!force&&celebrated.has(row))||!onscreen(row)||!q(".pro-match-state.done",row))return;
  const score=q(".pro-score",row);if(!score)return;const nums=(score.textContent||"").replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776)).replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632)).match(/\d+/g);
  if(!nums||nums.length!==2)return;const goal=nums.some(n=>+n>0);
  const final=row.classList.contains("pro-final")&&(+nums[0]!==+nums[1]||!!q(".pro-penalty",row));
- if(!goal&&!final)return;if(!force&&sceneRoot?.isConnected)return;
- if(sceneRoot)remove(sceneRoot);for(const n of all(":scope > .lm-v7-match-scene",row))remove(n);
+ if(!goal&&!final)return;if(!force&&sceneRoot?.isConnected){if(!final||sceneRoot.dataset.v7Scene==="trophy"){sceneQueue.add(row);return}sceneQueue.delete(row);remove(sceneRoot)}
+ sceneQueue.delete(row);if(sceneRoot)remove(sceneRoot);for(const n of all(":scope > .lm-v7-match-scene",row))remove(n);
  const p=temp("div","lm-v7-scene lm-v7-match-scene",row);sceneRoot=p;celebrated.add(row);p.dataset.v7Scene=final?"trophy":"goal";
  if(final){
   const t=document.createElement("span");t.className="lm-v7-trophy";t.textContent="🏆";p.append(t);original(t,"trophy");
   const group=document.createElement("div");group.className="lm-v7-confetti";p.append(group);
   for(let i=0;i<(mobile.matches?10:24);i++){const n=document.createElement("i");for(const [k,v] of Object.entries({"--x":Math.round(Math.cos(i*2.4)*125)+"px","--y":Math.round(Math.sin(i*2.4)*80+28)+"px","--r":i*73+"deg","--c":["#a5f8c9","#f8db88","#88aaff","#ef89bd"][i%4]}))n.style.setProperty(k,v);group.append(n);original(n,"confetti",i*32)}
-  const timer=setTimeout(()=>remove(p),2700);disposers.set(p,()=>clearTimeout(timer));
+  const timer=setTimeout(()=>remove(p),mobile.matches?2200:2650);disposers.set(p,()=>clearTimeout(timer));
  }else{
   const pitch=document.createElement("div");pitch.className="lm-v7-pitch";const net=document.createElement("div");net.className="lm-v7-goal";const ball=document.createElement("span");ball.className="lm-v7-ball";ball.textContent="⚽";pitch.append(net,ball);p.append(pitch);cleanup(p,original(ball,"ball"));
  }
@@ -116,7 +117,7 @@ function matchCelebration(row,force=false){
 document.addEventListener("click",e=>{const b=e.target.closest("[data-v7-result]");if(!b)return;const row=b.closest(".pro-match");if(!row)return;const score=q(".pro-score",row);if(media.matches){let note=q(".lm-v7-reduced-note",row);if(!note){note=document.createElement("p");note.className="lm-v7-reduced-note";note.setAttribute("role","status");b.after(note)}note.textContent="کاهش حرکت در تنظیمات دستگاه فعال است؛ نتیجه بدون حرکت نمایش داده می‌شود.";return}play(score,"score");matchCelebration(row,true)},true);
 function scoreEffects(root){
  const rows=all(".pro-match",root).filter(onscreen).slice(0,5);
- rows.slice(0,mobile.matches?2:4).forEach((row,i)=>{const s=q(".pro-score",row);if(s)play(s,"score",i*85);if(i===0)matchCelebration(row)});
+ rows.slice(0,mobile.matches?2:4).forEach((row,i)=>{const s=q(".pro-score",row);if(s)play(s,"score",i*85);matchCelebration(row)});
 }
 function route(k,el,id=k,force=false){
  if(!el||(!force&&lastRoute===id))return;lastRoute=id;routeRoot=el;routeTime=performance.now();if(viewObserver)viewObserver.disconnect();observed=new WeakSet();viewSeen=new WeakSet();celebrated=new WeakSet();for(const a of running)a.cancel();running.clear();clearOverlays();endDrag();setupCarousel();setupSwitches(el);
@@ -129,7 +130,7 @@ function route(k,el,id=k,force=false){
  const title=all("h2,h3",el).find(onscreen);if(title){play(title,"title",150);viewSeen.add(title)}
  const cards=all(".player-card,.pro-team-card,.stat-card,.dashboard-stat-box,.rule-item,.pro-match,.list-item,.timeline-item",el).filter(n=>onscreen(n)&&n!==first).slice(0,mobile.matches?3:6);cards.forEach((c,i)=>{viewSeen.add(c);play(c,k==="players"?"player":k==="draw"?"draw":k==="news"?"stack":"stagger",Math.min(i*85,400))});
  if(k==="profile")play(q(".profile-hero .avatar",el),"player",180);if(k==="matches"||k==="dashboard")scoreEffects(el);
- const carousel=q("#nextMatches.lm-carousel",el);if(carousel){const cards=all(":scope > .pro-match",carousel).filter(onscreen);cards.forEach(c=>play(c,"carousel",180));}
+ const carousel=q("#nextMatches.lm-carousel",el);if(carousel){const cards=all(":scope > .pro-match",carousel).filter(onscreen);cards.forEach(c=>{viewSeen.add(c);play(c,"carousel",180)})}
  all(".progress>span,.pro-track>span",el).filter(onscreen).slice(0,5).forEach(n=>{viewSeen.add(n);play(n,"progress",120)});
  observeView(el);if(lastPoint&&performance.now()-lastPoint.time<400){const {x,y,control}=lastPoint;if(visible(control))play(control,"bounce");const r=temp("i","lm-v7-ripple");Object.assign(r.style,{left:(x-45)+"px",top:(y-45)+"px"});cleanup(r,play(r,"ripple"));}lastPoint=null;
 }
@@ -138,7 +139,7 @@ function observeView(root){
  if(media.matches||!root||!window.IntersectionObserver)return;
  if(!viewObserver)viewObserver=new IntersectionObserver(entries=>{
   if(media.matches)return;
-  let delay=0;for(const entry of entries){const n=entry.target;if(!routeRoot?.contains(n)){viewObserver.unobserve(n);continue}if(!entry.isIntersecting){if(!active.has(n)){viewSeen.delete(n);celebrated.delete(n)}continue}if(viewSeen.has(n)||!visible(n))continue;
+  let delay=0;for(const entry of entries){const n=entry.target;if(!routeRoot?.contains(n)){viewObserver.unobserve(n);continue}if(!entry.isIntersecting){if(!active.has(n)){viewSeen.delete(n);celebrated.delete(n)}sceneQueue.delete(n);if(sceneRoot?.parentElement===n)remove(sceneRoot);continue}if(viewSeen.has(n)||!visible(n))continue;
     viewSeen.add(n);const name=n.matches(".player-card")?"player":n.matches(".pro-track>span,.progress>span")?"progress":n.matches("h3")?"title":n.matches(".timeline-item")?"stack":n.matches(".pro-team-card")?"flip":n.matches(".pro-match")&&n.closest("#nextMatches")?"carousel":"stagger";
     if(!active.has(n)&&(!mobile.matches||running.size<8))play(n,name,Math.min(delay,350));delay+=85;
     if(n.matches(".pro-match")){const score=q(".pro-score",n);if(score)play(score,"score",140);matchCelebration(n)}
@@ -190,5 +191,5 @@ const changed=()=>{if(media.matches||matchMedia("(prefers-reduced-motion: reduce
 const onMotionChange=()=>{changed();if(!media.matches)observeView(q(".page.active"))};if(media.addEventListener)media.addEventListener("change",onMotionChange);if(media.addListener)media.addListener(onMotionChange);
 let motionGuard=null;function guardMotion(){if(motionGuard!==null)return;motionGuard=setInterval(()=>{changed();if(!running.size&&!ephemeral.size){clearInterval(motionGuard);motionGuard=null}},100)}
 document.addEventListener("visibilitychange",changed);window.addEventListener("focus",changed);
-window.LeagueMotion=Object.freeze({route,capture,version:"7-performance",catalog:Object.freeze(Object.keys(E))});
+window.LeagueMotion=Object.freeze({route,capture,version:"7-performance2",catalog:Object.freeze(Object.keys(E))});
 })();
