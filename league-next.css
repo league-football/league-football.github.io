@@ -161,10 +161,11 @@ html[data-league-next] #tableBody tr:first-child td:first-child{color:var(--ln-g
 html[data-league-next] .ln-crumb .ln-icon{width:12px;height:12px}
 html[data-league-next] .notice-entry{display:flex;align-items:center;text-align:right;padding:10px 12px;margin:6px 0}
 html[data-league-next] .notice-entry span{display:grid;gap:3px}
-html[data-league-next] .lm-v7-fallback{animation-duration:220ms!important}
+@media(prefers-reduced-motion:no-preference){html[data-league-next] .lm-v7-fallback{animation-duration:280ms!important}}
 @media(prefers-reduced-motion:no-preference){
- html[data-league-next] .more-menu.open,html[data-league-next] .more-menu.open>button,html[data-league-next] .more-menu.open>a,html[data-league-next] .progress>span,html[data-league-next] .pro-track>span,html[data-league-next] .lm-fallback{animation-duration:220ms!important;animation-delay:0ms!important}
- html[data-league-next] .lm-weekly-css .lm-weekly-flap{animation-duration:250ms!important}
+ html[data-league-next] .more-menu.open,html[data-league-next] .more-menu.open>button,html[data-league-next] .more-menu.open>a,html[data-league-next] .lm-fallback{animation-duration:220ms!important;animation-delay:0ms!important}
+ html[data-league-next] .progress>span,html[data-league-next] .pro-track>span{animation-duration:650ms!important;animation-delay:0ms!important}
+ html[data-league-next] .lm-weekly-css .lm-weekly-flap{animation-duration:850ms!important}
  html[data-league-next] .lm-v7-shift,html[data-league-next] input.lm-v7-input-switch:after{transition-duration:220ms!important}
 }
 
