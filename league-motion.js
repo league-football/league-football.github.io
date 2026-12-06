@@ -131,7 +131,7 @@ function observeView(root){
  if(!viewObserver)viewObserver=new IntersectionObserver(entries=>{
   if(media.matches)return;
   let delay=0;for(const entry of entries){const n=entry.target;if(!entry.isIntersecting||viewSeen.has(n)||!visible(n)||!routeRoot?.contains(n))continue;
-    viewSeen.add(n);viewObserver.unobserve(n);const name=n.matches(".player-card")?"player":n.matches(".pro-track>span,.progress>span")?"progress":n.matches("h3")?"title":n.matches(".timeline-item")?"stack":n.matches(".pro-team-card")?"flip":n.matches(".pro-match")?"stagger":"stagger";
+    viewSeen.add(n);viewObserver.unobserve(n);const name=n.matches(".player-card")?"player":n.matches(".pro-track>span,.progress>span")?"progress":n.matches("h3")?"title":n.matches(".timeline-item")?"stack":n.matches(".pro-team-card")?"flip":n.matches(".pro-match")&&n.closest("#nextMatches")?"carousel":"stagger";
     if(!active.has(n))play(n,name,Math.min(delay,350));delay+=85;
     if(n.matches(".pro-match")){const score=q(".pro-score",n);if(score)play(score,"score",140);matchCelebration(n)}
 
