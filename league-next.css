@@ -154,3 +154,16 @@ html[data-league-next=standalone] .ln-standalone-tools button{width:auto;margin:
 @media(prefers-reduced-motion:no-preference){.ln-skeleton-row span:after,.ln-skeleton-line:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,#ffffff0c,transparent);animation:ln-skeleton 1.5s linear infinite}@keyframes ln-skeleton{from{transform:translateX(-100%)}to{transform:translateX(100%)}}.ln-card:hover{transform:translateY(-2px)}.ln-toast{animation:ln-in 200ms ease both}@keyframes ln-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}}
 @media(prefers-reduced-motion:reduce){html[data-league-next] *,html[data-league-next] *:before,html[data-league-next] *:after{animation-duration:0s!important;transition-duration:0s!important;scroll-behavior:auto!important}}
 @media print{html[data-league-next] body{background:white!important;color:black!important}.ln-preview,.ln-standalone-tools,.ln-toast,.ln-scroll-hint{display:none!important}}
+
+.ln-hub-gold .ln-hub-emblem{color:var(--ln-gold)}
+html[data-league-next] .league-table-points{color:var(--ln-accent)!important}
+html[data-league-next] #tableBody tr:first-child td:first-child{color:var(--ln-gold)!important;font-weight:800}
+html[data-league-next] .ln-crumb .ln-icon{width:12px;height:12px}
+html[data-league-next] .notice-entry{display:flex;align-items:center;text-align:right;padding:10px 12px;margin:6px 0}
+html[data-league-next] .notice-entry span{display:grid;gap:3px}
+html[data-league-next] .lm-v7-fallback{animation-duration:220ms!important}
+@media(prefers-reduced-motion:no-preference){
+ html[data-league-next] .more-menu.open,html[data-league-next] .more-menu.open>button,html[data-league-next] .more-menu.open>a,html[data-league-next] .progress>span,html[data-league-next] .pro-track>span,html[data-league-next] .lm-fallback{animation-duration:220ms!important;animation-delay:0ms!important}
+ html[data-league-next] .lm-weekly-css .lm-weekly-flap{animation-duration:250ms!important}
+ html[data-league-next] .lm-v7-shift,html[data-league-next] input.lm-v7-input-switch:after{transition-duration:220ms!important}
+}
