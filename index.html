@@ -1295,7 +1295,7 @@ async function requestRecovery(auth,email){if(!emailOK(email))throw Error('ای�
 async function saveNewPassword(auth,password,confirm){if(!goodPassword(password)||password!==confirm)throw Error('رمز باید حداقل ۱۲ نویسه باشد و تکرار آن یکسان باشد.');const r=await auth.updateUser({password});if(r.error)throw Error(authErrorText(r.error));return true}
 async function syncAuthData(){try{await fetchState();renderAll();return true}catch{authNotice='دریافت اطلاعات لیگ مشکل دارد؛ صفحه را تازه‌سازی کنید.';return false}}
 async function clearAuth(scope='local'){clearReviewCache();clearActivity();clearValueView();clearOps();clearOfficialSport();clearSeasonCache();clearPollCache();clearGallery();const r=await client.auth.signOut({scope});if(r?.error)throw Error(authErrorText(r.error));rememberSetup(null);passwordSetup=false;session=null;admin=false;refereeMode=false;playerAccountLinked=false;marketData=emptyMarket();marketAvailable=false}
-function leagueLoginAddress(value){const v=String(value||'').trim();return /^p-[0-9a-f]{16}$/i.test(v)?v.toLowerCase()+'@league-player.example.com':v}
+function leagueLoginAddress(value){const v=String(value||'').trim();return /^[a-z][a-z0-9._-]{2,23}$/i.test(v)?v.toLowerCase()+'@league-player.example.com':v}
 async function login(email,password){
  email=leagueLoginAddress(email);
  if(!emailOK(email)||!password)throw Error('نام کاربری یا ایمیل و رمز را وارد کنید.');
