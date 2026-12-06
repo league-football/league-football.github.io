@@ -108,3 +108,13 @@ input[type=checkbox].lm-v7-input-switch:disabled{opacity:.55;cursor:default}
 .lm-v7-result-action{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;color:#a5f8c9;font-size:12px;min-height:36px;border:1px solid #a5f8c94d;background:#a5f8c911}
 .lm-v7-result-action:hover,.lm-v7-result-action:focus-visible{background:#a5f8c933;border-color:#a5f8c9}
 .lm-v7-reduced-note{margin:4px 0;font-size:12px;color:inherit;line-height:1.7}
+
+/* Native swipe remains under browser control. Limit repaint cost on touch devices. */
+#nextMatches.lm-v7-carousel{touch-action:pan-x pan-y pinch-zoom}
+@media(max-width:960px),(pointer:coarse){
+ .lm-v7-hinge,.lm-v7-scene,.lm-v7-match-scene{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+ .lm-v7-morph,.lm-v7-island{width:80%;height:75%;transform-origin:center}
+ .lm-v7-island{width:90%;height:60px}
+ .lm-v7-trophy{filter:none}
+ .lm-v7-shift,.lm-v7-magnet{transition:none!important}
+}
