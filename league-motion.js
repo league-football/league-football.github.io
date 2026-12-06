@@ -102,7 +102,7 @@ function matchCelebration(row,force=false){
  const score=q(".pro-score",row);if(!score)return;const nums=(score.textContent||"").replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776)).replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632)).match(/\d+/g);
  if(!nums||nums.length!==2)return;const goal=nums.some(n=>+n>0);
  const final=row.classList.contains("pro-final")&&(+nums[0]!==+nums[1]||!!q(".pro-penalty",row));
- if(!goal&&!final)return;if(!force&&sceneRoot?.isConnected){if(!final||sceneRoot.dataset.v7Scene==="trophy"){sceneQueue.add(row);return}sceneQueue.delete(row);remove(sceneRoot)}
+ if(!goal&&!final)return;if(!force&&sceneRoot?.isConnected){if(!final)return;if(sceneRoot.dataset.v7Scene==="trophy"){sceneQueue.add(row);return}sceneQueue.delete(row);remove(sceneRoot)}
  sceneQueue.delete(row);if(sceneRoot)remove(sceneRoot);for(const n of all(":scope > .lm-v7-match-scene",row))remove(n);
  const p=temp("div","lm-v7-scene lm-v7-match-scene",row);sceneRoot=p;celebrated.add(row);p.dataset.v7Scene=final?"trophy":"goal";
  if(final){
@@ -139,7 +139,7 @@ function observeView(root){
  if(media.matches||!root||!window.IntersectionObserver)return;
  if(!viewObserver)viewObserver=new IntersectionObserver(entries=>{
   if(media.matches)return;
-  let delay=0;for(const entry of entries){const n=entry.target;if(!routeRoot?.contains(n)){viewObserver.unobserve(n);continue}if(!entry.isIntersecting){if(!active.has(n)){viewSeen.delete(n);celebrated.delete(n)}sceneQueue.delete(n);if(sceneRoot?.parentElement===n)remove(sceneRoot);continue}if(viewSeen.has(n)||!visible(n))continue;
+  let delay=0;for(const entry of entries){const n=entry.target;if(!routeRoot?.contains(n)){viewObserver.unobserve(n);continue}if(!entry.isIntersecting){if(!active.has(n)){viewSeen.delete(n);celebrated.delete(n);sceneQueue.delete(n);if(sceneRoot?.parentElement===n)remove(sceneRoot)}continue}if(viewSeen.has(n)||!visible(n))continue;
     viewSeen.add(n);const name=n.matches(".player-card")?"player":n.matches(".pro-track>span,.progress>span")?"progress":n.matches("h3")?"title":n.matches(".timeline-item")?"stack":n.matches(".pro-team-card")?"flip":n.matches(".pro-match")&&n.closest("#nextMatches")?"carousel":"stagger";
     if(!active.has(n)&&(!mobile.matches||running.size<8))play(n,name,Math.min(delay,350));delay+=85;
     if(n.matches(".pro-match")){const score=q(".pro-score",n);if(score)play(score,"score",140);matchCelebration(n)}
