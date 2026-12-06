@@ -165,7 +165,7 @@ function exMarketValueView(){
 function renderExpansionStats(){
  const tabs=$('#statsTabs'),root=$('#statsContent');if(!tabs||!root||!league)return;const items=[['h2h','رودررو'],['cup','جام حذفی'],['records','رکوردها'],['archive','روند تاریخی'],['players','مقایسه بازیکنان'],['values','ارزش مجازی'],['honors','تالار افتخارات'],['reports','گزارش و اشتراک‌گذاری'],['official','سوابق رسمی']];
  tabs.innerHTML=items.map(([k,label])=>'<button type="button" class="soft-btn '+(expansionTab===k?'selected':'')+'" data-stats-tab="'+k+'">'+label+'</button>').join('');
- tabs.querySelectorAll('[data-stats-tab]').forEach(b=>b.onclick=()=>{expansionTab=b.dataset.statsTab;renderExpansionStats()});
+ tabs.querySelectorAll('[data-stats-tab]').forEach(b=>b.onclick=()=>{if(window.LeagueNext)navigate('analytics/'+b.dataset.statsTab);else{expansionTab=b.dataset.statsTab;renderExpansionStats()}});
  root.innerHTML=({h2h:exH2HView,cup:exCupView,records:exRecordsView,archive:exArchiveStatsView,players:exPlayerView,values:exMarketValueView,honors:exHonorsView,reports:exReportsView,official:exOfficialSportView}[expansionTab]||exH2HView)();
  if(expansionTab==='reports')bindExReports();if(expansionTab==='official')bindOfficialSport();if(['official','honors','players','values','records'].includes(expansionTab)&&!officialSport&&!officialLoading)loadOfficialSport();
  for(const [id,set] of [['exStatsScope',v=>exStatsScope=v],['h2hA',v=>h2hA=v],['h2hB',v=>h2hB=v],['h2hType',v=>h2hType=v],['recordsType',v=>recordsType=v],['compareA',v=>compareA=v],['compareB',v=>compareB=v]]){const el=document.getElementById(id);if(el)el.onchange=()=>{set(el.value);renderExpansionStats()}}
@@ -319,7 +319,7 @@ function noticePref(){const p=exLocalGet(noticePrefKey,'all');return ['all','fav
 function noticeSeen(){return Math.max(0,Number(exLocalGet(noticeSeenKey,'0'))||0)}
 function noticeFiltered(items=noticeItems,pref=noticePref(),fav=league?exFavoriteRead():''){if(pref==='off')return [];return items.filter(n=>Object.hasOwn(noticeKinds,n.kind)&&(pref!=='favorite'||!fav||(!n.home&&!n.away)||n.home===fav||n.away===fav))}
 function noticeCount(items=noticeItems){const seen=noticeSeen();return noticeFiltered(items).filter(n=>Number(n.id)>seen).length}
-function renderNoticeBell(){const b=$('#noticeBell'),badge=$('#noticeUnread');if(!b||!badge)return;b.onclick=()=>navigate('notices');const n=noticeCount();badge.hidden=n===0;badge.textContent=exN(Math.min(n,99))+(n>99?'+':'');b.setAttribute('aria-label','مرکز اعلان‌ها؛ '+exN(n)+' خوانده‌نشده')}
+function renderNoticeBell(){const b=$('#noticeBell'),badge=$('#noticeUnread');if(!b||!badge)return;b.onclick=()=>navigate('notices');const n=noticeCount();badge.hidden=n===0;badge.textContent=exN(Math.min(n,99))+(n>99?'+':'');b.setAttribute('aria-label','مرکز اعلان‌ها؛ '+exN(n)+' خوانده‌نشده');window.LeagueNext?.updateNotices()}
 /* V46 opt-in device Push: only public generic alerts, no account or private payload. */
 const lp46TokenKey='league-push-token-v46',lp46StateKey='league-push-state-v46',lp46StampKey='league-push-stamp-v46';
 let lp46Busy=false,lp46Message='',lp46KeyPromise=null,lp46Attached=false;
