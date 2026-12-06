@@ -3,7 +3,8 @@ const media=matchMedia("(prefers-reduced-motion: reduce)"),ease="cubic-bezier(.1
 let lastRoute=null,routeTime=0,lastPoint=null,lastTab=null,drag=null,previousCard=null,viewObserver=null,viewSeen=new WeakSet(),celebrated=new WeakSet(),routeRoot=null;
 const q=(s,r=document)=>r.querySelector(s),all=(s,r=document)=>[...r.querySelectorAll(s)];
 const visible=e=>!!e&&e.isConnected&&e.getClientRects().length>0&&!e.closest("[hidden],[inert],.page:not(.active)");
-function onscreen(e){if(!visible(e))return false;const r=e.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth}
+function viewportRect(e){const r=e.getBoundingClientRect(),c=e.closest("#nextMatches.lm-carousel");const b=c&&c!==e?c.getBoundingClientRect():{left:0,top:0,right:innerWidth,bottom:innerHeight};return {left:Math.max(0,r.left,b.left),top:Math.max(0,r.top,b.top),right:Math.min(innerWidth,r.right,b.right),bottom:Math.min(innerHeight,r.bottom,b.bottom)}}
+function onscreen(e){if(!visible(e))return false;const r=viewportRect(e);return r.right>r.left&&r.bottom>r.top}
 const key=(transform="none",opacity=1,extra={})=>({transform,opacity,...extra});
 const E={
 duo:[key("scale(.975)",.42,{filter:"blur(7px)"}),key("scale(1)",1,{filter:"blur(0px)"})],
@@ -63,7 +64,7 @@ function remove(el){const dispose=disposers.get(el);disposers.delete(el);if(disp
 function clearOverlays(){for(const el of [...ephemeral])remove(el)}
 function temp(tag,cls,parent=document.body){const el=document.createElement(tag);el.className=cls;el.setAttribute("aria-hidden","true");ephemeral.add(el);parent.append(el);guardMotion();return el}
 function cleanup(el,a){if(!a){remove(el);return}const prior=disposers.get(el);const timing=a.effect?.getComputedTiming();const deadline=Math.max(0,Number(timing?.endTime)||1800)+100;const timer=setTimeout(()=>remove(el),deadline);disposers.set(el,()=>{clearTimeout(timer);if(prior)prior();a.cancel()});a.finished.then(()=>remove(el),()=>remove(el))}
-function overlay(el){const r=el.getBoundingClientRect(),x=Math.max(0,r.left),y=Math.max(0,r.top),w=Math.min(innerWidth,r.right)-x,h=Math.min(innerHeight,r.bottom)-y;if(w<24||h<24)return null;const p=temp("div","lm-v7-scene");Object.assign(p.style,{left:x+"px",top:y+"px",width:w+"px",height:h+"px"});return p}
+function overlay(el){const r=viewportRect(el),x=r.left,y=r.top,w=r.right-x,h=r.bottom-y;if(w<24||h<24)return null;const p=temp("div","lm-v7-scene");Object.assign(p.style,{left:x+"px",top:y+"px",width:w+"px",height:h+"px"});return p}
 function cleanClone(el){
  const clone=el.cloneNode(true);clone.removeAttribute("id");clone.removeAttribute("style");clone.querySelectorAll("[id]").forEach(n=>n.removeAttribute("id"));clone.querySelectorAll("input,textarea,select,iframe,video,audio,form,script,.lm-v7-scene,.lm-v7-check,.lm-v7-ripple").forEach(n=>n.remove());clone.setAttribute("inert","");clone.setAttribute("aria-hidden","true");Object.assign(clone.style,{width:"100%",height:"100%",margin:"0",overflow:"hidden",pointerEvents:"none"});return clone;
 }
@@ -90,13 +91,14 @@ function setupCarousel(){
  const el=q("#nextMatches");if(!el)return;const cards=all(":scope > .pro-match",el);const on=cards.length>1;
  el.classList.toggle("lm-carousel",on);el.classList.toggle("lm-v7-carousel",on);if(on){el.tabIndex=0;el.setAttribute("aria-label","مسابقات پیش رو؛ برای مشاهده بقیه کارت‌ها به صورت افقی پیمایش کنید")}else{el.removeAttribute("tabindex");el.removeAttribute("aria-label")}
 }
-function matchCelebration(row){
- if(media.matches||celebrated.has(row)||!onscreen(row)||!q(".pro-match-state.done",row))return;
+function matchCelebration(row,force=false){
+ if(media.matches||(!force&&celebrated.has(row))||!onscreen(row)||!q(".pro-match-state.done",row))return;
  const score=q(".pro-score",row);if(!score)return;const nums=(score.textContent||"").replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776)).replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632)).match(/\d+/g);
  if(!nums||nums.length!==2)return;const goal=nums.some(n=>+n>0);
  const final=row.classList.contains("pro-final")&&(+nums[0]!==+nums[1]||!!q(".pro-penalty",row));
  if(!goal&&!final)return;
- const p=overlay(row);if(!p)return;celebrated.add(row);p.dataset.v7Scene=final?"trophy":"goal";
+ for(const n of all(":scope > .lm-v7-match-scene",row))remove(n);
+ const p=temp("div","lm-v7-scene lm-v7-match-scene",row);celebrated.add(row);p.dataset.v7Scene=final?"trophy":"goal";
  if(final){
   const t=document.createElement("span");t.className="lm-v7-trophy";t.textContent="🏆";p.append(t);original(t,"trophy");
   const group=document.createElement("div");group.className="lm-v7-confetti";p.append(group);
@@ -106,12 +108,13 @@ function matchCelebration(row){
   const pitch=document.createElement("div");pitch.className="lm-v7-pitch";const net=document.createElement("div");net.className="lm-v7-goal";const ball=document.createElement("span");ball.className="lm-v7-ball";ball.textContent="⚽";pitch.append(net,ball);p.append(pitch);cleanup(p,original(ball,"ball"));
  }
 }
+document.addEventListener("click",e=>{const b=e.target.closest("[data-v7-result]");if(!b||media.matches)return;const row=b.closest(".pro-match");if(!row)return;const score=q(".pro-score",row);play(score,"score");matchCelebration(row,true)},true);
 function scoreEffects(root){
  const rows=all(".pro-match",root).filter(onscreen).slice(0,5);
  rows.forEach((row,i)=>{const s=q(".pro-score",row);if(s)play(s,"score",i*85);matchCelebration(row)});
 }
-function route(k,el,id=k){
- if(!el||lastRoute===id)return;lastRoute=id;routeRoot=el;routeTime=performance.now();if(viewObserver)viewObserver.disconnect();viewSeen=new WeakSet();celebrated=new WeakSet();for(const a of running)a.cancel();running.clear();clearOverlays();endDrag();setupCarousel();setupSwitches(el);
+function route(k,el,id=k,force=false){
+ if(!el||(!force&&lastRoute===id))return;lastRoute=id;routeRoot=el;routeTime=performance.now();if(viewObserver)viewObserver.disconnect();viewSeen=new WeakSet();celebrated=new WeakSet();for(const a of running)a.cancel();running.clear();clearOverlays();endDrag();setupCarousel();setupSwitches(el);
  if(media.matches){previousCard=null;return}const name=routeMap[k]||"fade";
  if(typeof el.animate!=="function"){el.classList.remove("lm-fallback");void el.offsetWidth;el.classList.add("lm-fallback");return}
  const first=all(":scope > .card,:scope > .hero,:scope > .sv-banner,:scope > div,:scope > section",el).find(onscreen)||el;
@@ -139,6 +142,9 @@ function observeView(root){
  },{threshold:.12});
  for(const n of all(viewSelector,root))if(!viewSeen.has(n)&&!n.closest(".lm-v7-scene"))viewObserver.observe(n);
 }
+let rearmFrame=0;
+function rearmScrolledCards(){if(media.matches||!routeRoot||rearmFrame)return;rearmFrame=requestAnimationFrame(()=>{rearmFrame=0;for(const n of all(viewSelector,routeRoot)){if(!viewSeen.has(n)||active.has(n)||!visible(n))continue;const r=n.getBoundingClientRect(),clip=n.closest("#nextMatches.lm-carousel")?.getBoundingClientRect();const outside=r.bottom<-48||r.top>innerHeight+48||r.right<(clip?.left??0)-48||r.left>(clip?.right??innerWidth)+48;if(outside){viewSeen.delete(n);celebrated.delete(n);viewObserver?.observe(n)}}})}
+document.addEventListener("scroll",rearmScrolledCards,true);
 const statusSelector=".status-message,[role=status],#status,#connectionTitle";
 const statusSeen=new WeakMap(),successRe=/^(?:✅|✓|✔|عملیات با موفقیت ثبت شد|نتیجه و گل‌زن‌ها ذخیره شدند|پاسخ ثبت شد|نامه ثبت شد|نتیجه بررسی ثبت شد|ورود موفق|ورود کاپیتان موفق بود|ورود مدیر موفق بود|ورود بازیکن موفق بود|اطلاعات تازه شد|قرعه آماده بررسی است|رمز ذخیره شد)/;
 const loadingRe=/^در حال (?:بررسی|دریافت|بارگذاری|ثبت|ذخیره|ارسال|اتصال|به‌روزرسانی)/;
@@ -182,5 +188,5 @@ const changed=()=>{if(media.matches||matchMedia("(prefers-reduced-motion: reduce
 const onMotionChange=()=>{changed();if(!media.matches)observeView(q(".page.active"))};if(media.addEventListener)media.addEventListener("change",onMotionChange);if(media.addListener)media.addListener(onMotionChange);
 let motionGuard=null;function guardMotion(){if(motionGuard!==null)return;motionGuard=setInterval(()=>{changed();if(!running.size&&!ephemeral.size){clearInterval(motionGuard);motionGuard=null}},40)}
 document.addEventListener("visibilitychange",changed);window.addEventListener("focus",changed);
-window.LeagueMotion=Object.freeze({route,capture,version:"7-acceptance",catalog:Object.freeze(Object.keys(E))});
+window.LeagueMotion=Object.freeze({route,capture,version:"7-desktop-replay",catalog:Object.freeze(Object.keys(E))});
 })();
