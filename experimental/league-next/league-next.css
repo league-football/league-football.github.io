@@ -167,3 +167,14 @@ html[data-league-next] .lm-v7-fallback{animation-duration:220ms!important}
  html[data-league-next] .lm-weekly-css .lm-weekly-flap{animation-duration:250ms!important}
  html[data-league-next] .lm-v7-shift,html[data-league-next] input.lm-v7-input-switch:after{transition-duration:220ms!important}
 }
+
+.ln-view-tabs{display:flex;gap:8px;flex-wrap:wrap}
+.ln-view-tabs a{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;padding:9px 13px}
+.ln-match-day{display:grid;gap:10px;min-width:0;margin:0 0 16px}
+.ln-match-day>h4{margin:0;padding:9px 12px;color:var(--ln-muted);background:var(--ln-surface);border:1px solid var(--ln-line);border-radius:11px}
+.ln-roster{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:8px}
+.ln-status-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;min-width:0;border:1px solid var(--ln-line);border-radius:12px;background:var(--ln-surface);color:var(--ln-text)}
+.ln-status-row>div{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
+.ln-status-row strong{font-size:14px;line-height:1.55}.ln-status-row small{font-size:12px;line-height:1.7;color:var(--ln-muted)}
+.ln-status-row .tag,.ln-status-row button{flex-shrink:0}
+#lnPlayerOther:not([hidden]){grid-template-columns:minmax(0,1fr)}
