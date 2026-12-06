@@ -185,3 +185,21 @@ html[data-league-next] #playersGrid .player-card{min-width:0;color:var(--ink);ba
 html[data-league-next][data-theme=light] #playersGrid .player-card{background:var(--ln-panel);border-color:var(--ln-line)}
 @media(prefers-reduced-motion:no-preference){.ln-player-card.ln-card-enter{animation:lnPlayerEnter 220ms cubic-bezier(.2,.7,.2,1) both}@keyframes lnPlayerEnter{from{opacity:.35;transform:translate3d(0,8px,0)}to{opacity:1;transform:none}}}
 @media(prefers-reduced-motion:reduce){.ln-player-card{animation:none!important;transition:none!important}}
+
+/* Match official player-card dimensions, independently of the rest of the Next layout.
+   Original shell: viewport minus 300px sidebar and 24px main padding, max 1320px.
+   Original phone shell: viewport minus 24px padding. */
+html[data-league-next=main] #playersPage{width:min(1320px,calc(100vw - 324px));max-width:100%;margin-inline:auto}
+html[data-league-next] #playersGrid .player-card{line-height:normal;font-size:inherit}
+html[data-league-next] #playersGrid .player-card h4{font-size:1em;line-height:normal;overflow-wrap:normal}
+html[data-league-next] #playersGrid .player-card .price{color:#76e9b5}
+html[data-league-next][data-theme=light] #playersGrid .player-card .price{color:var(--ln-success)}
+html[data-league-next] #playersGrid .market-player-wrap{line-height:normal}
+html[data-league-next] #playersGrid .market-player-wrap .soft-btn{min-height:0;font:inherit;font-size:13px;font-weight:400;border-radius:12px}
+@media(min-width:961px) and (max-width:1400px) and (pointer:coarse){
+ html[data-league-next=main]:has(#playersPage.active) .sidebar{width:250px;flex-basis:250px}
+ html[data-league-next=main]:has(#playersPage.active) .main{padding-inline:14px 0}
+ html[data-league-next=main] #playersPage{width:min(1320px,calc(100vw - 264px))}
+}
+@media(max-width:960px){html[data-league-next=main] #playersPage{width:100%}}
+@media(max-width:640px){html[data-league-next] #playersGrid .player-card h4{font-size:13px;overflow-wrap:anywhere}}
