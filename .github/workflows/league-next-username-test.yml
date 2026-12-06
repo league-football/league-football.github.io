@@ -1,0 +1,60 @@
+name: League Next username sandbox QA
+on:
+  push:
+    branches: ['preview/username-settings']
+permissions:
+  contents: read
+jobs:
+  validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          node <<'JS'
+          const assert=require('node:assert/strict');
+          const {normalize,Registry}=require('./experimental/league-next/account/username-demo.js');
+          let tests=0;
+          function eq(a,b){assert.equal(a,b);tests++}
+          for(let i=0;i<1000;i++){
+            const r=new Registry(),name='player'+i;
+            eq(normalize(' '+name.toUpperCase()+' '),name);
+            eq(r.change('demo-player',name,true),'success');
+            eq(r.change('demo-other',name.toUpperCase(),true),'duplicate');
+            eq(r.change('demo-player',name,true),'unchanged');
+            eq(r.change('demo-player','another'+i,false),'unauthorized');
+            eq(r.change('unknown',name,true),'unauthorized');
+            eq(r.accounts.get('demo-player'),name);
+            eq(r.accounts.get('demo-other'),'demo_taken');
+            eq(r.change('demo-player','demo_taken',true),'duplicate');
+            eq(r.change('demo-player','admin'+i,true),'invalid');
+            eq(r.change('demo-player','x..'+i,true),'invalid');
+            eq(r.change('demo-player','a'.repeat(25)+i,true),'invalid');
+            eq(r.change('demo-player','<'+i+'>',true),'invalid');
+            eq(r.change('demo-player','نام'+i,true),'invalid');
+            eq(r.accounts.size,2);
+            eq(r.names.size,2);
+          }
+          for(const n of [null,undefined,123,{},[], '', 'ab','1abc','a b','a_b.','p-0123456789abcdef','system','ROOT','admin','support','a\u200bb','a@b.com'])eq(normalize(n),null);
+          console.log('PASS '+tests+' assertions: synthetic registry only');
+          JS
+  browser:
+    strategy:
+      matrix:
+        browser: [chromium, webkit, firefox]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - env:
+          BROWSER: ${{ matrix.browser }}
+        run: |
+          node <<'JS'
+          const {chromium,webkit,firefox}=require('playwright'),assert=require('node:assert/strict'),http=require('http'),fs=require('fs'),path=require('path');
+          const root=path.resolve('experimental/league-next');
+          const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://localhost');const f=path.resolve(root,'.'+u.pathname+(u.pathname.endsWith('/')?'index.html':''));if(!f.startsWith(root+path.sep)||!fs.existsSync(f)){res.writeHead(404);res.end();return}res.setHeader('Content-Type',f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.js')?'application/javascript':f.endsWith('.css')?'text/css':'application/octet-stream');res.end(fs.readFileSync(f))});
+          (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const b=await ({chromium,webkit,firefox})[process.env.BROWSER].launch();try{for(const width of [390,1440]){const p=await b.newPage({viewport:{width,height:900}}),errors=[];p.on('pageerror',e=>errors.push(String(e)));await p.goto('http://127.0.0.1:'+server.address().port+'/account/');await p.locator('#demoEnter').click();await p.locator('#candidate').fill('DEMO_TAKEN');await p.locator('#confirmDemo').check();await p.locator('#rename button').click();assert.equal(await p.locator('#feedback').textContent(),'این نام کاربری قبلاً انتخاب شده است.');await p.locator('#candidate').fill('TestPlayer10');await p.locator('#confirmDemo').check();await p.locator('#rename button').click();assert.equal(await p.locator('#current').textContent(),'testplayer10');await p.locator('#demoExit').click();await p.locator('#demoEnter').click();assert.equal(await p.locator('#current').textContent(),'testplayer10');assert.deepEqual(errors,[]);await p.close();console.log('PASS account UI '+width)}}finally{await b.close();server.close()}})().catch(e=>{console.error(e);process.exit(1)});
+          JS
