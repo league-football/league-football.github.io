@@ -1,0 +1,1545 @@
+<!doctype html>
+<html lang="fa" dir="rtl" data-league-next="main">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>لیگ فوتبال | مرکز رسمی مسابقات</title><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta http-equiv="Cache-Control" content="no-store"><meta name="theme-color" content="#0b1720"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="apple-touch-icon" sizes="512x512" href="/league-icon-v2.webp">
+  <link rel="icon" type="image/webp" sizes="512x512" href="/league-icon-v2.webp" />
+  <style>
+    :root{
+      --bg1:#fff7fb;
+      --bg2:#fef2f7;
+      --pink:#ff4fa0;
+      --pink-2:#ff8fc4;
+      --pink-3:#ffd7ea;
+      --violet:#d8b8ff;
+      --ink:#24172a;
+      --muted:#775f72;
+      --line:rgba(255,255,255,.38);
+      --line-2:rgba(255,132,193,.18);
+      --glass:rgba(255,255,255,.42);
+      --glass-strong:rgba(255,255,255,.62);
+      --shadow:0 18px 40px rgba(170, 66, 123, .14);
+      --shadow-soft:0 12px 28px rgba(170, 66, 123, .10);
+      --radius:28px;
+      --radius-sm:18px;
+      --success:#1ba672;
+      --warning:#f39c12;
+      --danger:#df4d6b;
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{
+      margin:0;
+      min-height:100vh;
+      font-family: Vazirmatn, Tahoma, Arial, sans-serif;
+      color:var(--ink);
+      background:
+        radial-gradient(circle at 12% 10%, rgba(255,173,214,.66), transparent 24%),
+        radial-gradient(circle at 88% 12%, rgba(216,184,255,.56), transparent 26%),
+        radial-gradient(circle at 50% 82%, rgba(255,228,240,.9), transparent 30%),
+        linear-gradient(180deg, #fffafd 0%, #fff6fb 45%, #fff2f8 100%);
+      overflow-x:hidden;
+    }
+    body::before, body::after{
+      content:"";
+      position:fixed;
+      inset:auto;
+      width:300px;height:300px;
+      border-radius:50%;
+      filter:blur(26px);
+      opacity:.55;
+      z-index:0;
+      pointer-events:none;
+    }
+    body::before{top:-90px;right:-70px;background:rgba(255,144,196,.45)}
+    body::after{bottom:-110px;left:-80px;background:rgba(199,162,255,.38)}
+    a{color:inherit;text-decoration:none}
+    .app{display:flex;min-height:100vh;position:relative;z-index:1}
+    .sidebar{
+      width:300px;flex:0 0 300px;padding:26px 18px 26px 20px;
+      position:sticky;top:0;height:100vh;
+    }
+    .glass{
+      background:var(--glass);
+      border:1px solid rgba(255,255,255,.52);
+      box-shadow:var(--shadow);
+      backdrop-filter:blur(26px) saturate(150%);
+      -webkit-backdrop-filter:blur(26px) saturate(150%);
+    }
+    .sidebar-card{
+      height:100%;border-radius:34px;padding:22px 18px 18px;
+      display:flex;flex-direction:column;gap:18px;
+    }
+    .brand{
+      display:flex;align-items:center;gap:14px;padding:6px 8px 12px;
+    }
+    .brand-logo{
+      width:54px;height:54px;border-radius:20px;
+      background:linear-gradient(135deg, rgba(255,79,160,.95), rgba(255,183,217,.8));
+      display:grid;place-items:center;font-size:24px;color:#fff;
+      box-shadow:0 12px 26px rgba(255,79,160,.22);
+    }
+    .brand h1{margin:0;font-size:20px}
+    .brand p{margin:4px 0 0;color:var(--muted);font-size:12px;line-height:1.8}
+    .menu-title,.small-title{
+      padding:0 10px;color:#916b86;font-size:12px;font-weight:700;letter-spacing:.2px
+    }
+    .nav{display:grid;gap:10px}
+    .nav button{
+      border:0;outline:0;background:transparent;color:var(--ink);
+      padding:14px 16px;border-radius:22px;display:flex;align-items:center;gap:12px;
+      font-size:14px;font-weight:700;transition:.22s ease;cursor:pointer;text-align:right;
+    }
+    .nav button .ico{
+      width:34px;height:34px;border-radius:14px;display:grid;place-items:center;
+      background:rgba(255,255,255,.42);box-shadow:inset 0 1px 0 rgba(255,255,255,.7);
+      font-size:16px;
+    }
+    .nav button.active, .nav button:hover{
+      background:linear-gradient(135deg, rgba(255,255,255,.74), rgba(255,226,239,.8));
+      box-shadow:var(--shadow-soft);
+      transform:translateY(-1px);
+    }
+    .nav button.active .ico, .nav button:hover .ico{
+      background:linear-gradient(135deg, rgba(255,89,163,.95), rgba(255,176,217,.82));
+      color:#fff;
+    }
+    .sidebar-foot{margin-top:auto;display:grid;gap:10px}
+    .mini-note{
+      padding:16px;border-radius:22px;background:rgba(255,255,255,.38);border:1px solid rgba(255,255,255,.42);
+      color:var(--muted);font-size:12px;line-height:1.9;
+    }
+    .main{flex:1;min-width:0;padding:28px 24px 38px 0}
+    .shell{max-width:1320px;margin:0 auto;display:grid;gap:20px}
+    .topbar{
+      display:flex;align-items:center;justify-content:space-between;gap:16px;
+      padding:14px 18px;border-radius:28px;
+    }
+    .crumb{font-size:13px;color:var(--muted)}
+    .crumb b{color:var(--ink);font-size:15px}
+    .top-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    .pill{
+      display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border-radius:999px;
+      background:rgba(255,255,255,.52);border:1px solid rgba(255,255,255,.55);font-size:12px;
+      color:var(--muted);font-weight:700;
+    }
+    .page{display:none;gap:20px}
+    .page.active{display:grid}
+    .hero{
+      border-radius:34px;padding:28px;display:grid;grid-template-columns:1.4fr .95fr;gap:18px;overflow:hidden;position:relative;
+    }
+    .hero::before{
+      content:"";position:absolute;inset:auto -50px -60px auto;width:220px;height:220px;border-radius:50%;
+      background:radial-gradient(circle, rgba(255,179,213,.55), transparent 65%);
+      pointer-events:none;
+    }
+    .hero h2{margin:0 0 10px;font-size:33px;line-height:1.35}
+    .hero p{margin:0;color:var(--muted);line-height:2;font-size:14px}
+    .hero-badges,.badges{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+    .badge{
+      padding:10px 14px;border-radius:999px;background:rgba(255,255,255,.48);border:1px solid rgba(255,255,255,.55);
+      font-size:12px;font-weight:700;color:#7d5470;
+    }
+    .stats-grid,.info-grid,.cards-2,.cards-3,.cards-4{display:grid;gap:18px}
+    .stats-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+    .cards-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .cards-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .cards-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+    .info-grid{grid-template-columns:1.2fr .8fr}
+    .card{
+      border-radius:30px;padding:20px;position:relative;overflow:hidden;
+    }
+    .card::after{
+      content:"";position:absolute;inset:0;background:linear-gradient(180deg, rgba(255,255,255,.13), rgba(255,255,255,0));pointer-events:none;
+    }
+    .stat-card{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:122px}
+    .stat-card small{display:block;color:var(--muted);font-size:12px;margin-bottom:8px}
+    .stat-card strong{font-size:34px;display:block}
+    .orb{
+      width:62px;height:62px;border-radius:22px;display:grid;place-items:center;font-size:24px;color:#fff;
+      background:linear-gradient(135deg, rgba(255,79,160,.95), rgba(255,178,216,.78));
+      box-shadow:0 14px 26px rgba(255,79,160,.22);
+    }
+    .section-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+    .section-title h3{margin:0;font-size:18px}
+    .section-title p{margin:4px 0 0;color:var(--muted);font-size:12px}
+    .soft-btn{
+      border:0;background:rgba(255,255,255,.52);border:1px solid rgba(255,255,255,.55);color:#7c5670;
+      padding:9px 14px;border-radius:16px;font-weight:700;font-size:12px;cursor:pointer;
+    }
+    .standings{display:grid;gap:12px}
+    .team-row{
+      padding:14px;border-radius:22px;background:rgba(255,255,255,.38);border:1px solid rgba(255,255,255,.48);
+      display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;
+    }
+    .rank{
+      width:44px;height:44px;border-radius:16px;display:grid;place-items:center;font-weight:800;
+      background:linear-gradient(135deg, rgba(255,255,255,.85), rgba(255,226,239,.8));
+      color:#9f416f
+    }
+    .team-row h4{margin:0 0 6px;font-size:16px}
+    .team-row p{margin:0;color:var(--muted);font-size:12px}
+    .progress{height:10px;border-radius:999px;background:rgba(255,255,255,.6);overflow:hidden;margin-top:10px}
+    .progress span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--pink),var(--pink-2))}
+    .points{font-size:24px;font-weight:800;text-align:left}
+    .muted{color:var(--muted)}
+    .list{display:grid;gap:12px}
+    .match-item,.timeline-item,.loan-item,.history-item,.rule-item,.captain-card,.team-card,.player-card,.removed-card{
+      padding:16px;border-radius:22px;background:rgba(255,255,255,.38);border:1px solid rgba(255,255,255,.48);
+    }
+    .match-item{display:grid;gap:12px}
+    .match-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+    .fixture{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px}
+    .club{font-weight:800;font-size:16px}
+    .club.left{text-align:left}
+    .score{
+      min-width:74px;padding:10px 14px;border-radius:18px;text-align:center;font-size:18px;font-weight:800;
+      background:linear-gradient(135deg, rgba(255,255,255,.92), rgba(255,233,242,.85));
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.8);
+    }
+    .tag{
+      display:inline-flex;align-items:center;gap:6px;padding:7px 10px;border-radius:999px;
+      font-size:11px;font-weight:800;background:rgba(255,255,255,.58);color:#885d79;border:1px solid rgba(255,255,255,.55);
+    }
+    .table-wrap{overflow:auto}
+    table{width:100%;border-collapse:separate;border-spacing:0 10px;min-width:730px}
+    th{font-size:12px;color:#8c6580;padding:0 12px 8px}
+    td{
+      padding:14px 12px;background:rgba(255,255,255,.38);border-top:1px solid rgba(255,255,255,.5);
+      border-bottom:1px solid rgba(255,255,255,.5);font-size:14px
+    }
+    td:first-child{border-right:1px solid rgba(255,255,255,.5);border-radius:18px 0 0 18px}
+    td:last-child{border-left:1px solid rgba(255,255,255,.5);border-radius:0 18px 18px 0}
+    .team-card h4,.player-card h4,.captain-card h4,.removed-card h4{margin:0 0 8px}
+    .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+    .chip{
+      padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.54);border:1px solid rgba(255,255,255,.52);
+      font-size:12px;font-weight:700;color:#6e5266
+    }
+    .captain-banner{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+    .captain-name{font-size:18px;font-weight:800}
+    .meta{display:grid;gap:6px;color:var(--muted);font-size:12px;line-height:1.9}
+    .filters{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+    .searchbox, .selectbox{
+      height:46px;padding:0 16px;border-radius:18px;border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.48);
+      color:var(--ink);outline:0;min-width:0
+    }
+    .searchbox{width:320px;max-width:100%}
+    .players-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+    .player-top{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+    .avatar{
+      width:48px;height:48px;border-radius:18px;display:grid;place-items:center;font-weight:800;color:#fff;
+      background:linear-gradient(135deg, rgba(255,79,160,.95), rgba(255,176,217,.82));
+      box-shadow:0 10px 20px rgba(255,79,160,.2)
+    }
+    .price{font-size:13px;font-weight:800;color:#9d3f71}
+    .empty{padding:28px;text-align:center;color:var(--muted);line-height:1.9}
+    .rules{display:grid;gap:14px}
+    .rule-item h4,.history-item h4{margin:0 0 8px;font-size:15px}
+    .rule-item p,.history-item p,.timeline-item p,.loan-item p,.removed-card p{margin:0;color:var(--muted);line-height:1.95;font-size:13px}
+    .timeline{display:grid;gap:14px}
+    .timeline-item .date{display:inline-flex;margin-bottom:10px}
+    .result-list{display:grid;gap:8px;margin-top:12px}
+    .result-list li{font-size:13px;color:var(--ink);line-height:1.9}
+    .notice{
+      padding:18px 20px;border-radius:22px;background:linear-gradient(135deg, rgba(255,255,255,.72), rgba(255,238,245,.74));
+      border:1px solid rgba(255,255,255,.55);font-size:13px;line-height:2;color:#7a5a70
+    }
+    .footer-note{padding:18px 20px;font-size:12px;color:#8d6881;line-height:2}
+    .mobile-bar{display:none}
+
+    @media (max-width:1200px){
+      .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .cards-3,.players-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .hero{grid-template-columns:1fr}
+      .info-grid{grid-template-columns:1fr}
+    }
+    @media (max-width:960px){
+      .app{display:block}
+      .sidebar{display:none}
+      .main{padding:18px 12px 94px}
+      .shell{max-width:100%}
+      .topbar{border-radius:24px}
+      .cards-2,.cards-4,.players-grid{grid-template-columns:1fr}
+      .stats-grid{grid-template-columns:1fr 1fr}
+      .mobile-bar{
+        display:grid;grid-template-columns:repeat(6,1fr);gap:8px;position:fixed;left:10px;right:10px;bottom:10px;z-index:9;
+        padding:10px;border-radius:24px;background:rgba(255,255,255,.48);backdrop-filter:blur(24px) saturate(150%);-webkit-backdrop-filter:blur(24px) saturate(150%);
+        border:1px solid rgba(255,255,255,.62);box-shadow:var(--shadow);
+      }
+      .mobile-bar button{border:0;background:transparent;color:#7b5d72;font-size:11px;font-weight:700;display:grid;place-items:center;gap:5px;padding:6px 0;border-radius:14px}
+      .mobile-bar button span:first-child{font-size:18px}
+      .mobile-bar button.active{background:rgba(255,255,255,.65);color:#d04f90}
+    }
+    @media (max-width:640px){
+      .hero{padding:22px}
+      .hero h2{font-size:26px}
+      .stats-grid{grid-template-columns:1fr}
+      .filters{align-items:stretch}
+      .searchbox,.selectbox{width:100%}
+      .fixture{grid-template-columns:1fr;gap:8px}
+      .club,.club.left{text-align:center}
+      .score{justify-self:center}
+      table{min-width:620px}
+    }
+  
+:root{color-scheme:dark;--ink:#f2f7f6;--muted:#aabbbf;--pink:#38dfa0;--pink-2:#69c6ed;--glass:rgba(21,36,45,.69);--glass-strong:rgba(26,44,55,.88);--shadow:0 20px 55px #0005;--shadow-soft:0 10px 24px #0003;--line:rgba(170,220,220,.15)}
+body{background:radial-gradient(ellipse at 9% 0%,#153c3a 0%,transparent 42%),radial-gradient(ellipse at 90% 15%,#182e49 0%,transparent 48%),linear-gradient(145deg,#071419,#0b1720 55%,#0a1e22);background-attachment:fixed}
+body::before{background:#166a65;opacity:.23;filter:blur(70px)}body::after{background:#225da0;opacity:.25;filter:blur(80px)}
+.glass{background:linear-gradient(140deg,rgba(49,75,85,.42),rgba(14,29,39,.76));border:1px solid #bdefff22;box-shadow:inset 0 1px 0 #ffffff13,0 16px 40px #0003;backdrop-filter:blur(24px) saturate(135%);-webkit-backdrop-filter:blur(24px) saturate(135%)}
+.brand-logo,.orb,.avatar,.nav button.active .ico,.nav button:hover .ico{background:linear-gradient(140deg,#71f3ba,#24a984);color:#08251d;box-shadow:0 8px 26px #23dca124}
+.nav button.active,.nav button:hover{background:linear-gradient(125deg,#2c765c55,#254b6055);box-shadow:inset 0 0 0 1px #77eac535;color:#a8ffdb}.nav button .ico,.mini-note,.pill,.badge,.tag,.chip,.soft-btn,.rank,.team-row,.match-item,.timeline-item,.loan-item,.history-item,.rule-item,.captain-card,.team-card,.player-card,.removed-card,td{background:rgba(178,224,230,.055);border-color:#bdefff20;color:var(--ink)}
+.menu-title,.small-title,.footer-note,th,.price,.crumb,.pill,.tag,.chip,.soft-btn,.badge{color:#a5c9ca}.price{color:#76e9b5}.rank{color:#65e8ae}.score{background:#0b1c25;color:#effff8;box-shadow:inset 0 1px 0 #ffffff20}.progress{background:#07171d}.hero::before{background:radial-gradient(circle,#31b99430,transparent 70%)}.notice{background:#183c3b55;border:1px solid #7af0c02b;color:#b9d8d1}.searchbox,.selectbox,input,select,textarea{background:#0b1a23;color:var(--ink);border:1px solid #a9d8e52b}.mobile-bar{background:rgba(10,25,33,.88);border-color:#a9d8e53b;box-shadow:0 10px 35px #0008}.mobile-bar button{color:#a7b9bf}.mobile-bar button.active{background:#2ad99a24;color:#75efb7}.card::after{background:linear-gradient(145deg,#ffffff06,transparent 50%)}
+.player-card{cursor:pointer;transition:transform .18s,border-color .18s;text-align:right;width:100%;font:inherit}.player-card:hover{transform:translateY(-3px);border-color:#6bf2be88}.player-card:focus-visible,button:focus-visible{outline:2px solid #77edc4;outline-offset:3px}.primary-action{font:inherit;font-weight:bold;background:#64e6ac;color:#08241b;border:0;border-radius:14px;padding:12px 18px;cursor:pointer}.primary-action:hover{background:#91f5c8}.soft-btn{font:inherit;font-size:13px}.profile-hero{display:flex;align-items:center;gap:22px;flex-wrap:wrap;padding:26px;border-radius:28px}.profile-hero .avatar{width:88px;height:88px;font-size:35px;border-radius:28px}.profile-hero h2{margin:0 0 8px;font-size:28px}.profile-hero .profile-heading{flex:1;min-width:120px}.profile-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.profile-stat{padding:18px;border-radius:20px;background:#a5d9df0b;border:1px solid #bdefff19}.profile-stat b{display:block;font-size:24px;margin-top:8px;color:#8aefc5}.profile-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.profile-field{padding:13px;border-bottom:1px solid #a9d8e51a;min-width:0;overflow-wrap:anywhere}.profile-field span,.field-label{display:block;color:var(--muted);font-size:12px;margin-bottom:8px}.profile-field strong{font-size:15px;line-height:1.9}.profile-field input,.profile-field select,.profile-field textarea{width:100%;padding:12px;border-radius:12px;font:inherit;font-size:16px;min-width:0}.profile-field textarea{min-height:78px;resize:vertical}.profile-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.form-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.form-actions button{min-height:44px}.status-message{color:#86eabf;min-height:20px;font-size:13px}.top-actions .pill:first-child{color:#79e7b5}.nav{gap:4px}.nav button{padding:10px 12px}.sidebar-card{overflow:auto}.more-menu{display:none;position:fixed;bottom:90px;left:12px;right:12px;z-index:10;padding:14px;border-radius:22px;gap:8px}.more-menu.open{display:grid}.more-menu button{min-height:44px}.admin-panel{display:grid;gap:14px}.admin-panel .soft-btn{cursor:pointer}.captain-card .captain-name{color:#e9fff7}
+@media(max-width:960px){.main{padding-bottom:calc(105px + env(safe-area-inset-bottom))}.mobile-bar{bottom:calc(10px + env(safe-area-inset-bottom));grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}.mobile-bar button{min-height:48px;font-size:10px}.cards-3,.players-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.topbar{flex-wrap:wrap}.top-actions{gap:6px}.top-actions .pill{padding:7px 10px}.hero h2{font-size:25px}}
+@media(max-width:640px){.main{padding-top:12px}.shell,.page{gap:12px}.card{padding:15px;border-radius:22px}.hero{padding:16px;border-radius:24px}.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.stat-card{min-height:94px}.stat-card strong{font-size:25px}.orb{width:36px;height:36px;font-size:17px;border-radius:12px}.cards-3{grid-template-columns:1fr}.players-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.player-card{padding:12px}.player-top{gap:8px}.player-top h4{font-size:13px;overflow-wrap:anywhere}.player-top .avatar{width:34px;height:34px;border-radius:12px;flex-shrink:0}.price{font-size:12px}.profile-fields{grid-template-columns:1fr}.profile-stats{gap:7px}.profile-stat{padding:12px}.profile-stat b{font-size:19px}.profile-hero{padding:18px;gap:12px}.profile-hero .avatar{width:60px;height:60px;font-size:24px}.profile-hero h2{font-size:23px}.fixture{grid-template-columns:1fr auto 1fr}.club,.club.left{font-size:15px}.top-actions .pill:first-child{display:none}.topbar .pill{font-size:10px}.team-row{padding:10px;gap:8px}.points{font-size:20px}.rank{width:35px;height:35px}.section-title h3{font-size:16px}.section-title{flex-wrap:wrap}}
+
+[hidden]{display:none!important}.support-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.support-actions a{padding:10px 15px;border-radius:12px;background:#1f604e;color:#e3fff3;font-size:13px;font-weight:bold}.support-hours{white-space:pre-line;line-height:2}.admin-panel input,.admin-panel textarea,.admin-panel select{display:block;width:100%;padding:12px;border-radius:12px;font:inherit;margin:7px 0 12px}.admin-panel form{max-width:680px}.admin-panel textarea{min-height:100px;resize:vertical}.admin-panel label{display:block;color:#b8d5d3;font-size:13px}.admin-panel input[type=checkbox]{display:inline;width:auto}.admin-panel details{border:1px solid #bdefff22;border-radius:16px;padding:14px;margin:12px 0}.admin-panel summary{cursor:pointer;font-weight:bold}.admin-panel .editor-item{padding:12px;background:#0b1a23;border-radius:14px;margin:12px 0}.admin-panel .form-actions{margin-top:10px}.admin-panel .danger{color:#ffb1b1}.more-menu{max-height:70vh;overflow:auto}.online-status{white-space:normal}.news-text{white-space:pre-wrap;overflow-wrap:anywhere}.support-phone{direction:ltr;unicode-bidi:isolate;display:inline-block;font-weight:bold;font-variant-numeric:tabular-nums}.admin-panel input[data-field="phone"],.admin-panel input[data-field="call"],.admin-panel input[data-field="whatsapp"]{direction:ltr;text-align:left}.admin-panel .jalali-date{direction:ltr;text-align:center;font-variant-numeric:tabular-nums}.admin-panel button{min-height:42px}.profile-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+
+/* Stacked, labeled standings on every screen; no sideways scrolling. */
+.league-stat-list{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-width:0;width:100%}
+.league-stat-card{min-width:0;padding:16px;border:1px solid #bdefff35;border-radius:20px;background:rgba(178,224,230,.055)}
+.league-stat-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding-bottom:12px;border-bottom:1px solid #bdefff48}
+.league-stat-head h4{margin:0;min-width:0;overflow-wrap:anywhere;font-size:17px}
+.league-stat-rank{display:grid;place-items:center;min-width:34px;height:34px;padding:0 6px;border-radius:12px;color:#8aefc5;background:#2ad99a18;border:1px solid #77eac535;font-weight:800;font-variant-numeric:tabular-nums}
+.league-stat-highlight{font-weight:800;color:#8aefc5;white-space:nowrap;font-variant-numeric:tabular-nums}
+.league-stat-fields{margin:0;min-width:0}
+.league-stat-line{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #bdefff28}
+.league-stat-line:last-child{border-bottom:0;padding-bottom:2px}
+.league-stat-line dt,.league-stat-line dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.league-stat-line dt{color:#a5c9ca;font-size:13px}
+.league-stat-line dd{text-align:left;font-weight:700;font-size:15px;line-height:1.6}
+.league-stat-line.primary-stat dd{color:#8aefc5;font-size:18px}
+.league-profile-link{font:inherit;color:inherit;text-align:right;cursor:pointer;background:none;border:0;padding:4px 0;max-width:100%;overflow-wrap:anywhere}
+#tablePage>.card,#scorerTable,#scorerPlayers{min-width:0}
+@media(min-width:768px){.league-stat-card{padding:20px 24px}.league-stat-head h4{font-size:19px}.league-stat-line{padding:14px 0}.league-stat-line dt{font-size:14px}.league-stat-line dd{font-size:16px}}
+@media(max-width:480px){.league-stat-card{padding:12px}.league-stat-head{gap:7px}.league-stat-head h4{font-size:15px}.league-stat-rank{min-width:29px;height:29px}.league-stat-highlight{font-size:13px}.league-stat-line{gap:8px}.league-stat-line dd{font-size:14px}}
+
+
+/* Compact standings with aligned headers and visible grid lines. */
+.league-compact-wrap{width:100%;min-width:0}
+.league-compact{width:100%;min-width:0!important;table-layout:fixed;border-collapse:collapse;border-spacing:0;border:1px solid #bdefff40;direction:rtl}
+.league-compact th,.league-compact td{border:1px solid #bdefff40;border-radius:0!important;box-sizing:border-box;text-align:center;vertical-align:middle;white-space:normal;overflow-wrap:anywhere;padding:12px 6px}
+.league-compact th{background:#a5d9df0b;color:#b9d8d1;font-size:13px;font-weight:700}
+.league-compact td{font-size:14px;line-height:1.55;background:#a5d9df08}
+.league-compact tbody tr:nth-child(even) td{background:#a5d9df12}
+.league-compact .league-table-points{color:#8aefc5;font-weight:800;font-variant-numeric:tabular-nums}
+.league-table-link{font:inherit;font-weight:700;color:inherit;background:transparent;border:0;padding:4px 0;max-width:100%;overflow-wrap:anywhere;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.league-standings-table td:nth-child(2){white-space:nowrap;overflow-wrap:normal}
+@media(max-width:600px){.league-compact th,.league-compact td{padding:10px 3px;font-size:clamp(10px,2.9vw,13px)}.league-standings-table td:nth-child(5),.league-standings-table td:nth-child(7){font-size:clamp(10px,2.75vw,12px)}.league-compact .league-table-link{padding:4px 0}}
+@media(min-width:1000px){.league-compact th,.league-compact td{padding:15px 8px;font-size:15px}}
+
+
+/* Categorized management workspace and direct team profile editing. */
+.admin-workspace{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:20px;align-items:start;min-width:0}
+.admin-section-nav{display:grid;gap:8px;align-self:start;min-width:0}
+.admin-section-nav button{font:inherit;text-align:right;display:flex;align-items:center;gap:10px;padding:12px;border:1px solid #bdefff22;border-radius:14px;background:#a5d9df08;color:var(--ink);cursor:pointer;min-width:0}
+.admin-section-nav button.selected{background:#2ad99a1f;border-color:#64e6ac88;color:#a8ffdb}
+.admin-section-nav button span:last-child{min-width:0}
+.admin-section-nav b{font-size:13px;display:block}
+.admin-section-nav small{display:block;color:var(--muted);font-size:11px;line-height:1.55;margin-top:3px}
+.admin-tab-icon{font-size:19px;width:25px;flex-shrink:0;text-align:center;color:#8aefc5}
+.admin-section-content,.admin-section-pane{min-width:0}
+.admin-section-pane{display:grid;gap:12px}
+.admin-section-heading{border-bottom:1px solid #bdefff30;padding-bottom:12px}
+.admin-section-heading h3,.team-detail-toolbar h3{margin:0 0 6px}
+.admin-section-heading p,.team-detail-toolbar p{margin:0}
+.admin-section-pane details{margin:0}
+.admin-section-pane .editor-item{margin:8px 0}
+.admin-overview,.admin-team-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.admin-overview-stat,.admin-team-link{border:1px solid #bdefff30;background:#a5d9df0b;padding:15px 10px;border-radius:14px;min-width:0}
+.admin-overview-stat small,.admin-team-link small,.admin-team-link span{display:block;color:var(--muted);font-size:12px}
+.admin-overview-stat strong{font-size:25px;color:#8aefc5;display:block;margin-top:5px}
+.admin-team-link{font:inherit;color:var(--ink);text-align:right;cursor:pointer}
+.admin-team-link b{display:block;margin-bottom:8px;font-size:16px}
+.admin-team-link small{margin-top:12px;color:#8aefc5}
+.admin-quick-grid,.team-edit-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.team-detail-toolbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+#adminStatus:empty{display:none}
+#adminStatus:not(:empty){padding:10px;border:1px solid #bdefff30;border-radius:12px;background:#0b1a23}
+@media(max-width:1100px){.admin-workspace{grid-template-columns:minmax(0,1fr)}.admin-section-nav{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.admin-section-nav{gap:6px}.admin-section-nav button{padding:10px 7px;gap:6px}.admin-section-nav small{display:none}.admin-section-nav b{font-size:12px}.admin-tab-icon{width:20px;font-size:16px}.admin-overview,.admin-team-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.admin-team-link{padding:10px 7px}.admin-team-link b{font-size:14px}.admin-team-link small{font-size:10px}.team-edit-grid{grid-template-columns:minmax(0,1fr)}.admin-quick-grid{grid-template-columns:minmax(0,1fr)}}
+
+
+.dashboard-stat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.dashboard-stat-box{background:#a5d9df0b;border:1px solid #bdefff30;padding:14px;border-radius:16px;min-width:0;display:grid;gap:6px}
+.dashboard-stat-box strong{font-size:25px;color:#8aefc5;font-variant-numeric:tabular-nums}
+.dashboard-stat-box small,.dashboard-leader small{color:var(--muted);font-size:12px;line-height:1.6;display:block}
+.dashboard-stat-block{border-top:1px solid #bdefff30;margin-top:16px;padding-top:14px}
+.dashboard-stat-block h4{margin:0 0 10px}
+.dashboard-leader{width:100%;display:flex;justify-content:space-between;align-items:center;text-align:right;gap:10px;background:#a5d9df0b;color:var(--ink);border:1px solid #bdefff25;border-radius:12px;padding:12px;font:inherit;cursor:pointer;margin-bottom:8px;min-width:0}
+.dashboard-leader strong{color:#8aefc5;white-space:nowrap;font-size:14px}
+.dashboard-leader span{min-width:0;overflow-wrap:anywhere}
+.dashboard-stats-note{font-size:11px;line-height:1.8;margin-top:12px}
+@media(max-width:480px){.dashboard-stat-box{padding:10px}.dashboard-stat-box strong{font-size:21px}}
+
+/* Restricted captain transfer inbox */
+.market-unread{background:#70e7ad;color:#09251c;padding:2px 6px;border-radius:20px;font-size:11px;font-weight:bold}
+.market-player-wrap{display:flex;flex-direction:column;min-width:0;gap:6px}
+.market-player-wrap .player-card{flex:1}
+.market-player-actions{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin:8px 0;min-width:0}
+.market-player-actions button{font:inherit;font-size:12px;padding:8px 10px;min-height:36px}
+.market-sale-tag,.market-tag{display:inline-block;font-size:12px;color:#8aefc5;background:#2ad99a16;border:1px solid #65e9ad45;padding:5px 8px;border-radius:8px}
+.market-account-strip{display:flex;gap:12px;justify-content:space-between;align-items:center;padding:14px;background:#a5d9df0b;border:1px solid #bdefff30;border-radius:14px;margin-bottom:12px;flex-wrap:wrap}
+.market-account-strip small{display:block;color:var(--muted);font-size:12px;margin-top:6px}
+.market-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.market-tabs button{font:inherit;font-size:13px;border:1px solid #bdefff30;background:#a5d9df08;color:var(--ink);border-radius:11px;padding:10px 12px;cursor:pointer}
+.market-tabs button.selected{background:#2ad99a23;border-color:#76edb5;color:#a8ffdb}
+.market-list-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px}
+.market-request{padding:16px;border:1px solid #bdefff30;border-radius:17px;background:#a5d9df08;min-width:0;overflow-wrap:anywhere}
+.market-request h4{margin:8px 0}
+.market-request-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.market-request-head strong{color:#8aefc5;font-size:14px}
+.market-team-flow{display:flex;gap:12px;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #bdefff30;margin-bottom:8px;font-size:13px}
+.market-action-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0 0}
+.market-action-row button{font:inherit;min-height:40px}
+.market-action-row button:disabled,.market-player-actions button:disabled{opacity:.5;cursor:not-allowed}
+.market-log{border-bottom:1px solid #bdefff30;padding:12px 0;overflow-wrap:anywhere}
+.market-log p{font-size:13px;margin:6px 0}.market-log small{font-size:11px;color:var(--muted)}
+#marketStatus:empty{display:none}
+@media(max-width:600px){.market-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.market-tabs button{padding:10px 5px;font-size:12px}.market-player-actions button{width:100%}.market-player-actions{gap:4px}.market-sale-tag{font-size:11px}.market-request{padding:12px}}
+
+.brand-logo{overflow:hidden;padding:0!important;background:transparent!important;flex-shrink:0}.brand-logo img{display:block;width:100%;height:100%;object-fit:contain;border-radius:inherit}.top-league-logo{display:block;width:36px;height:36px;object-fit:contain;border-radius:9px;flex-shrink:0}@media(min-width:1051px){.top-league-logo{display:none}}@media(max-width:480px){.top-league-logo{width:32px;height:32px}}
+</style>
+<style>.auth-shell{width:min(100%,520px);margin:18px auto;padding:clamp(14px,3vw,26px);border:1px solid rgba(100,230,172,.24);border-radius:24px;background:rgba(6,23,33,.52);display:grid;gap:14px}.auth-brand{display:flex;align-items:center;gap:12px}.auth-brand img{width:54px;height:54px;border-radius:14px}.auth-brand h3,.auth-brand p{margin:0}.auth-switch{display:grid;grid-template-columns:1fr 1.5fr;gap:8px}.auth-switch .selected{background:#64e6ac;color:#08241b;font-weight:700}.auth-form{display:grid;gap:12px}.auth-label{display:grid;gap:6px}.auth-label input{width:100%;direction:ltr;text-align:left;min-height:44px;font-size:16px}.auth-form .primary-action{width:100%;min-height:48px}.auth-show{display:flex!important;align-items:center;gap:8px}.auth-show input{width:auto!important;min-height:0!important}.auth-shell details{margin:0}.auth-shell .soft-btn{min-height:44px}#adminStatus{white-space:pre-wrap;overflow-wrap:anywhere}</style><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-Variable-font-face.css"><link rel="stylesheet" href="/league-pro.css?v=3"><style>.connection-banner[hidden]{display:none!important}.connection-banner{display:flex;align-items:center;gap:12px;padding:13px 15px;border:1px solid #d5a25280;border-radius:16px;background:#302a22;color:#f6e5c4;min-width:0}.connection-symbol{display:grid;place-items:center;flex:none;width:29px;height:29px;border:1px solid #e6b96b;border-radius:50%;font-weight:800;color:#f7d391}.connection-copy{flex:1;min-width:0;overflow-wrap:anywhere}.connection-copy strong{font-size:14px}.connection-copy p{margin:4px 0 0;font-size:12px;line-height:1.75;color:#e3cda9}.connection-banner button{flex:none;min-height:44px}.connection-banner button:disabled{opacity:.55;cursor:default}@media(max-width:480px){.connection-banner{flex-wrap:wrap;gap:8px;padding:11px}.connection-banner .connection-copy{flex-basis:calc(100% - 40px)}.connection-banner button{width:100%}}</style><link rel="stylesheet" href="/league-expansion.css?v=1"><style>.c47-pending-links{display:flex;flex-wrap:wrap;gap:6px}.c47-pending h3{margin:0 0 6px}.c47-pending p{margin:0 0 8px}.c47-card{margin-block:12px}.c47-offer,.c47-approve{display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin:12px 0}.c47-offer label{flex:1;min-width:130px}.c47-approve label{display:flex;align-items:center;gap:8px;flex-basis:100%}.c47-stats{grid-template-columns:repeat(auto-fit,minmax(100px,1fr))}.c47-card details{margin-top:12px}</style><link rel="stylesheet" href="/survey/survey.css?v=62"><style id="tablet-navigation-responsive">#desktopNav,#moreMenu{min-width:0}#desktopNav .soft-btn,#moreMenu .soft-btn{min-height:44px;min-width:0;display:grid!important;place-items:center;overflow-wrap:anywhere}#desktopNav .ico{flex-shrink:0}#desktopNav button{min-width:0}#desktopNav button span:not(.ico){min-width:0;overflow-wrap:anywhere}@media(max-width:960px){#moreMenu{bottom:calc(100px + env(safe-area-inset-bottom));max-height:calc(100vh - 120px - env(safe-area-inset-bottom));max-height:min(70dvh,calc(100dvh - 120px - env(safe-area-inset-bottom)));overscroll-behavior:contain;-webkit-overflow-scrolling:touch;grid-auto-rows:minmax(44px,auto)}#moreMenu.open{display:grid}#mobileNav{left:calc(10px + env(safe-area-inset-left));right:calc(10px + env(safe-area-inset-right))}#moreMenu{left:calc(12px + env(safe-area-inset-left));right:calc(12px + env(safe-area-inset-right))}}@media(min-width:961px){#moreMenu.open{display:none}}@media(min-width:961px) and (max-width:1400px) and (pointer:coarse){.sidebar{width:250px;flex-basis:250px;padding:16px 10px 16px 12px}.sidebar-card{padding:16px 12px;gap:12px}.main{padding:18px 14px 24px 0}}</style>
+<link rel="stylesheet" href="league-motion.css?v=next-preview-1"><link rel="stylesheet" href="league-next.css?v=1"></head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="sidebar-card glass">
+        <div class="brand">
+          <div class="brand-logo"><img src="/league-icon-v2.webp" width="56" height="56" alt="لوگوی لیگ فوتبال مدرسه"></div>
+          <div>
+            <h1>لیگ فوتبال مدرسه</h1>
+            <p>مرکز مسابقات مدرسه<br>فصل ۱۴۰۵</p>
+          </div>
+        </div>
+
+        <div class="menu-title">راهنمای لیگ</div>
+        <nav class="nav" id="desktopNav">
+          <button data-page="dashboard"><span class="ico">⌂</span><span>داشبورد</span></button>
+          <button data-page="table"><span class="ico">▦</span><span>جدول لیگ</span></button>
+          <button data-page="matches"><span class="ico">⚽</span><span>بازی‌ها و برنامه</span></button>
+          <button data-page="players"><span class="ico">👥</span><span>بازیکنان</span></button>
+          <button data-page="teams"><span class="ico">🛡️</span><span>تیم‌ها</span></button>
+          <button data-page="analytics"><span class="ico">▥</span><span>آمار و رکوردها</span></button>
+          <button data-page="contracts"><span class="ico">▤</span><span>قراردادها</span></button>
+          <button data-page="transfers"><span class="ico">⇄</span><span>نقل‌وانتقالات</span></button>
+          <button data-page="market"><span class="ico">✉</span><span>مرکز معاملات</span><span class="market-unread" hidden></span></button>
+          <button data-page="news"><span class="ico">▤</span><span>اخبار لیگ</span></button>
+          <button data-page="draw"><span class="ico">🎲</span><span>قرعه‌کشی</span></button>
+          <button data-page="rules"><span class="ico">📘</span><span>قوانین و تاریخچه</span></button>
+          <button data-page="support"><span class="ico">☎</span><span>پشتیبانی</span></button>
+          <a class="soft-btn" href="/account/" style="display:block;text-align:center">👤 حساب اختصاصی بازیکن</a>
+          <button data-page="admin"><span class="ico">⚙</span><span>پنل مدیریت</span></button>
+          <button data-page="settings"><span class="ico">⚙</span><span>تنظیمات و نصب</span></button>
+        </nav>
+
+        
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="shell">
+        <header class="topbar glass">
+          <div>
+            <div class="crumb">لیگ فوتبال مدرسه / <b id="crumb">داشبورد</b></div>
+          </div>
+          <div class="top-actions"><button class="soft-btn notice-bell" id="noticeBell" type="button" aria-label="مرکز اعلان‌ها"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="noticeUnread" hidden></span></button><button class="soft-btn" id="appSettingsShortcut" type="button" aria-label="تنظیمات نمایش و نصب">⚙ تنظیمات</button><img class="top-league-logo" src="/league-icon-v2.webp" width="36" height="36" alt="لوگوی لیگ">
+            <div class="pill">● مرکز فوتبال</div>
+            <div class="pill" id="datePill">📅</div>
+            <div class="pill">🏁 هدف قهرمانی: رسیدن به ۱۰۰ امتیاز</div>
+          </div>
+        </header>
+        <section id="connectionBanner" class="connection-banner" hidden aria-live="polite" aria-atomic="true"><div class="connection-symbol" aria-hidden="true">!</div><div class="connection-copy"><strong id="connectionTitle"></strong><p id="connectionDetail"></p></div><button type="button" class="soft-btn" id="connectionRetry">تلاش مجدد</button></section>
+
+        <section class="page active" id="dashboardPage"><div class="notice">نسخه آزمایشی تعاملی · داده‌های عمومی واقعی · بدون ورود یا ثبت اطلاعات</div>
+          <section class="sv-banner" aria-label="نظرسنجی لیگ"><div><small>صدای بازیکنان و اعضای لیگ · فصل ۱۴۰۵</small><h2>نظرسنجی رسمی لیگ فوتبال مدرسه</h2><p>نظر شما درباره مسابقات، مسئولان، داوری و سایت؛ برای بهتر شدن لیگ.</p><small>۳۴ سؤال · داوطلبانه · ثبت واقعی با لینک مشترک</small></div><a href="/survey/">شرکت در نظرسنجی ←</a></section>
+          <section class="hero glass">
+            <div>
+              <h2>مرکز رسمی مسابقات فوتبال</h2>
+              <p>
+                جدول رسمی، نتایج مسابقات، رقابت قهرمانی و آخرین اخبار لیگ؛ همه در یک مرکز.
+              </p>
+              <div class="hero-badges" id="heroBadges"></div>
+            </div>
+            <div class="card glass" style="border-radius:28px; padding:18px;">
+              <div class="section-title">
+                <div>
+                  <h3>رقابت برای قهرمانی</h3>
+                  <p>وضعیت فعلی لیگ · هدف نهایی ۱۰۰ امتیاز</p>
+                </div>
+              </div>
+              <div class="standings" id="dashboardStandings"></div>
+            </div>
+          </section>
+
+          <section class="stats-grid" id="statsGrid"></section><div class="card glass" id="favoriteTeamPanel"></div><div class="card glass" id="nextKickoffPanel"></div><section class="cards-2"><div class="card glass"><div class="section-title"><h3>منتخبان هفته</h3></div><div id="weeklySpotlight"></div></div><div class="card glass"><div class="section-title"><h3>روند پیشرفت تیم‌ها</h3></div><div id="seasonProgress"></div></div></section>
+
+          <section class="info-grid">
+            <div class="card glass">
+              <div class="section-title">
+                <div>
+                  <h3>برنامه و نتایج هفته</h3>
+                  <p>آخرین مسابقات ثبت‌شده</p>
+                </div>
+                <button class="soft-btn" data-page-link="matches">مشاهده همه</button>
+              </div>
+              <div class="list" id="nextMatches"></div>
+            </div>
+
+            <div class="card glass">
+              <div class="section-title">
+                <div>
+                  <h3>کاپیتان‌ها</h3>
+                  <p>مرجع ارتباطی تیم‌ها</p>
+                </div>
+              </div>
+              <div class="list" id="captainsList"></div>
+            </div>
+          </section>
+
+          <section class="cards-2">
+            <div class="card glass">
+              <div class="section-title">
+                <div>
+                  <h3>آمار فصل</h3>
+                  <p>فقط داده‌های قطعی نمایش داده می‌شوند</p>
+                </div>
+              </div>
+              <div id="dashboardStats" aria-live="polite"></div><p class="muted dashboard-stats-note">آمار فصل بر اساس نتایج ساختاریافته و ثبت‌شده محاسبه می‌شود.</p>
+            </div>
+            <div class="card glass">
+              <div class="section-title">
+                <div>
+                  <h3>اطلاعیه‌های مهم</h3>
+                  <p>آخرین اطلاعیه‌های لیگ</p>
+                </div>
+              </div>
+              <div class="rules" id="quickNotes"></div>
+            </div>
+          </section>
+        </section>
+
+        <section class="page" id="tablePage">
+          <div class="card glass">
+            <div class="section-title">
+              <div>
+                <h3>جدول رسمی لیگ</h3>
+                <p>آخرین اطلاعات اعلام‌شده مدیران</p>
+                <a class="soft-btn" href="/archive-1405/" style="display:inline-block;margin-top:8px;text-decoration:none">آرشیو تاریخی لیگ ۱۴۰۵ ←</a>
+              </div>
+            </div>
+            <div class="league-compact-wrap"><table class="league-compact league-standings-table" aria-label="جدول رسمی لیگ"><colgroup><col style="width:8%"><col style="width:13%"><col style="width:14%"><col style="width:11%"><col style="width:21%"><col style="width:15%"><col style="width:18%"></colgroup><thead><tr><th scope="col">رتبه</th><th scope="col">تیم</th><th scope="col">امتیاز</th><th scope="col">جام</th><th scope="col">بودجه</th><th scope="col">پیشرفت</th><th scope="col">کاپیتان</th></tr></thead><tbody id="tableBody"></tbody></table></div>
+          </div>
+
+          <div class="card glass"><div class="section-title"><h3>تاریخچه رتبه تیم‌ها</h3></div><div id="rankHistoryPanel"></div></div><div class="card glass"><div class="section-title"><div><h3>⚽ جدول آقای گلی</h3><p>مجموع گل‌های ثبت‌شده بازیکنان</p></div></div><div id="scorerTable"></div></div><div class="cards-3">
+            <div class="card glass">
+              <div class="section-title"><div><h3>هدف قهرمانی</h3><p>اولین تیمی که به ۱۰۰ برسد</p></div></div>
+              <div class="standings" id="raceTo100"></div>
+            </div>
+            <div class="card glass">
+              <div class="section-title"><div><h3>بودجه‌ها</h3><p>قوانین مصوب از ۱ آذر</p></div></div>
+              <div class="rules">
+                <div class="rule-item"><h4>بودجه فعلی ثبت‌شده</h4><p><span id="budgetSummary"></span></p></div>
+                <div class="rule-item"><h4>ریست ماهانه</h4><p>در ابتدای هر ماه بودجه دقیقاً روی ۱۰ میلیون تومان تنظیم می‌شود و موجودی قبلی منتقل نمی‌شود.</p></div>
+                <div class="rule-item"><h4>امتیاز مستقل از بودجه</h4><p>نقل‌وانتقالات امتیاز جدول لیگ را کم یا زیاد نمی‌کنند.</p></div>
+              </div>
+            </div>
+            <div class="card glass">
+              <div class="section-title"><div><h3>یادآوری</h3><p>نکات مهم مسابقات</p></div></div>
+              <div class="rules">
+                
+                <div class="rule-item"><h4>برنامه فصل</h4><p>تعداد مسابقات بر اساس برنامه رسمی لیگ تعیین و اعلام می‌شود.</p></div>
+                <div class="rule-item"><h4>امتیازدهی رسمی</h4><p>برد ۳ امتیاز، مساوی ۱ امتیاز و باخت ۰ امتیاز. با ثبت یا اصلاح نتیجه لیگ، امتیازات خودکار تغییر می‌کنند.</p></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="page" id="matchesPage">
+          <div>
+            <div class="card glass">
+              <div class="section-title"><div><h3>مسابقات پیش رو</h3><p>برنامه و نتایج هفته؛ تا انتشار قرعه هفته بعد</p></div></div>
+              <div class="stats-actions"><button class="soft-btn" data-page-link="analytics">آمار رودررو و مسیر جام</button><button type="button" class="soft-btn" id="exportWeekICS">افزودن برنامه هفته به تقویم</button></div><div class="list" id="schedule8Azar"></div><div id="matchAdminShortcut" hidden><button class="soft-btn" data-page-link="admin/matches">ثبت و ویرایش مسابقات ←</button></div>
+            </div>
+            <details class="card glass">
+              <summary>آرشیو قرعه ۲ و ۳ آذر ۱۴۰۵</summary><div class="section-title"><div><h3>آرشیو قرعه ۲ و ۳ آذر ۱۴۰۵</h3><p>برنامه گذشته، نه مسابقات پیش رو</p></div></div>
+              <div class="table-wrap">
+                <table style="min-width:540px">
+                  <thead>
+                    <tr>
+                      <th>زنگ تفریح</th>
+                      <th>دوشنبه ۲ آذر</th>
+                      <th>سه‌شنبه ۳ آذر</th>
+                    </tr>
+                  </thead>
+                  <tbody id="drawTable"></tbody>
+                </table>
+              </div>
+            </details>
+          </div>
+
+          <div class="card glass">
+            <div class="section-title"><div><h3>نتایج و آرشیو مسابقات</h3><p>نتایج ثبت‌شده و برنامه‌های گذشته</p></div></div>
+            <div class="timeline" id="historyTimeline"></div><div id="resultSavedNotice" class="status-message" role="status" aria-live="polite"></div>
+          </div>
+        </section>
+
+        <section class="page" id="teamsPage">
+          <div class="cards-3" id="teamsGrid"></div>
+          
+        </section>
+
+        <section class="page" id="teamDetailPage"><div class="profile-toolbar"><button class="soft-btn" data-page-link="teams">بازگشت به تیم‌ها</button><button class="soft-btn" data-page-link="table">جدول لیگ</button></div><div id="teamDetailContent" class="league-stat-list"></div></section>
+        <section class="page" id="contractsPage"><div id="contractsHost"></div></section><section class="page" id="contractDetailPage"><div class="profile-toolbar"><button type="button" class="soft-btn" data-page-link="contracts">بازگشت به قراردادها</button></div><div id="contractDetailHost"></div></section><section class="page" id="playersPage">
+          <div class="card glass">
+            <div class="section-title">
+              <div>
+                <h3>فهرست بازیکنان فعال</h3>
+                <p>آخرین پرونده‌های ثبت‌شده</p>
+              </div>
+            </div>
+            <div class="filters">
+              <input class="searchbox" id="playerSearch" placeholder="جست‌وجوی بازیکن..." />
+              <select class="selectbox" id="teamFilter">
+                <option value="all">همه تیم‌ها</option>
+                <option value="۸/۱">۸/۱</option>
+                <option value="۸/۲">۸/۲</option>
+                <option value="۸/۳">۸/۳</option>
+              </select>
+            </div>
+            <div class="players-grid" id="playersGrid" style="margin-top:16px"></div>
+          </div><div class="card glass"><div class="section-title"><div><h3>⚽ آقای گلی</h3><p>رتبه‌بندی بازیکنان بر اساس گل‌های ثبت‌شده</p></div></div><div id="scorerPlayers"></div></div>
+
+          <div class="cards-2">
+            <div class="card glass">
+              <div class="section-title"><div><h3>بازیکنان حذف‌شده از لیگ</h3><p>فقط سابقه؛ نه بازیکن فعال</p></div></div>
+              <div class="rules" id="removedPlayers"></div>
+            </div>
+            <div class="card glass">
+              <div class="section-title"><div><h3>وضعیت و محرومیت‌ها</h3><p>آخرین وضعیت ثبت‌شده</p></div></div>
+              <div class="rules" id="playerStatus"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="page" id="profilePage"><div class="profile-toolbar"><button class="soft-btn" data-page-link="players">بازگشت به بازیکنان</button><span class="muted">پرونده اختصاصی بازیکن</span></div><div id="profileContent"></div></section>
+<section class="page" id="marketPage"><div class="card glass"><div class="section-title"><div><h3>مرکز نقل‌وانتقالات</h3><p>خرید و فروش با بودجه مجازی لیگ · بدون محدودیت زمانی استعلام</p></div><button type="button" class="soft-btn" id="marketRefresh">تازه‌سازی</button></div><div id="marketAccount"></div><div id="marketStatus" class="status-message" role="status" aria-live="polite"></div><div id="marketTabs" class="market-tabs"></div><div id="marketContent"></div></div></section>
+<section class="page" id="analyticsPage"><div class="card glass"><div class="section-title"><div><h3>مرکز آمار و رکوردهای لیگ</h3><p>محاسبه از نتایج ثبت‌شده سایت و آرشیو تاریخی؛ رکوردهای بدون تاریخ جدا از مجموع بازی‌ها نمایش داده می‌شوند.</p></div></div><div class="stats-tabs"><button class="soft-btn" data-page-link="seasons">آرشیو فصل‌ها</button><button class="soft-btn" data-page-link="polls">رأی‌گیری هواداران</button><button class="soft-btn" data-page-link="gallery">گالری لیگ</button></div><div class="stats-tabs" id="statsTabs"></div><div id="statsContent"></div></div></section><section class="page" id="reviewPage"><div class="card glass"><div class="section-title"><div><h3>درخواست بررسی رسمی</h3><p>محتوای درخواست‌ها فقط برای ثبت‌کننده مجاز و مدیران قابل مشاهده است.</p></div><button type="button" class="soft-btn" id="reviewRefresh">تازه‌سازی</button></div><div id="reviewStatus" class="status-message" role="status" aria-live="polite"></div><div id="reviewContent"></div></div></section><section class="page" id="adminPage"><div class="card glass admin-panel"><div class="section-title"><h3>پنل مدیریت لیگ</h3></div><div id="adminMode" class="notice"></div><div id="authBox"></div><div id="adminStatus" class="status-message" role="status" aria-live="polite"></div><div id="adminEditor" hidden></div></div></section>
+<section class="page" id="noticesPage"><div class="card glass"><div class="section-title"><h3>مرکز اعلان‌های رسمی</h3></div><div class="stats-actions"><button type="button" class="soft-btn" id="noticeRefresh">تازه‌سازی</button><button type="button" class="soft-btn" id="noticeReadAll">همه خوانده شدند</button><button type="button" class="soft-btn" id="noticePermission">اعلان دستگاه</button><button type="button" class="soft-btn" id="noticePushTest" hidden>ارسال اعلان آزمایشی</button></div><div class="stats-selects"><label>اعلان‌ها<select id="noticePreference"><option value="all">همه</option><option value="favorite">تیم محبوب و اطلاعیه‌های عمومی</option><option value="off">غیرفعال</option></select></label></div><p class="muted" id="noticeStatus" role="status"></p><p class="muted" id="noticePushStatus" role="status" aria-live="polite"></p><div id="noticeList"></div></div></section><section class="page" id="seasonsPage"><div class="card glass"><div class="section-title"><h3>آرشیو مستقل فصل‌ها</h3><button class="soft-btn" id="seasonRefresh">تازه‌سازی</button></div><p id="seasonStatus" role="status"></p><div id="seasonContent"></div></div></section><section class="page" id="galleryPage"><div class="card glass"><div class="section-title"><h3>گالری رسمی لیگ</h3><button class="soft-btn" id="galleryRefresh">تازه‌سازی</button></div><p class="muted">فقط تصاویر دارای رضایت لازم و مجوز انتشار مدرسه نمایش داده می‌شوند.</p><p id="galleryStatus" role="status"></p><div id="galleryContent"></div></div></section><section class="page" id="pollsPage"><div class="card glass"><div class="section-title"><h3>رأی‌گیری کاربران</h3><button class="soft-btn" id="pollRefresh">تازه‌سازی</button></div><p class="muted">نتایج رأی‌گیری با جوایز رسمی لیگ متفاوت هستند.</p><p id="pollStatus" role="status"></p><div id="pollContent"></div></div></section><section class="page" id="operationsPage"><div class="card glass"><div class="section-title"><div><h3>عملیات خصوصی مسابقات</h3><p>داوری، حضور و ترکیب بر اساس مجوز حساب کاربری.</p></div><button type="button" class="soft-btn" id="opsRefresh">تازه‌سازی</button></div><p id="opsStatus" role="status" class="muted"></p><div id="opsContent"></div></div></section><section class="page" id="activityPage"><div class="card glass"><div class="section-title"><h3>تاریخچه خصوصی فعالیت مدیران</h3></div><div id="activityContent"></div><p id="activityStatus" role="status" class="muted"></p></div></section><section class="page" id="appSettingsPage"><div class="card glass"><div class="section-title"><h3>تنظیمات نمایش و نصب برنامه</h3></div><div class="stats-selects"><label>حالت نمایش<select id="themePreference"><option value="dark">تاریک (پیش‌فرض)</option><option value="light">روشن</option><option value="system">مطابق دستگاه</option></select></label></div><p id="appInstallStatus" class="muted" role="status"></p><button id="installLeagueApp" type="button" class="primary-action">نصب برنامه لیگ</button><p class="muted">در آیفون و آیپد: در Safari منوی اشتراک‌گذاری و سپس Add to Home Screen را انتخاب کنید. در Android و مرورگرهای دسکتاپ، در صورت پشتیبانی گزینه نصب برنامه در دسترس است.</p><p class="muted">اطلاعات خصوصی، نشست ورود و پاسخ‌های پایگاه داده در حافظه آفلاین برنامه ذخیره نمی‌شوند.</p></div></section><section class="page" id="supportPage"><div class="hero glass"><div><h2>پشتیبانی و ارتباطات</h2><p>ساعات پاسخ‌گویی به وقت ایران</p></div></div><div class="card glass"><div class="section-title"><h3>مسئولان و وظایف رسمی لیگ</h3></div><div class="rules"><div class="rule-item"><h4>مدیریت لیگ</h4><p>تأیید نتایج، جدول، قوانین، اطلاعیه‌ها و تصمیم‌های رسمی.</p></div><div class="rule-item"><h4>مسئول برگزاری</h4><p>هماهنگی برنامه مسابقات و اطلاع‌رسانی تغییرات.</p></div><div class="rule-item"><h4>داوری</h4><p>اجرای قوانین مسابقه و گزارش نتیجه برای تأیید مدیریت.</p></div><div class="rule-item"><h4>کاپیتان‌ها</h4><p>هماهنگی تیم و پیگیری امور ورزشی مجاز.</p></div></div><p class="muted">اسامی و راه‌های ارتباطی رسمی پس از تأیید انتشار اعلام می‌شوند.</p></div><div class="cards-2" id="supportCards"></div><div class="card glass"><div class="section-title"><h3>کانال‌های اطلاع‌رسانی</h3></div><div class="cards-3" id="channelCards"></div></div></section>
+<section class="page" id="newsPage"><div class="card glass"><div class="section-title"><h3>اخبار و گزارش‌های لیگ</h3></div><div class="list" id="newsList"></div></div></section>
+<section class="page" id="drawPage"><div class="card glass"><div class="section-title"><h3>قرعه‌کشی و برنامه مسابقات</h3></div><div class="list" id="drawList"></div></div></section>
+<section class="page" id="transfersPage">
+          <div class="card glass">
+            <div class="section-title"><div><h3>لیست فروش</h3></div></div>
+            <div class="list" id="transferSaleList"></div>
+          </div>
+          <div class="card glass">
+            <div class="section-title"><div><h3>قرضی‌های فعال</h3><p>قراردادهای جاری</p></div></div>
+            <div class="list" id="loansList"></div>
+          </div>
+          <div class="card glass">
+            <div class="section-title"><div><h3>محرومان و وضعیت فعلی بازیکنان</h3></div></div>
+            <div class="list" id="transferStatuses"></div>
+          </div>
+          <div class="card glass">
+            <div class="section-title"><div><h3>آرشیو نقل‌وانتقالات و وضعیت‌های قبلی</h3><p>سوابق گذشته؛ جدا از وضعیت فعلی</p></div></div>
+            <details><summary>محرومیت‌های رفع‌شده و وضعیت‌های پایان‌یافته</summary><div class="list" id="archivedStatuses"></div></details>
+            <details><summary>قرضی‌های پایان‌یافته</summary><div class="list" id="archivedLoans"></div></details>
+            <details><summary>جابه‌جایی‌های ثبت‌شده</summary><div class="rules" id="latestTransfers"></div></details>
+            <details><summary>تاریخچه خرید و فروش و نقل‌وانتقالات</summary><div class="cards-2" id="transferHistory"></div></details>
+          </div>
+        </section>
+
+        <section class="page" id="rulesPage">
+          <div class="cards-2">
+            <div class="card glass">
+              <div class="section-title"><div><h3>قوانین نقل‌وانتقالات</h3><p>قوانین مصوب از ۱ آذر</p></div></div>
+              <div class="rules" id="transferRules"></div>
+            </div>
+            <div class="card glass">
+              <div class="section-title"><div><h3>قوانین بازی و داوری گل‌کوچک</h3><p>قوانین رسمی مسابقات</p></div></div>
+              <div class="rules" id="gameRules"></div>
+            </div>
+          </div>
+
+          <div class="card glass">
+            <div class="section-title"><div><h3>اطلاعات رسمی مسابقات</h3><p>مرجع اعلام نتایج و جدول لیگ</p></div></div>
+            <div class="notice">
+              پرونده اختصاصی بازیکنان از فهرست بازیکنان قابل دسترسی است. ویرایش آنلاین فقط با حساب مدیر مجاز است. نتایج و جدول توسط مدیران ثبت می‌شوند.
+            </div>
+            <div class="footer-note">
+              نتایج، جدول و اطلاعیه‌ها توسط مدیریت لیگ تأیید و منتشر می‌شوند.
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <dialog id="changeReasonDialog" class="reason-dialog"><form id="changeReasonForm"><h3>دلیل اصلاح اطلاعات</h3><label>دلیل رسمی تغییر<textarea name="reason" minlength="3" maxlength="500" required rows="4" placeholder="دلیل ورزشی و ضروری؛ بدون اطلاعات شخصی"></textarea></label><div class="stats-actions"><button type="submit" class="primary-action">تأیید و ذخیره</button><button type="button" class="soft-btn" id="changeReasonCancel">انصراف</button></div></form></dialog><section id="leaguePrintReport" aria-label="گزارش چاپی لیگ" hidden></section><nav class="mobile-bar" id="mobileNav">
+    <button data-page="dashboard"><span>⌂</span><span>خانه</span></button>
+    <button data-page="table"><span>▦</span><span>جدول</span></button>
+    <button data-page="matches"><span>⚽</span><span>بازی‌ها</span></button>
+    
+    <button data-page="players"><span>👥</span><span>بازیکنان</span></button>
+    <button id="moreBtn" aria-expanded="false"><span>☰</span><span>بیشتر</span></button>
+  </nav>
+
+<div class="more-menu glass" id="moreMenu">
+          <button class="soft-btn" data-page="teams">تیم‌ها</button>
+          <button class="soft-btn" data-page="analytics">آمار و رکوردها</button>
+          <button class="soft-btn" data-page="contracts">قراردادها</button>
+          <button class="soft-btn" data-page="transfers">نقل‌وانتقالات</button>
+          <button class="soft-btn" data-page="market">✉ مرکز معاملات <span class="market-unread" hidden></span></button>
+          <button class="soft-btn" data-page="news">اخبار لیگ</button>
+          <button class="soft-btn" data-page="draw">قرعه‌کشی</button>
+          <button class="soft-btn" data-page="rules">قوانین و تاریخچه</button>
+          <button class="soft-btn" data-page="support">پشتیبانی</button>
+          <a class="soft-btn" href="/account/" style="display:block;text-align:center">👤 حساب اختصاصی بازیکن</a>
+          <button class="soft-btn" data-page="admin">پنل مدیریت</button>
+          <button class="soft-btn" data-page="settings">تنظیمات و نصب</button>
+        </div>
+<script src="preview-readonly.js"></script><script>window.LEAGUE_CONFIG={"url":"https://tzcmwolpvoygelavuxwz.supabase.co","anonKey":"sb_publishable_hMB2y-crpSpao8340NlDTQ_XrzVu_0j"};</script><script src="/league-pro.js?v=5-v7-weekly-duo"></script><script src="league-expansion.js?v=next-preview-1"></script><script src="/survey/survey-kit.js?v=64"></script><script src="league-contracts.js?v=next-preview-1"></script><script src="league-motion.js?v=next-preview-1"></script><script src="league-next.js?v=1"></script><script>
+    const pages = {
+      dashboard: {label:'داشبورد', el:'dashboardPage'},
+      table: {label:'جدول لیگ', el:'tablePage'},
+      matches: {label:'بازی‌ها و برنامه', el:'matchesPage'},
+      teams: {label:'تیم‌ها', el:'teamsPage'},team:{label:'پرونده تیم',el:'teamDetailPage'},
+      players: {label:'بازیکنان', el:'playersPage'},contracts:{label:'قراردادها',el:'contractsPage'},contract:{label:'پرونده قرارداد',el:'contractDetailPage'},
+      transfers: {label:'نقل‌وانتقالات', el:'transfersPage'},market:{label:'مرکز معاملات',el:'marketPage'},
+      rules: {label:'قوانین و تاریخچه', el:'rulesPage'},
+      profile:{label:'پرونده بازیکن',el:'profilePage'},admin:{label:'پنل مدیریت',el:'adminPage'},support:{label:'پشتیبانی',el:'supportPage'},news:{label:'اخبار لیگ',el:'newsPage'},draw:{label:'قرعه‌کشی',el:'drawPage'},analytics:{label:'آمار و رکوردها',el:'analyticsPage'},review:{label:'درخواست بررسی',el:'reviewPage'},settings:{label:'تنظیمات برنامه',el:'appSettingsPage'},notices:{label:'مرکز اعلان‌ها',el:'noticesPage'},activity:{label:'فعالیت مدیران',el:'activityPage'},operations:{label:'عملیات مسابقات',el:'operationsPage'},seasons:{label:'آرشیو فصل‌ها',el:'seasonsPage'},polls:{label:'رأی‌گیری',el:'pollsPage'},gallery:{label:'گالری لیگ',el:'galleryPage'},
+    };
+
+    const $ = s => document.querySelector(s);
+    const $$ = s => Array.from(document.querySelectorAll(s));
+    const toFaDigits = value => String(value).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
+
+    function renderBasics(){
+      $('#datePill').textContent = '📅 ' + new Date().toLocaleDateString('fa-IR',{calendar:'persian',timeZone:'Asia/Tehran'});
+      $('#heroBadges').innerHTML = [
+        `🏆 ${toFaDigits(league.meta.championTarget)} امتیاز برای قهرمانی`,
+        `👥 ${toFaDigits(league.meta.currentPlayersCount)} بازیکن فعال`,
+        `🛡️ ${toFaDigits(league.meta.activeTeamsCount)} تیم فعال`,
+        'فصل ۱۴۰۵'
+      ].map(t=>`<span class="badge">${t}</span>`).join('');
+
+      const stats = [
+        {title:'تیم‌های فعال', value:league.meta.activeTeamsCount, icon:'🛡️'},
+        {title:'بازیکنان فعال', value:league.meta.currentPlayersCount, icon:'👥'},
+        {title:'بالاترین امتیاز فعلی', value:league.teams[0]?.points||0, icon:'🏁'},
+        {title:'مجموع بودجه تیم‌ها', value:league.teams.reduce((n,t)=>n+budgetNumber(t.budget),0), suffix:'میلیون', icon:'💸'},
+      ];
+      $('#statsGrid').innerHTML = stats.map(s=>`
+        <div class="card glass stat-card">
+          <div><small>${esc(s.title)}</small><strong>${toFaDigits(s.value)}${s.suffix ? ' <span style="font-size:15px">'+s.suffix+'</span>' : ''}</strong></div>
+          <div class="orb">${esc(s.icon)}</div>
+        </div>
+      `).join('');
+
+      $('#dashboardStandings').innerHTML = league.teams.map(t=>championshipCard(t)).join('');
+      $('#captainsList').innerHTML = league.captains.map(c=>`
+        <div class="captain-card">
+          <div class="captain-banner"><span class="tag">${esc(c.team)}</span><span class="captain-name">${esc(c.name)}</span></div>
+          <div class="meta"><div>${esc(c.note)}</div><div>مرجع هماهنگی تیم ${esc(c.team)}</div></div>
+        </div>
+      `).join('');
+      $('#nextMatches').innerHTML=fixtureCards(upcomingFixtures().slice(0,8),'هنوز مسابقه آینده ثبت نشده است.');
+      $('#quickNotes').innerHTML = league.quickNotes.map(n=>`<div class="rule-item"><p>${esc(n)}</p></div>`).join('');
+    }
+
+
+function summarizeDashboard(matches,players){
+ const finished=matches.filter(m=>m.status==='played'&&m.homeScore!==null&&m.homeScore!==''&&m.awayScore!==null&&m.awayScore!==''&&/^\d{1,2}$/.test(String(m.homeScore))&&/^\d{1,2}$/.test(String(m.awayScore)));
+ const leaders=rankGoalPlayers(players);
+ return {played:finished.length,scheduled:matches.filter(m=>m.status==='scheduled').length,goals:finished.reduce((sum,m)=>sum+Number(m.homeScore)+Number(m.awayScore),0),draws:finished.filter(m=>Number(m.homeScore)===Number(m.awayScore)).length,leaders:leaders.filter(p=>p.goalRank===1)};
+}
+function renderDashboardStats(){
+ const summary=summarizeDashboard(fixtures(),league.players);
+ const stats=[['مسابقات برگزارشده',summary.played,'⚽'],['مسابقات برنامه‌ریزی‌شده',summary.scheduled,'📅'],['گل‌های ثبت‌شده در نتایج',summary.goals,'🥅'],['بازی‌های مساوی',summary.draws,'🤝']];
+ const leaders=summary.leaders.length?summary.leaders.map(p=>'<button type="button" class="dashboard-leader" data-dash-player="'+esc(p.id)+'"><span>'+esc(p.name)+'<small>'+esc(p.team)+'</small></span><strong>'+toFaDigits(p.goalTotal)+' گل</strong></button>').join(''):'<p class="muted">هنوز گل‌زنی برای نمایش ثبت نشده است.</p>';
+ const top=league.teams[0];
+ const host=$('#dashboardStats');
+ host.innerHTML='<div class="dashboard-stat-grid">'+stats.map(([label,value,icon])=>'<div class="dashboard-stat-box"><span aria-hidden="true">'+icon+'</span><strong>'+toFaDigits(value)+'</strong><small>'+esc(label)+'</small></div>').join('')+'</div><div class="dashboard-stat-block"><h4>🏆 صدرنشین لیگ</h4>'+(top?'<button type="button" class="dashboard-leader" data-dash-team="'+esc(top.name)+'"><span>تیم '+esc(top.name)+'</span><strong>'+toFaDigits(top.points)+' امتیاز</strong></button>':'<p class="muted">تیمی ثبت نشده است.</p>')+'</div><div class="dashboard-stat-block"><h4>⚽ آقای گلی</h4>'+leaders+'<button type="button" class="soft-btn" id="dashScorers">جدول کامل گل‌زنان ←</button></div>';
+ host.querySelectorAll('[data-dash-player]').forEach(b=>b.onclick=()=>navigate('profile/'+b.dataset.dashPlayer));
+ host.querySelectorAll('[data-dash-team]').forEach(b=>b.onclick=()=>navigate(teamDetailRoute(b.dataset.dashTeam)));
+ $('#dashScorers').onclick=()=>{navigate('table');requestAnimationFrame(()=>$('#scorerTable')?.scrollIntoView({block:'start',behavior:'smooth'}))};
+}
+
+    function standingRow(team){
+      const progress = Math.min(100, team.points / league.meta.championTarget * 100);
+      return `
+        <div class="team-row">
+          <div class="rank">${toFaDigits(team.rank)}</div>
+          <div>
+            <h4>${esc(team.name)}</h4>
+            <p>کاپیتان: ${esc(team.captain)} · بودجه: ${esc(team.budget)}</p>
+            <p>🏆 جام‌ها: ${esc(teamCupDisplay(team))}</p>
+            <div class="progress"><span style="width:${progress}%"></span></div>
+          </div>
+          <div class="points">${toFaDigits(team.points)}</div>
+        </div>
+      `;
+    }
+
+    function teamCupValue(t){const v=t.cups;if(v===undefined||v===null||String(v).trim()==='')return '';const n=Number(englishDigits(v));return Number.isSafeInteger(n)&&n>=0?n:'';}
+function teamCupDisplay(t){const n=teamCupValue(t);return n===''?'ثبت نشده':toFaDigits(n);}
+function statLines(rows){return '<dl class="league-stat-fields">'+rows.map(([label,value,extra])=>'<div class="league-stat-line'+(extra?' '+extra:'')+'"><dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd></div>').join('')+'</dl>'}
+function teamDetailRoute(name){return 'team/'+encodeURIComponent(name)}
+function teamDetailsCard(t){return '<article class="league-stat-card"><div class="league-stat-head"><span class="league-stat-rank">'+toFaDigits(t.rank)+'</span><h4>تیم '+esc(t.name)+'</h4><span class="league-stat-highlight">'+toFaDigits(t.points)+' امتیاز</span></div>'+statLines([['رتبه',toFaDigits(t.rank)],['تیم',t.name],['امتیاز واقعی',toFaDigits(t.points),'primary-stat'],['🏆 تعداد جام‌ها',teamCupDisplay(t)],['بودجه باقی‌مانده',t.budget],['پیشرفت تا ۱۰۰ امتیاز',toFaDigits(Math.round(t.points/league.meta.championTarget*100))+'٪'],['کاپیتان',t.captain]])+'</article>'}
+function renderTable(){
+ $('#tableBody').innerHTML=league.teams.map(t=>'<tr><td>'+toFaDigits(t.rank)+'</td><td><button type="button" class="league-table-link" data-team-detail="'+esc(t.name)+'">'+esc(t.name)+'</button></td><td class="league-table-points">'+toFaDigits(t.points)+'</td><td>'+esc(teamCupDisplay(t))+'</td><td>'+esc(t.budget)+'</td><td>'+toFaDigits(Math.round(t.points/league.meta.championTarget*100))+'٪</td><td>'+esc(t.captain)+'</td></tr>').join('');
+ $('#tableBody').querySelectorAll('[data-team-detail]').forEach(b=>b.onclick=()=>navigate(teamDetailRoute(b.dataset.teamDetail)));
+ $('#raceTo100').innerHTML=league.teams.map(t=>championshipCard(t)).join('');
+}
+
+function updateTeamRecord(n,name,values){
+ const t=n.league.teams.find(x=>x.name===name);if(!t)throw Error('تیم پیدا نشد.');
+ const points=Number(values.points),budget=Number(values.budget),rawCups=String(values.cups??'').trim(),cups=rawCups===''?null:Number(rawCups),captain=String(values.captain??'').trim(),note=String(values.note??t.note??'').trim();
+ if(String(values.points??'').trim()===''||!Number.isSafeInteger(points)||points<0||points>999999999)throw Error('امتیاز باید عدد صحیح و غیرمنفی باشد.');
+ if(String(values.budget??'').trim()===''||!Number.isFinite(budget)||budget<0||budget>999999999)throw Error('بودجه معتبر نیست.');
+ if(cups!==null&&(!Number.isSafeInteger(cups)||cups<0||cups>99999))throw Error('تعداد جام‌ها باید عدد صحیح و غیرمنفی باشد.');
+ if(!captain||captain.length>120||note.length>1000)throw Error('نام کاپیتان یا توضیحات نامعتبر است.');
+ const captainChanged=t.captain!==captain;
+ t.points=points;t.budget=toFaDigits(Number(budget.toFixed(2)))+' میلیون تومان';t.cups=cups;t.captain=captain;t.note=note;
+ if(captainChanged){const list=Array.isArray(n.league.captains)?n.league.captains:[];const matches=list.filter(c=>c.team===name);if(matches.length===1){matches[0].name=captain;}else if(!matches.length){list.push({team:name,name:captain,note:''});}n.league.captains=list;}
+ return n;
+}
+function showTeamDetail(id,editing=false){
+ let name;try{name=decodeURIComponent(id||'')}catch{name=''}
+ const t=league.teams.find(x=>x.name===name);if(!t){navigate('teams');return}
+ const host=$('#teamDetailContent'),canEdit=admin&&!passwordSetup;editing=editing&&canEdit;
+ const editButton=canEdit?'<button type="button" class="primary-action" id="teamProfileEdit">'+(editing?'انصراف از ویرایش':'✎ ویرایش پرونده تیم')+'</button>':'';
+ const header='<div class="card glass team-detail-toolbar"><div><h3>پرونده تیم '+esc(t.name)+'</h3><p class="muted">اطلاعات رسمی و آمار تیم</p></div>'+editButton+'</div>';
+ const detail=teamDetailsCard(t);
+ const roster='<div class="card glass"><div class="section-title"><h3>بازیکنان تیم</h3></div><div class="chips">'+(league.players.filter(p=>p.team===t.name).map(p=>'<button type="button" class="chip soft-btn" data-team-player="'+esc(p.id)+'">'+esc(p.name)+'</button>').join('')||'<span class="muted">بازیکنی برای نمایش ثبت نشده است.</span>')+'</div>'+(canEdit?'<p class="muted" style="margin-top:12px">برای تغییر تیم یا اطلاعات هر بازیکن، پرونده خود او را باز کنید.</p>':'')+'</div>';
+ const note=t.note?'<div class="card glass"><div class="section-title"><h3>توضیحات تیم</h3></div><p class="news-text">'+esc(t.note)+'</p></div>':'';
+ const form=editing?'<div class="card glass admin-panel"><h3>ویرایش اطلاعات '+esc(t.name)+'</h3><form id="teamProfileForm"><div class="team-edit-grid"><label>امتیاز فعلی (اصلاح دستی)<input name="points" type="number" min="0" max="999999999" step="1" required value="'+esc(t.points)+'"></label><label>بودجه (میلیون تومان)<input name="budget" type="number" min="0" max="999999999" step="0.01" required value="'+esc(budgetNumber(t.budget))+'"></label><label>تعداد جام‌ها<input name="cups" type="number" min="0" max="99999" step="1" placeholder="ثبت نشده" value="'+esc(teamCupValue(t))+'"></label><label>کاپیتان<input name="captain" maxlength="120" required value="'+esc(t.captain)+'"></label></div><label>توضیحات تیم<textarea name="note" maxlength="1000">'+esc(t.note||'')+'</textarea></label><p class="muted">امتیاز با ثبت نتیجه لیگ خودکار تغییر می‌کند؛ فقط برای اصلاح دستی عدد را تغییر دهید. نام تیم شناسه ثابت مسابقات است. توضیحات ممکن است عمومی باشند؛ اطلاعات خصوصی وارد نکنید.</p><div class="form-actions"><button type="submit" class="primary-action">ذخیره پرونده تیم</button></div><div class="status-message" id="teamProfileStatus" role="status" aria-live="polite"></div></form></div>':'';
+ host.innerHTML=header+(editing?form:detail+note)+roster+teamPositionPanel(t);
+ bindProLinks(host);host.querySelectorAll('[data-team-player]').forEach(b=>b.onclick=()=>navigate('profile/'+b.dataset.teamPlayer));
+ if(canEdit)$('#teamProfileEdit').onclick=()=>navigate(teamDetailRoute(t.name)+(editing?'':'/edit'));
+ if(editing)$('#teamProfileForm').onsubmit=async e=>{e.preventDefault();if(!admin||passwordSetup)return;const status=$('#teamProfileStatus'),button=e.target.querySelector('button[type="submit"]');button.disabled=true;try{const n=updateTeamRecord(copy(state),t.name,Object.fromEntries(new FormData(e.target)));await save(n);history.replaceState(null,'','#'+teamDetailRoute(t.name));showTeamDetail(encodeURIComponent(t.name));const msg=document.createElement('p');msg.className='status-message';msg.setAttribute('role','status');msg.textContent='✅ پرونده تیم در '+(preview?'مرورگر':'سرور')+' ذخیره شد.';host.prepend(msg);}catch(err){status.textContent=err.message}finally{button.disabled=false}};
+}
+    const weekdayNames=['یکشنبه','دوشنبه','سه‌شنبه','چهارشنبه','پنجشنبه','جمعه','شنبه'];
+    const breakNumbers=[2,3,4,5];
+    const competitionTypes=['لیگ','جام حذفی','دوستانه'];
+    const fixtureStatuses={scheduled:'برنامه‌ریزی‌شده',played:'پایان‌یافته',cancelled:'لغوشده'};
+    function isoDay(d=new Date()){return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tehran',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d).reduce((a,p)=>{if(p.type==='year'||p.type==='month'||p.type==='day')a[p.type]=p.value;return a},{});}
+    function todayISO(){const p=isoDay();return p.year+'-'+p.month+'-'+p.day;}
+function englishDigits(v){return String(v??'').replace(/[۰-۹]/g,c=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(c))).replace(/[٠-٩]/g,c=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(c)))}
+function persianParts(d){const parts=new Intl.DateTimeFormat('en-US-u-ca-persian-nu-latn',{timeZone:'UTC',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d);return Object.fromEntries(parts.filter(p=>['year','month','day'].includes(p.type)).map(p=>[p.type,Number(p.value)]))}
+function jalaliInput(v){if(!/^\d{4}-\d{2}-\d{2}$/.test(String(v)))return '';const d=new Date(v+'T12:00:00Z');if(!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==v)return '';const p=persianParts(d);return [p.year,p.month,p.day].map((n,i)=>String(n).padStart(i?2:4,'0')).join('/').replace(/\d/g,c=>'۰۱۲۳۴۵۶۷۸۹'[Number(c)])}
+function jalaliToISO(v){const m=englishDigits(v).trim().match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/);if(!m)return '';const y=Number(m[1]),mo=Number(m[2]),da=Number(m[3]);if(y<1000||y>1800||mo<1||mo>12||da<1||da>31)return '';const target=y*10000+mo*100+da;let lo=Math.floor(Date.UTC(y+621,0,1)/86400000),hi=Math.floor(Date.UTC(y+623,0,1)/86400000)-1;while(lo<=hi){const mid=Math.floor((lo+hi)/2),d=new Date(mid*86400000+43200000),p=persianParts(d),n=p.year*10000+p.month*100+p.day;if(n===target)return d.toISOString().slice(0,10);if(n<target)lo=mid+1;else hi=mid-1}return ''}
+function displayStoredDate(v){return jalaliInput(v)||String(v??'')}
+
+    function addDaysISO(v,n){const d=new Date(v+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);}
+    function validDay(v){if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v))return false;const d=new Date(v+'T12:00:00Z');return !isNaN(d)&&d.toISOString().slice(0,10)===v;}
+    function faDate(v){if(!validDay(v))return '';return new Intl.DateTimeFormat('fa-IR',{calendar:'persian',timeZone:'Asia/Tehran',weekday:'long',year:'numeric',month:'long',day:'numeric'}).format(new Date(v+'T12:00:00Z'));}
+    function fixtures(){return Array.isArray(league?.weeklyFixtures)?league.weeklyFixtures.filter(m=>m&&validDay(m.date)&&breakNumbers.includes(Number(m.slot))&&typeof m.home==='string'&&typeof m.away==='string').slice().sort((a,b)=>a.date.localeCompare(b.date)||Number(a.slot)-Number(b.slot)):[];}
+    function fixtureWeek(date){return addDaysISO(date,-((new Date(date+'T12:00:00Z').getUTCDay()+1)%7));}
+function activeFixtureWeek(){if(validDay(league?.activeFixtureWeek))return league.activeFixtureWeek;const rows=fixtures();const current=fixtureWeek(todayISO());return rows.some(m=>fixtureWeek(m.date)===current)?current:(rows.find(m=>m.date>=current)?fixtureWeek(rows.find(m=>m.date>=current).date):rows.length?fixtureWeek(rows[rows.length-1].date):current);}
+function upcomingFixtures(){const start=activeFixtureWeek();return fixtures().filter(m=>m.date>=start);}
+function scorerEntries(m){return m.status==='played'&&Array.isArray(m.scorers)?m.scorers.filter(x=>x&&typeof x.playerId==='string'&&x.playerId&&['home','away'].includes(x.side)):[]}
+function recordedGoals(id){return fixtures().reduce((n,m)=>n+scorerEntries(m).filter(x=>x.playerId===id).length,0)}
+function scorerSummary(m){const entries=scorerEntries(m);if(!entries.length)return '';return '<div class="meta" style="margin-top:8px">'+['home','away'].map(side=>{const counts=new Map();for(const x of entries.filter(x=>x.side===side)){const name=x.name||league.players.find(p=>p.id===x.playerId)?.name||'بازیکن سابق';counts.set(name,(counts.get(name)||0)+1)}return counts.size?'<p>⚽ '+esc(m[side])+' : '+[...counts].map(([name,n])=>esc(name)+' ('+toFaDigits(n)+')').join('، ')+'</p>':''}).join('')+'</div>'}
+    function fixtureCards(rows,empty,editable=false){return rows.length?rows.map(m=>proMatchCard(m,editable)).join(''):'<div class="empty">'+esc(empty)+'</div>'}
+function rankGoalPlayers(players){
+ const sorted=players.filter(p=>Number.isSafeInteger(p.goalTotal)&&p.goalTotal>0).slice().sort((a,b)=>b.goalTotal-a.goalTotal||String(a.name).localeCompare(String(b.name),'fa'));
+ return sorted.map((p,i)=>({...p,goalRank:i&&sorted[i-1].goalTotal===p.goalTotal?sorted.findIndex(x=>x.goalTotal===p.goalTotal)+1:i+1}));
+}
+function renderGoalLeaders(){
+ const rows=rankGoalPlayers(league.players);
+ const html=rows.length?'<div class="league-compact-wrap"><table class="league-compact league-scorer-table" aria-label="جدول آقای گلی"><colgroup><col style="width:13%"><col style="width:49%"><col style="width:20%"><col style="width:18%"></colgroup><thead><tr><th scope="col">رتبه</th><th scope="col">بازیکن</th><th scope="col">تیم</th><th scope="col">گل</th></tr></thead><tbody>'+rows.map(p=>'<tr><td>'+toFaDigits(p.goalRank)+'</td><td><button type="button" class="league-table-link" data-goal-profile="'+esc(p.id)+'">'+(p.goalRank===1?'🏆 ':'')+esc(p.name)+'</button></td><td>'+esc(p.team)+'</td><td class="league-table-points">'+toFaDigits(p.goalTotal)+'</td></tr>').join('')+'</tbody></table></div>':'<div class="empty">هنوز گلی برای رتبه‌بندی ثبت نشده است.</div>';
+ for(const id of ['scorerTable','scorerPlayers']){const el=document.getElementById(id);if(el){el.innerHTML=html;el.querySelectorAll('[data-goal-profile]').forEach(b=>b.onclick=()=>navigate('profile/'+b.dataset.goalProfile))}}
+}
+function expandGoalRows(rows,score,side,options){
+ const result=[];const used=new Set();
+ for(const row of rows){const id=row.playerId,n=Number(row.count);if(!id){if(String(row.count).trim()!=='')throw Error('نام بازیکن را انتخاب کنید.');continue}
+  if(!options.has(id)||!Number.isSafeInteger(n)||n<1||n>99)throw Error('نام بازیکن یا تعداد گل معتبر نیست.');
+  if(used.has(id))throw Error('برای هر بازیکن فقط یک ردیف بگذارید و تعداد گلش را وارد کنید.');used.add(id);
+  if(result.length+n>score)throw Error('مجموع گل‌های بازیکنان بیشتر از نتیجه مسابقه است.');
+  for(let i=0;i<n;i++)result.push({playerId:id,side,name:options.get(id)});
+ }return result;
+}
+function bindQuickResults(){
+ for(const el of document.querySelectorAll('#matchesPage [data-result-match]'))el.onclick=()=>{
+  if(!admin)return;
+  const m=fixtures().find(x=>x.id===el.dataset.resultMatch);if(!m)return;
+  const existing=document.getElementById('quickResultEditor');if(existing)existing.remove();
+  const panel=document.createElement('div');panel.id='quickResultEditor';panel.className='admin-panel editor-item';panel.style.cssText='padding:14px;margin-top:12px;border:1px solid #64e6ac66;border-radius:16px;background:#0b1a23';
+  panel.innerHTML='<h3>ثبت نتیجه و گل‌زن‌ها</h3><p class="muted">'+esc(m.home)+' مقابل '+esc(m.away)+' · '+esc(faDate(m.date))+' · زنگ '+toFaDigits(m.slot)+'</p><form id="quickResultForm"><div class="cards-2"><label>نتیجه '+esc(m.home)+'<input type="number" inputmode="numeric" name="homeScore" min="0" max="99" step="1" required value="'+esc(m.homeScore??'')+'"></label><label>نتیجه '+esc(m.away)+'<input type="number" inputmode="numeric" name="awayScore" min="0" max="99" step="1" required value="'+esc(m.awayScore??'')+'"></label></div><p class="muted">اسم گل‌زن را از فهرست بازیکنان تیم انتخاب کن و تعداد گلش را بنویس.</p><div id="quickGoalTeams"></div><label><input type="checkbox" name="unknown"> بعضی گل‌زن‌ها نامشخص هستند یا گل به خودی بوده است</label><p class="muted">فقط گل‌های منتسب به بازیکن در پرونده و جدول آقای گلی حساب می‌شوند.</p><div class="form-actions"><button type="submit" class="primary-action">ذخیره نتیجه و گل‌زن‌ها</button><button type="button" class="soft-btn" data-cancel-result>انصراف</button></div><div class="status-message" data-result-status role="status" aria-live="polite"></div></form>';
+  el.after(panel);const form=panel.querySelector('form'),host=panel.querySelector('#quickGoalTeams'),status=panel.querySelector('[data-result-status]'),choices={};
+  for(const side of ['home','away']){
+   const team=m[side], options=new Map(league.players.filter(p=>p.team===team).map(p=>[p.id,p.name]));
+   const saved=scorerEntries(m).filter(x=>x.side===side);
+   for(const g of saved)if(!options.has(g.playerId))options.set(g.playerId,g.name||'بازیکن سابق');choices[side]=options;
+   const box=document.createElement('section');box.className='editor-item';box.innerHTML='<h4>⚽ گل‌زن‌های '+esc(team)+'</h4><div data-goal-rows="'+side+'"></div><button type="button" class="soft-btn" data-add-scorer>+ افزودن گل‌زن</button><p class="muted" data-goal-total></p>';host.append(box);
+   const rows=box.querySelector('[data-goal-rows]'),total=box.querySelector('[data-goal-total]');
+   const refresh=()=>{const sum=[...rows.querySelectorAll('[data-scorer-row]')].reduce((n,r)=>n+(r.querySelector('select').value?Number(r.querySelector('input').value)||0:0),0);total.textContent='گل‌های واردشده: '+toFaDigits(sum)+' از '+(form.elements[side+'Score'].value===''?'—':toFaDigits(form.elements[side+'Score'].value));};
+   const add=(id='',n='')=>{const row=document.createElement('div');row.dataset.scorerRow='1';row.style.cssText='display:grid;grid-template-columns:minmax(0,1fr) 80px auto;gap:8px;align-items:end';row.innerHTML='<label>بازیکن<select><option value="">انتخاب بازیکن</option>'+[...options].map(([pid,name])=>'<option value="'+esc(pid)+'">'+esc(name)+'</option>').join('')+'</select></label><label>گل<input type="number" min="1" max="99" step="1" inputmode="numeric" placeholder="۱"></label><button type="button" class="soft-btn danger" style="margin-bottom:12px" aria-label="حذف گل‌زن">×</button>';row.querySelector('select').value=id;row.querySelector('input').value=n;row.querySelector('select').onchange=()=>{if(row.querySelector('select').value&&row.querySelector('input').value==='')row.querySelector('input').value='1';refresh()};row.querySelector('input').oninput=refresh;row.querySelector('button').onclick=()=>{row.remove();refresh()};rows.append(row);refresh()};
+   const counts=new Map();for(const g of saved)counts.set(g.playerId,(counts.get(g.playerId)||0)+1);for(const [id,n] of counts)add(id,n);if(!counts.size)add();
+   box.querySelector('[data-add-scorer]').onclick=()=>add();form.elements[side+'Score'].oninput=refresh;refresh();
+  }
+  form.elements.unknown.checked=m.status==='played'&&scorerEntries(m).length<Number(m.homeScore||0)+Number(m.awayScore||0);
+  panel.querySelector('[data-cancel-result]').onclick=()=>panel.remove();
+  form.onsubmit=async e=>{e.preventDefault();if(!admin)return;const button=form.querySelector('button[type="submit"]');button.disabled=true;try{
+   const hs=Number(form.elements.homeScore.value),as=Number(form.elements.awayScore.value);
+   if([form.elements.homeScore.value,form.elements.awayScore.value].some(v=>v==='')||![hs,as].every(n=>Number.isInteger(n)&&n>=0&&n<=99))throw Error('نتیجه معتبر وارد کنید.');
+   const scorers=[];for(const [side,score] of [['home',hs],['away',as]]){const rows=[...host.querySelector('[data-goal-rows="'+side+'"]').querySelectorAll('[data-scorer-row]')].map(r=>({playerId:r.querySelector('select').value,count:r.querySelector('input').value}));const entries=expandGoalRows(rows,score,side,choices[side]);if(entries.length!==score&&!form.elements.unknown.checked)throw Error('همه گل‌زن‌های '+m[side]+' را ثبت کنید یا گزینه گل‌زن نامشخص را بزنید.');scorers.push(...entries)}
+   const n=copy(state),idx=n.league.weeklyFixtures.findIndex(x=>x.id===m.id);if(idx<0)throw Error('این مسابقه دیگر موجود نیست.');const latest=n.league.weeklyFixtures[idx];if(latest.home!==m.home||latest.away!==m.away)throw Error('تیم‌های مسابقه تغییر کرده‌اند؛ دوباره فرم را باز کنید.');
+   n.league.weeklyFixtures[idx]={...latest,status:'played',homeScore:hs,awayScore:as,scorers};await save(n);const notice=$('#resultSavedNotice');if(notice){notice.textContent='✅ نتیجه و گل‌زن‌ها ذخیره شدند؛ امتیازات لیگ، پرونده‌ها و جدول آقای گلی به‌روز شدند.';notice.scrollIntoView({block:'nearest',behavior:'smooth'})}
+  }catch(err){status.textContent=err.message}finally{button.disabled=false}};
+  panel.scrollIntoView({block:'nearest',behavior:'smooth'});
+ };
+}
+
+function renderMatches(){
+      $('#schedule8Azar').innerHTML=fixtureCards(upcomingFixtures(),'هنوز برنامه جدیدی ثبت نشده است.',true);
+      $('#matchAdminShortcut').hidden=!admin;
+      $('#drawTable').innerHTML=(league.draw23Azar||[]).map(r=>'<tr><td>'+esc(r.break)+'</td><td>'+esc(r.mon)+'</td><td>'+esc(r.tue)+'</td></tr>').join('');
+      const archived=fixtures().filter(m=>m.date<activeFixtureWeek()).reverse();
+      const old=(league.schedule8Azar||[]).map(m=>'<div class="rule-item"><h4>'+esc(m.break)+' · '+esc(m.fixture)+'</h4><p>'+esc(m.type)+'</p><p>'+esc(m.pre)+'</p></div>').join('');
+      const reports=(league.resultsHistory||[]).map(item=>'<div class="timeline-item"><span class="tag date">'+esc(displayStoredDate(item.date))+'</span><p>'+esc(item.summary)+'</p><ul class="result-list">'+(item.results||[]).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div>').join('');
+      $('#historyTimeline').innerHTML=fixtureCards(archived,'هنوز نتیجه یا برنامه گذشته جدید ثبت نشده است.',true)+'<details><summary>آرشیو برنامه ۸ آذر ۱۴۰۵</summary>'+old+'</details>'+reports;
+      bindQuickResults();const calendar=$('#exportWeekICS');if(calendar)calendar.onclick=exportLeagueCalendar;
+    }
+
+    function renderTeams(){
+      $('#teamsGrid').innerHTML = league.teams.map(t=>`
+        <div class="team-card glass card">
+          <div class="section-title" style="margin-bottom:8px"><div><h3>${esc(t.name)}</h3><p>کاپیتان: ${esc(t.captain)}</p></div><span class="tag">${toFaDigits(t.points)} امتیاز</span></div>
+          <div class="meta"><div>بودجه باقی‌مانده: ${esc(t.budget)}</div><div>${esc(t.note)}</div></div>
+          <div class="chips">${t.players.map(p=>`<span class="chip">${esc(p)}</span>`).join('')}</div>
+        </div>
+      `).join('');
+    }
+
+    function transferStatusArchived(p){
+  const v=String(p.text||'')+' '+String(p.title||'');
+  return /رفع\s*محرومیت|محرومیت.{0,30}(رفع شد|پایان یافت|تمام شد)|در آخرین فهرست محرومان نیست|پایان قرض|حذف کامل از لیگ|خارج شده از لیگ|فروش انجام شد|از لیست فروش خارج|خروج از لیست فروش/.test(v);
+}
+function transferLoanArchived(l,today){
+  const v=String(l.state||'').replace(/\u200c/g,' ');
+  if(/پایان\s*(یافته|قرض|قرارداد)|بازگشته|بازگشت انجام شد|تمام شد|فسخ|منقضی/.test(v))return true;
+  const months=['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
+  const date=englishDigits(v).match(/بازگشت\s+(?:در\s+)?(?:[^\d]+\s+)?(\d{1,2})\s+(فروردین|اردیبهشت|خرداد|تیر|مرداد|شهریور|مهر|آبان|آذر|دی|بهمن|اسفند)(?:\s+(\d{4}))?/);
+  if(!date)return false;
+  const year=date[3]||englishDigits(l.term||'').match(/\b(1[34]\d{2})\b/)?.[1];
+  if(!year)return false;
+  const end=jalaliToISO(year+'/'+(months.indexOf(date[2])+1)+'/'+date[1]);
+  return !!end&&end<today;
+}
+function renderTransfers(){
+ const statuses=Array.isArray(league.statuses)?league.statuses:[];
+ const isSale=p=>/لیست\s*فروش/.test(String(p.text||'')+' '+String(p.title||''));
+ const current=statuses.filter(p=>!transferStatusArchived(p));
+ const statusCard=p=>`<div class="rule-item"><h4>${esc(p.title)}</h4><p>${esc(p.text)}</p></div>`;
+ const empty=t=>'<div class="empty">'+esc(t)+'</div>';
+ $('#transferStatuses').innerHTML=current.filter(p=>!isSale(p)).map(statusCard).join('')||empty('محرومیت یا وضعیت فعلی دیگری ثبت نشده است.');
+ $('#transferSaleList').innerHTML=current.filter(isSale).map(statusCard).join('')||empty('بازیکنی در لیست فروش ثبت نشده است.');
+ $('#archivedStatuses').innerHTML=statuses.filter(transferStatusArchived).map(statusCard).join('')||empty('سابقه‌ای ثبت نشده است.');
+ const loans=Array.isArray(league.loans)?league.loans:[];
+ const loanCard=l=>`<div class="loan-item"><div class="match-top"><span class="tag">${esc(l.player)}</span><span class="tag">${esc(l.state)}</span></div><p>مالک: ${esc(l.owner)}</p><p>تیم میزبان: ${esc(l.host)}</p><p>مدت قرارداد: ${esc(l.term)}</p></div>`;
+ const today=todayISO();
+ $('#loansList').innerHTML=loans.filter(l=>!transferLoanArchived(l,today)).map(loanCard).join('')||empty('قرضی فعالی ثبت نشده است.');
+ $('#archivedLoans').innerHTML=loans.filter(l=>transferLoanArchived(l,today)).map(loanCard).join('')||empty('قرضی پایان‌یافته‌ای ثبت نشده است.');
+ $('#latestTransfers').innerHTML=(league.latestTransfers||[]).map(statusCard).join('')||empty('سابقه‌ای ثبت نشده است.');
+ $('#transferHistory').innerHTML=(league.transferHistory||[]).map(h=>`<div class="history-item"><h4>${esc(h.title)}</h4><p>${esc(h.text)}</p></div>`).join('')||empty('سابقه‌ای ثبت نشده است.');
+}
+
+function renderRules(){
+      $('#transferRules').innerHTML = league.transferRules.map((r,i)=>`<div class="rule-item"><h4>بند ${toFaDigits(i+1)}</h4><p>${esc(r)}</p></div>`).join('');
+      $('#gameRules').innerHTML = league.gameRules.map((r,i)=>`<div class="rule-item"><h4>قانون ${toFaDigits(i+1)}</h4><p>${esc(r)}</p></div>`).join('');
+    }
+
+
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const display=v=>v===undefined||v===null||v===''?'در انتظار اعلام رسمی':esc(v);
+const budgetNumber=s=>Number(String(s).replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).match(/[\d.]+/)?.[0]||0);
+const copy=v=>JSON.parse(JSON.stringify(v));
+const safeLink=v=>{try{const u=new URL(v);return ['https:','tel:'].includes(u.protocol)?esc(u.href):''}catch{return ''}};
+let state=null,league=null,revision=0,admin=false,session=null,client=null,activationToken=null,busy=false,playerAccountLinked=false;
+const config=window.LEAGUE_CONFIG||{};
+const online=!!(config.url&&config.anonKey&&window.supabase);
+const preview=!!window.LEAGUE_PREVIEW;
+const fields=[['name','نام بازیکن'],['nickname','لقب فوتبالی'],['number','شماره پیراهن','number'],['team','تیم فعلی','team'],['position','پست اصلی'],['secondPosition','پست دوم'],['foot','پای تخصصی','foot'],['joined','تاریخ ورود به لیگ'],['price','قیمت فعلی (میلیون تومان)','price'],['contract','نوع قرارداد (سابقه قدیمی)','contract'],['firstTeam','اولین تیم در لیگ'],['previous','تیم‌های قبلی','textarea'],['biggestTransfer','گران‌ترین انتقال (میلیون تومان)','price'],['lastTransfer','تاریخ آخرین انتقال'],['captainHistory','سابقه کاپیتانی'],['cups','تعداد جام‌های کسب‌شده','number'],['goals','گل‌های قبلی (پیش از ثبت گل‌زن‌ها)','number']];
+function rebuild(){league=copy(state.league);league.players=league.players.map(p=>{const a={...p,...(state.profiles[p.id]||{}),id:p.id};const base=Number(a.goals);a.goalTotal=(Number.isSafeInteger(base)&&base>=0?base:0)+recordedGoals(a.id);a.priceText=a.price===''?'ثبت نشده':toFaDigits(a.price)+' میلیون';return a});league.teams.sort((a,b)=>b.points-a.points);league.teams.forEach((t,i)=>{t.rank=i+1;t.players=league.players.filter(p=>p.team===t.name).map(p=>p.name)});league.meta.currentPlayersCount=state.league.meta.currentPlayersCount=league.players.length||state.league.meta.currentPlayersCount;}
+function renderAll(){rebuild();renderBasics();renderDashboardStats();renderTable();renderMatches();renderTeams();renderProFeatures();renderFavoriteTeam();renderPlayers();renderGoalLeaders();renderTransfers();renderRules();renderExtra();$('#budgetSummary').textContent=league.teams.map(t=>t.name+' : '+t.budget).join(' | ');renderMarketNav();if(location.hash.startsWith('#market'))renderMarketPage();if(location.hash.startsWith('#analytics'))renderExpansionStats();if(c47route()==='contracts'||c47route()==='profile'||c47route()==='contract')void c47Load();window.LeagueNext?.refresh();}
+function renderPlayers(){ $('#removedPlayers').innerHTML=league.removedPlayers.map(p=>`<div class="rule-item"><h4>${esc(p.name)}</h4><p>قیمت پایه تاریخی: ${esc(p.price)}<br>${esc(p.note)}</p></div>`).join('');$('#playerStatus').innerHTML=league.statuses.map(p=>`<div class="rule-item"><h4>${esc(p.title)}</h4><p>${esc(p.text)}</p></div>`).join('');applyPlayerFilter(); }
+function applyPlayerFilter(){const q=$('#playerSearch').value.trim(),team=$('#teamFilter').value;const list=league.players.filter(p=>(!q||[p.name,p.nickname,p.position].some(x=>String(x||'').includes(q)))&&(team==='all'||p.team===team));$('#playersGrid').innerHTML=list.length?list.map(p=>`<div class="market-player-wrap"><button class="player-card" data-profile="${esc(p.id)}"><div class="player-top"><div class="avatar">${esc(p.name.charAt(0))}</div><div><h4>${esc(p.name)}</h4><div class="muted">${esc(p.team)} · ${display(p.position)}</div></div></div><div class="price">${esc(p.priceText)} تومان</div><div class="meta">⚽ گل: ${toFaDigits(p.goalTotal)} · جام: ${display(p.cups)} · مشاهده پرونده ←</div></button>${marketPlayerControl(p)}</div>`).join(''):`<div class="empty">${!league.players.length?'پرونده‌ها هنوز برای انتشار عمومی تأیید نشده‌اند.':'بازیکنی پیدا نشد.'}</div>`;$$('[data-profile]').forEach(b=>b.onclick=()=>navigate('profile/'+b.dataset.profile));marketBind($('#playersGrid'))}
+function renderTeams(){$('#teamsGrid').innerHTML=league.teams.map(t=>`<div class="team-card glass card pro-team-card"><div class="pro-team-banner">${teamCrest(t.name)}<span>رتبه ${toFaDigits(t.rank)}</span></div><div class="section-title"><div><h3><button type="button" class="league-table-link" data-team-detail="${esc(t.name)}">تیم ${esc(t.name)} ←</button></h3><p>کاپیتان: ${esc(t.captain)}</p></div><span class="tag">${toFaDigits(t.points)} امتیاز</span></div><div class="meta">بودجه: ${esc(t.budget)}</div><div class="profile-stat" style="margin:10px 0"><span class="muted">🏆 تعداد جام‌ها</span><b>${esc(teamCupDisplay(t))}</b>${admin?'<button class="soft-btn" data-edit-team-cups="'+esc(t.name)+'" type="button">ویرایش پرونده تیم</button>':''}</div>${formChips(t.name)}<div class="chips">${league.players.filter(p=>p.team===t.name).map(p=>`<button class="chip soft-btn" data-profile="${esc(p.id)}">${esc(p.name)}</button>`).join('')}</div></div>`).join('');$('#teamsGrid').querySelectorAll('[data-team-detail]').forEach(b=>b.onclick=()=>navigate(teamDetailRoute(b.dataset.teamDetail)));$('#teamsGrid').querySelectorAll('[data-profile]').forEach(b=>b.onclick=()=>navigate('profile/'+b.dataset.profile));$('#teamsGrid').querySelectorAll('[data-edit-team-cups]').forEach(b=>b.onclick=()=>navigate(teamDetailRoute(b.dataset.editTeamCups)+'/edit'))}
+function renderExtra(){
+ const links=(p)=>[['whatsapp','پیام در واتساپ'],['telegram','پیام در تلگرام'],['call','تماس تلفنی']].filter(([k])=>safeLink(k==='telegram'?p[k]:englishDigits(p[k]))).map(([k,label])=>`<a href="${safeLink(k==='telegram'?p[k]:englishDigits(p[k]))}" target="_blank" rel="noopener noreferrer">${label}</a>`).join('');
+ $('#supportCards').innerHTML=state.support.length?state.support.map(p=>`<div class="card glass"><div class="section-title"><h3>${esc(p.icon)} ${esc(p.title)}</h3></div><p class="muted support-hours">${esc(p.hours)}</p>${p.phone?`<span class="support-phone">${esc(englishDigits(p.phone))}</span>`:''}<div class="support-actions">${links(p)}</div></div>`).join(''):'<div class="notice">اطلاعات تماس پس از تأیید اجازه انتشار نمایش داده می‌شود.</div>';
+ $('#channelCards').innerHTML=state.channels.length?state.channels.map(c=>`<div class="rule-item"><h4>${esc(c.platform)}</h4><p>${esc(c.title)}</p><div class="support-actions">${safeLink(c.url)?`<a href="${safeLink(c.url)}" target="_blank" rel="noopener noreferrer">عضویت ←</a>`:''}</div></div>`).join(''):'<div class="empty">لینک‌های عضویت هنوز عمومی نشده‌اند.</div>';
+ $('#newsList').innerHTML=state.news.length?state.news.slice().reverse().map(n=>`<article class="timeline-item"><span class="tag">${esc(displayStoredDate(n.date))}</span>${n.category?` <span class="tag">${esc(n.category)}</span>`:''}<h3>${esc(n.title)}</h3><p class="news-text">${esc(n.text)}</p></article>`).join(''):'<div class="empty">هنوز خبری ثبت نشده است.</div>';
+
+ $('#drawList').innerHTML=fixtureCards(upcomingFixtures(),'هنوز قرعه‌کشی جدید منتشر نشده است.')+(state.draws||[]).map(r=>'<div class="rule-item"><h4>'+esc(displayStoredDate(r.date))+' · '+esc(r.title)+'</h4><p class="news-text">'+esc(r.text)+'</p></div>').join('')+'<details><summary>آرشیو قرعه ۲ و ۳ آذر</summary>'+(league.draw23Azar||[]).map(r=>'<div class="rule-item"><h4>زنگ '+esc(r.break)+'</h4><p>دوشنبه ۲ آذر: '+esc(r.mon)+'<br>سه‌شنبه ۳ آذر: '+esc(r.tue)+'</p></div>').join('')+'</details>';
+
+}
+function profileField(p,[key,label,type],form){const v=p[key]??'';if(!form)return `<div class="profile-field"><span>${label}</span><strong>${display(v)}</strong></div>`;const opts=type==='team'?league.teams.map(t=>t.name):type==='foot'?['راست','چپ','هر دو']:type==='contract'?['دائمی','قرضی']:null;let input=opts?`<select name="${key}" ${key==='team'?'required':''}><option value="">نامشخص</option>${[...new Set([...opts,...(v&&!opts.includes(v)?[v]:[])])].map(x=>`<option value="${esc(x)}" ${x===v?'selected':''}>${esc(x)}</option>`).join('')}</select>`:type==='textarea'?`<textarea name="${key}" maxlength="1000">${esc(v)}</textarea>`:`<input name="${key}" value="${esc(v)}" ${['number','price'].includes(type)?`type="number" min="0" step="${type==='price'?'0.01':'1'}"`:'type="text" maxlength="250"'} ${key==='name'?'required':''} placeholder="ثبت نشده">`;return `<label class="profile-field"><span>${label}</span>${input}</label>`;}
+function showProfile(id,form=false){const p=league.players.find(p=>p.id===id);if(!p){navigate('players');return}form=form&&admin;const groups=[['مشخصات بازیکن',fields.slice(0,8)],['قرارداد و نقل‌وانتقالات',fields.slice(8,15)],['افتخارات',fields.slice(15)]];$('#profileContent').innerHTML=`<div class="profile-hero glass"><div class="avatar">${esc(p.name.charAt(0))}</div><div class="profile-heading"><div class="muted">PLAYER PROFILE · ${esc(p.id.toUpperCase())}</div><h2>${esc(p.name)}</h2><span class="tag">${esc(p.team)}</span> <span class="tag">${display(p.position)}</span></div>${admin?`<button id="profileEdit" class="primary-action">${form?'لغو ویرایش':'✎ ویرایش پرونده'}</button>`:''}</div>${form?'':marketPlayerControl(p)}<div class="profile-stats" style="margin:14px 0"><div class="profile-stat"><span class="muted">ارزش · میلیون</span><b>${display(p.price)}</b></div><div class="profile-stat"><span class="muted">جام‌ها</span><b>${display(p.cups)}</b></div><div class="profile-stat"><span class="muted">⚽ مجموع گل‌های ثبت‌شده</span><b>${toFaDigits(p.goalTotal)}</b></div></div><form id="profileForm">${groups.map(([label,fs])=>`<div class="card glass" style="margin-bottom:14px"><div class="section-title"><h3>${label}</h3></div><div class="profile-fields">${fs.map(f=>profileField(p,f,form)).join('')}</div></div>`).join('')}${form?'<div class="form-actions"><button class="primary-action" type="submit">ذخیره تغییرات</button></div>':''}</form><div id="profileStatus" role="status" class="status-message"></div>`;
+ if(!form){$('#profileContent').insertAdjacentHTML('beforeend',exCareerView(p)+'<div class="card glass" id="valueHistoryHost"><h3>تاریخچه ارزش مجازی</h3><p class="muted">در حال دریافت سوابق…</p></div>');loadValueHistory(p.id);c47Profile(p)}else clearValueView();marketBind($('#profileContent'));if(admin)$('#profileEdit').onclick=()=>showProfile(id,!form);if(form)$('#profileForm').onsubmit=async e=>{e.preventDefault();const values=Object.fromEntries(new FormData(e.target));values.name=values.name.trim();if(!values.name||league.players.some(x=>x.id!==id&&x.name===values.name)){ $('#profileStatus').textContent='نام خالی یا تکراری است.';return;}for(const k of ['number','price','biggestTransfer','cups','goals'])if(values[k]!==''){values[k]=Number(values[k]);if(!Number.isFinite(values[k])||values[k]<0||(k==='goals'&&!Number.isSafeInteger(values[k]))){$('#profileStatus').textContent='مقدار عددی نامعتبر است.';return;}}const n=copy(state);n.profiles[id]=values;const base=n.league.players.find(x=>x.id===id);if(base&&n.league.teams.some(t=>t.name===values.team))base.team=values.team;try{await save(n);showProfile(id);$('#profileStatus').textContent=preview?'در پیش‌نمایش محلی ذخیره شد.':'در دیتابیس آنلاین ذخیره شد.'}catch(err){$('#profileStatus').textContent=err.message}};
+}
+function navigate(route){if(location.hash==='#'+route)routePage(true);else location.hash=route}
+function routePage(force=false){if(!state&&!location.hash.startsWith('#admin'))return;window.LeagueMotion?.capture();const [page,id,mode]=(location.hash.slice(1)||'dashboard').split('/');const key=Object.hasOwn(pages,page)?page:'dashboard';window.LeagueNext?.prepare(key,id);if(key!=='admin'&&svIndividualClear)svIndividualClear();if(key!=='admin'&&svInviteClear)svInviteClear();Object.entries(pages).forEach(([k,v])=>document.getElementById(v.el).classList.toggle('active',k===key));$$('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===(key==='profile'?'players':key==='contract'?'contracts':key==='team'?'teams':key)));$('#crumb').textContent=pages[key].label;$('#moreMenu').classList.remove('open');$('#moreBtn').setAttribute('aria-expanded','false');$('#moreBtn').classList.toggle('active',['team','teams','contracts','contract','transfers','market','rules','admin','support','news','draw','analytics','review','settings','notices','activity','operations','seasons','polls','gallery'].includes(key));c47Reset();if(key==='contracts')void c47Load();if(key==='contract')c47OpenDetail(id);if(key==='profile')showProfile(id);if(key==='team')showTeamDetail(id,mode==='edit');if(key==='market'){renderMarketPage();}if(key==='analytics')renderExpansionStats();if(key==='settings')renderAppSettings();if(key==='notices'){renderNotices();refreshNotices()}if(key==='activity')openActivityPage();else clearActivity();if(key==='operations')openOpsPage();else clearOps();if(key==='seasons')openSeasonPage();else clearSeasonCache();if(key==='polls')openPollPage();else clearPollCache();if(key==='gallery')openGalleryPage();else clearGallery();if(key!=='profile')clearValueView();if(key==='review')openReviewPage();else clearReviewCache();if(key==='admin'){adminSection=adminSections.some(x=>x[0]===id)?id:'home';renderAdmin();}window.scrollTo({top:0,left:0,behavior:"instant"});window.LeagueMotion?.route(key,document.getElementById(pages[key].el),location.hash||'#dashboard',force===true);window.LeagueNext?.afterRoute(key,id)}
+function attachNav(){$$('[data-page]').forEach(b=>b.onclick=()=>navigate(b.dataset.page));$$('[data-page-link]').forEach(b=>b.onclick=()=>navigate(b.dataset.pageLink));$('#moreBtn').onclick=()=>$('#moreBtn').setAttribute('aria-expanded',String($('#moreMenu').classList.toggle('open')));const wideNav=window.matchMedia('(min-width:961px)');const closeWideMenu=()=>{if(wideNav.matches){$('#moreMenu').classList.remove('open');$('#moreBtn').setAttribute('aria-expanded','false')}};if(wideNav.addEventListener)wideNav.addEventListener('change',closeWideMenu);else if(wideNav.addListener)wideNav.addListener(closeWideMenu);window.addEventListener('hashchange',routePage);$('#playerSearch').oninput=applyPlayerFilter;$('#teamFilter').onchange=applyPlayerFilter;}
+
+const emptyMarket=()=>({admin:false,captain_team:null,listings:[],managed_listings:[],requests:[],events:[],unread:0,published:false});
+let marketData=emptyMarket(),marketAvailable=false,marketTab='list',marketRefreshing=false,marketMessage='';
+function marketCaptain(){return passwordSetup?null:marketData.captain_team}
+function marketAdmin(){return !passwordSetup&&admin&&marketData.admin}
+
+/* Connection feedback: retain the in-memory snapshot; never replay a write. */
+let connectionFlags={league:false,market:false,boot:false},connectionRefreshing=false,connectionAuthReady=false,connectionTimersStarted=false,connectionUncertain=false;
+function connectionOffline(){return typeof navigator!=='undefined'&&navigator.onLine===false}
+function connectionProblem(e){const status=e?.status,code=String(e?.code||''),msg=String(e?.message||'');return connectionOffline()||e?.name==='TypeError'||e?.name==='AuthRetryableFetchError'||e?.name==='AbortError'||status===0||Number(status)>=500||/^(PGRST00[0-3]|57014|0800[0-9])$/.test(code)||/failed to fetch|networkerror|network request failed|load failed|fetch failed|timed? ?out|connection timeout|connection refused|connection terminated/i.test(msg)}
+function connectionModel(offline,flags,checking,uncertain,hasState){
+ const tail=hasState?' اطلاعات قبلی تا اتصال مجدد نمایش داده می‌شوند.':' پس از برقراری اتصال دوباره تلاش کنید.';
+ if(offline)return {title:'اتصال اینترنت قطع است',detail:'اینترنت را بررسی کنید.'+tail};
+ if(checking&&(flags.league||flags.market||flags.boot||uncertain))return {title:'در حال بررسی اتصال…',detail:'در حال دریافت اطلاعات از سرویس لیگ.'};
+ if(uncertain)return {title:'نتیجه عملیات قبلی مشخص نیست',detail:'ابتدا اطلاعات را تازه کنید و بررسی کنید عملیات ثبت شده یا نه. عملیات خودکار تکرار نمی‌شود.'};
+ if(flags.league)return {title:'ارتباط با پایگاه داده برقرار نیست',detail:'سرویس لیگ فعلاً پاسخ نمی‌دهد.'+tail};
+ if(flags.boot)return {title:'بارگذاری سایت کامل نشد',detail:'برای برقراری اتصال دوباره تلاش کنید.'+tail};
+ if(flags.market)return {title:'مرکز معاملات موقتاً در دسترس نیست',detail:'جدول و اطلاعات دریافت‌شده لیگ قابل مشاهده‌اند. برای دریافت معاملات دوباره تلاش کنید.'};
+ return null;
+}
+function renderConnection(){
+ const banner=document.getElementById('connectionBanner');if(!banner)return;
+ const info=connectionModel(connectionOffline(),connectionFlags,connectionRefreshing,connectionUncertain,!!state);
+ banner.hidden=!info;const button=document.getElementById('connectionRetry');if(button)button.disabled=connectionRefreshing||busy||authWorking;
+ if(info){document.getElementById('connectionTitle').textContent=info.title;document.getElementById('connectionDetail').textContent=info.detail}window.LeagueNext?.connection(!!state,info,connectionRefreshing);
+}
+function setConnection(scope,failed){connectionFlags[scope]=failed;renderConnection()}
+function connectionGuard(scope){if(preview)return;if(connectionOffline()){renderConnection();throw Error('اینترنت قطع است؛ عملیات ارسال نشد. پس از اتصال دوباره تلاش کنید.')}if(connectionUncertain)throw Error('نتیجه عملیات قبلی مشخص نیست؛ ابتدا «تلاش مجدد» را بزنید و نتیجه را بررسی کنید.');if(connectionFlags.league||(scope==='market'&&connectionFlags.market)){renderConnection();throw Error('ارتباط با سرویس برقرار نیست؛ ابتدا «تلاش مجدد» را بزنید.')}}
+const connectionReadFlight=new Map();
+async function connectionRead(scope,name,valid){
+ // Deduplicate only simultaneous identical reads for the same current auth session.
+ // No persistent cache; writes, retries, authorization and validators are unchanged.
+ const key=scope+'|'+name+'|'+(session?.access_token||'anonymous');
+ let flight=connectionReadFlight.get(key);
+ if(!flight){
+  flight=connectionReadOnce(scope,name,valid);connectionReadFlight.set(key,flight);
+  flight.finally(()=>{if(connectionReadFlight.get(key)===flight)connectionReadFlight.delete(key)}).catch(()=>{});
+ }
+ return flight;
+}
+async function connectionReadOnce(scope,name,valid){
+ try{
+  if(connectionOffline())throw Error('offline');
+  let timer,result;
+  try{result=await Promise.race([Promise.resolve(client.rpc(name)),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('connection timeout')),12000)})])}finally{clearTimeout(timer)}
+  if(result?.error)throw result.error;if(!valid(result?.data))throw Error('invalid service response');
+  setConnection(scope,false);return result.data;
+ }catch(e){setConnection(scope,true);throw Error(scope==='market'?'ارتباط با مرکز معاملات برقرار نیست.':'ارتباط با پایگاه داده برقرار نیست.')}
+}
+async function connectionWrite(scope,name,args){throw Error("پیش‌نمایش فقط خواندنی است.");
+ connectionGuard(scope);
+ let result;
+ try{result=await client.rpc(name,args)}catch(e){connectionUncertain=true;setConnection(scope,true);throw Error('ارتباط هنگام ثبت قطع شد؛ نتیجه عملیات مشخص نیست. ابتدا اطلاعات را تازه کنید و نتیجه را بررسی کنید.')}
+ if(result?.error){if(connectionProblem({...result.error,status:result.status??result.error.status})){connectionUncertain=true;setConnection(scope,true);throw Error('پاسخ قطعی از سرور دریافت نشد؛ قبل از تکرار عملیات، اطلاعات را تازه و نتیجه را بررسی کنید.')}throw Error(result.error.message||'عملیات انجام نشد.')}
+ if(!result||result.data==null){connectionUncertain=true;setConnection(scope,true);throw Error('نتیجه عملیات مشخص نیست؛ ابتدا اطلاعات را تازه کنید.')}
+ return result.data;
+}
+async function retryConnection(manual=true){
+ if(connectionRefreshing||busy||authWorking||marketRefreshing||preview)return false;
+ if(connectionOffline()){renderConnection();return false}
+ if(!client||!connectionAuthReady){if(manual)location.reload();return false}
+ connectionRefreshing=true;renderConnection();const hadState=!!state;
+ try{await fetchState();renderAll();if(!hadState)routePage();refreshNotices();setConnection('boot',false);if(location.hash.startsWith('#review')&&!(await refreshReview(true)))return false;if(location.hash.startsWith('#operations')&&!(await refreshOps(true)))return false;if(location.hash==='#seasons'&&!(await loadSeasonList()))return false;if(location.hash==='#polls'&&!(await loadPolls()))return false;if(location.hash==='#gallery'&&!(await loadGallery()))return false;if(manual&&!connectionFlags.league&&!connectionFlags.market)connectionUncertain=false;startConnectionTimers();return !connectionFlags.league&&!connectionFlags.market}
+ catch(e){if(!connectionFlags.league)setConnection('boot',true);return false}
+ finally{connectionRefreshing=false;renderConnection()}
+}
+function attachConnectionEvents(){
+ const b=document.getElementById('connectionRetry');if(b)b.onclick=()=>retryConnection(true);
+ window.addEventListener('offline',()=>renderConnection());
+ window.addEventListener('online',()=>{renderConnection();if(connectionAuthReady)retryConnection(false)});
+ renderConnection();
+}
+function startConnectionTimers(){
+ if(!online||connectionTimersStarted)return;connectionTimersStarted=true;
+ setInterval(pollMarket,12000);startNoticeTimers();setInterval(()=>{if(!document.hidden)updateKickoffCountdown()},1000);
+ setInterval(async()=>{if(admin||busy||passwordSetup||authWorking||document.hidden||marketRefreshing||connectionRefreshing||connectionOffline()||location.hash.startsWith('#admin'))return;try{const old=revision;await fetchState();if(old!==revision){renderAll();routePage()}}catch{}},20000);
+}
+async function refreshMarket(){
+ if(!online||!client){marketData=emptyMarket();marketAvailable=false;return false}
+ try{marketData=await connectionRead('market','league_market_view',d=>d&&Array.isArray(d.listings)&&Array.isArray(d.requests));marketAvailable=true;return true}
+ catch{marketData=emptyMarket();marketAvailable=false;return false}
+}
+function marketAmount(n){return toFaDigits(n)+' میلیون تومان'}
+function marketName(id){return league?.players.find(p=>p.id===id)?.name||'بازیکن'}
+function marketListing(p){return marketData.listings.find(l=>l.player_id===p.id)}
+// A published sale-status is visible even when the server does not authorize an online transaction.
+function marketIsCaptain(p){if(!p)return false;const base=state?.league?.players?.find(x=>x.id===p.id);return league.teams.some(t=>t.name===p.team&&[p.name,base?.name].filter(Boolean).includes(t.captain))}
+function marketCaptainCandidates(p){if(!p||!marketIsCaptain(p)||marketCaptain()!==p.team)return [];return league.players.filter(q=>q.id!==p.id&&q.team===p.team&&(state?.league?.players?.find(x=>x.id===q.id)?.team===p.team))}
+function marketChooseSuccessor(p){return new Promise(resolve=>{
+ const dialog=document.createElement('dialog');dialog.style.cssText='max-width:min(440px,92vw);width:92vw;max-height:85vh;overflow:auto;background:var(--glass-strong,#172d31);color:var(--ink,#e8f4ee);border:1px solid var(--line,#43675c);border-radius:18px;padding:20px;box-shadow:0 12px 45px #0008;backdrop-filter:blur(20px)';dialog.setAttribute('aria-label','انتخاب کاپیتان بعدی');
+ let selected=null;const close=()=>{dialog.close()};dialog.addEventListener('close',()=>{dialog.remove();resolve(selected)},{once:true});
+ dialog.innerHTML='<h3>خطا: شما اول باید کاپیتان بعدی '+esc(p.team)+' رو انتخاب کنی</h3><div class="form-actions"><button type="button" class="primary-action" data-next>رفتن به انتخاب کاپیتان</button><button type="button" class="soft-btn" data-cancel>انصراف</button></div>';
+ dialog.querySelector('[data-cancel]').onclick=close;
+ dialog.querySelector('[data-next]').onclick=()=>{
+ const candidates=marketCaptainCandidates(p);
+ dialog.innerHTML='<h3>انتخاب کاپیتان بعدی '+esc(p.team)+'</h3><p class="muted">با انتخاب نام تأیید می‌کنید که بازیکن جانشین موافق است. جانشینی ورزشی و ثبت فروش هم‌زمان انجام می‌شوند؛ تأیید مدیر لازم نیست.</p><div style="display:grid;gap:8px">'+(candidates.length?candidates.map(q=>{const blocked=!!marketListing(q)||(marketData.managed_listings||[]).some(l=>l.player_id===q.id)||String(q.contract||'').includes('قرض')||(league.loans||[]).some(l=>l.player===q.name&&!/(پایان|تمام|بازگشت|لغو|منقضی|خاتمه)/.test(String(l.state||'')))||league.players.some(x=>x.id!==q.id&&x.team===q.team&&x.name===q.name);return '<button type="button" class="soft-btn" data-successor="'+esc(q.id)+'" '+(blocked?'disabled':'')+'>'+esc(q.name)+(blocked?' · نیازمند تعیین تکلیف':'')+'</button>'}).join(''):'<p>بازیکن دیگری در این تیم وجود ندارد.</p>')+'<button type="button" class="soft-btn" data-cancel>انصراف</button></div>';
+ dialog.querySelector('[data-cancel]').onclick=close;dialog.querySelectorAll('[data-successor]:not(:disabled)').forEach(b=>b.onclick=()=>{selected=b.dataset.successor;close()});
+ };
+ document.body.append(dialog);dialog.showModal();
+})}
+function marketSaleMarked(p){if(!p||!marketData.published)return false;const base=state?.league?.players?.find(x=>x.id===p.id);const names=[p.name,base?.name].filter(Boolean);return (league?.statuses||[]).some(s=>String(s.text||'').trim()==='در لیست فروش'&&(s.player_id?String(s.player_id)===String(p.id):names.includes(s.title)&&!league.players.some(q=>q.id!==p.id&&(q.name===s.title||state?.league?.players?.find(x=>x.id===q.id)?.name===s.title))))}
+function marketSaleBlock(p){const base=state?.league?.players?.find(x=>x.id===p.id);const names=[p.name,base?.name].filter(Boolean);if(league.teams.some(t=>t.name===p.team&&names.includes(t.captain)))return 'انتقال کاپیتان نیازمند تعیین تکلیف کاپیتانی است.';if(base&&base.team!==p.team)return 'تیم بازیکن در پرونده نیازمند بررسی است.';if(String(p.contract||'').includes('قرض')||(league.loans||[]).some(l=>names.includes(l.player)&&!/(پایان|تمام|بازگشت|لغو|منقضی|خاتمه)/.test(String(l.state||''))))return 'قرارداد قرضی فعال نیازمند بررسی است.';if(!/^\d{1,9}(\.\d{1,2})?( میلیون تومان)?$/.test(englishDigits(String(p.price??'')).trim().replace('٫','.')))return 'قیمت پرونده نیازمند بررسی است.';return ''}
+function marketClause(p){return (marketData.release_clauses||[]).find(x=>x.player_id===p?.id)}
+function marketSaleEntries(){if(!marketAvailable)return [];const ids=new Set(marketData.listings.map(l=>l.player_id));return [...marketData.listings.map(l=>league.players.find(p=>p.id===l.player_id)).filter(Boolean),...league.players.filter(p=>!ids.has(p.id)&&(marketSaleMarked(p)||!!marketClause(p)))]}
+function marketSaleNotice(p){const reason=marketSaleBlock(p);return '<span class="market-sale-tag">در وضعیت فروش · '+esc(p.priceText||'قیمت ثبت نشده')+'</span><p class="muted">'+esc(reason||'وضعیت فروش ثبت شده؛ برای استعلام، ثبت آنلاین لازم است.')+'</p>'}
+function marketButton(action,pid,rid,label,primary=false,disabled=false){return '<button type="button" class="'+(primary?'primary-action':'soft-btn')+'" data-market-action="'+esc(action)+'" data-market-player="'+esc(pid||'')+'" data-market-request="'+esc(rid||'')+'" '+(disabled?'disabled':'')+'>'+esc(label)+'</button>'}
+function marketPlayerControl(p){
+ if(!marketAvailable)return '';
+ const l=marketListing(p),ct=marketCaptain(),adm=marketAdmin(),stale=(marketData.managed_listings||[]).find(x=>x.player_id===p.id&&!x.valid);
+ const parts=[];
+ if(l){
+  parts.push('<span class="market-sale-tag">در لیست فروش · '+marketAmount(l.price)+'</span>');if(l.sandbox_seed)parts.push('<p class="muted">فروش شبیه‌سازی‌شده برای تست خرید؛ وضعیت کاپیتانی واقعی تغییر نکرده است.</p>');
+  if(ct&&ct!==l.seller){const existing=marketData.requests.some(r=>r.player_id===p.id&&r.buyer===ct&&['seller_pending','admin_pending'].includes(r.status));parts.push(marketButton('inquire',p.id,null,existing?'استعلام فعال':'استعلام خرید',true,existing))}
+  else if(!ct&&!adm)parts.push('<button type="button" class="soft-btn" data-market-login>ورود برای استعلام</button>');
+  if(ct===l.seller||adm)parts.push(marketButton('unlist',p.id,null,'خروج از لیست فروش'));
+ }else if(stale){parts.push('<span class="market-sale-tag">لیست فروش نیازمند بررسی مجدد</span>',marketButton('unlist',p.id,null,'حذف لیست قبلی'));
+  if(marketSaleMarked(p))parts.push(marketSaleNotice(p));
+ }else if(marketSaleMarked(p)){
+  parts.push(marketSaleNotice(p));
+  if(marketIsCaptain(p)&&ct===p.team)parts.push(marketButton('list',p.id,null,'افزودن به لیست فروش',true));else if((ct===p.team||adm)&&!marketSaleBlock(p))parts.push(marketButton('list',p.id,null,'تکمیل ثبت آنلاین فروش'));
+ }else if(ct===p.team||adm){
+  if(marketIsCaptain(p)&&ct===p.team)parts.push(marketButton('list',p.id,null,'افزودن به لیست فروش',true));else if(!marketSaleBlock(p))parts.push(marketButton('list',p.id,null,ct===p.team?'افزودن به لیست فروش':'مدیر: افزودن به لیست فروش'));
+ }
+ const clause=marketClause(p);
+ if(clause){parts.push('<span class="tag">بند فسخ: '+marketAmount(clause.price)+'</span>');if(ct&&ct!==clause.seller){const existing=marketData.requests.some(r=>r.player_id===p.id&&r.buyer===ct&&['seller_pending','admin_pending'].includes(r.status));parts.push(marketButton('activate_clause',p.id,null,existing?'درخواست فعال دارد':'فعال کردن بند فسخ',true,existing||!clause.eligible));if(!clause.eligible)parts.push('<p class="muted">'+esc(marketSaleBlock(p)||'انتقال فعلاً مجاز نیست.')+'</p>')}else if(!ct&&!adm)parts.push('<button type="button" class="soft-btn" data-market-login>ورود برای فعال کردن بند فسخ</button>')}
+ return parts.length?'<div class="market-player-actions">'+parts.join('')+'</div>':'';
+}
+function marketBind(root){
+ if(!root)return;
+ root.querySelectorAll('[data-market-action]').forEach(b=>b.onclick=()=>marketDo(b.dataset.marketAction,b.dataset.marketPlayer||null,b.dataset.marketRequest||null,b));
+ root.querySelectorAll('[data-market-login]').forEach(b=>b.onclick=()=>navigate('admin'));
+ root.querySelectorAll('[data-market-profile]').forEach(b=>b.onclick=()=>navigate('profile/'+b.dataset.marketProfile));
+}
+function renderMarketNav(){
+ document.querySelectorAll('.market-unread').forEach(b=>{const count=Math.max(0,Number(marketData?.unread)||0);b.hidden=count===0;b.textContent=toFaDigits(Math.min(99,count))+(count>99?'+':'')});window.LeagueNext?.marketRefresh();
+}
+const marketStatusLabels={seller_pending:'در انتظار پاسخ فروشنده',admin_pending:'در انتظار تأیید مدیر',completed:'انتقال انجام شد',rejected:'رد شده',cancelled:'لغو شده',unavailable:'به تیم دیگری منتقل شد'};
+const marketEventLabels={clause_requested:'درخواست فعال کردن بند فسخ؛ در انتظار تأیید مدیر اول و رضایت بازیکن',clause_completed:'انتقال با بند فسخ نهایی شد',listed:'بازیکن در لیست فروش قرار گرفت',unlisted:'بازیکن از لیست فروش خارج شد',inquired:'استعلام خرید ثبت شد',seller_accepted:'کاپیتان فروشنده موافقت کرد',seller_accepted_no_budget:'فروشنده موافق است؛ بودجه کافی نیست',seller_rejected:'کاپیتان فروشنده مخالفت کرد',buyer_cancelled:'کاپیتان خریدار استعلام را لغو کرد',listing_removed:'استعلام با حذف لیست فروش لغو شد',admin_rejected:'مدیر درخواست را رد کرد',completed:'مدیر انتقال را نهایی کرد',sold_elsewhere:'بازیکن به تیم دیگری منتقل شد'};
+function marketDate(v){const d=new Date(v);return Number.isFinite(d.getTime())?d.toLocaleString('fa-IR',{calendar:'persian',timeZone:'Asia/Tehran',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'}):'—'}
+function marketRequestCard(r,mode){
+ const ct=marketCaptain(),adm=marketAdmin(),active=['seller_pending','admin_pending'].includes(r.status),pending=r.status==='admin_pending',clause=r.kind==='release_clause';
+ const buttons=[];
+ if(!clause&&mode==='inbox'&&ct===r.seller&&r.status==='seller_pending'){buttons.push(marketButton('accept',null,r.id,'موافقم',true,!r.valid),marketButton('reject',null,r.id,'مخالفم'))}
+ if(mode==='sent'&&ct===r.buyer&&active)buttons.push(marketButton('cancel',null,r.id,clause?'لغو درخواست بند فسخ':'لغو استعلام'));
+ if(mode==='admin'&&adm&&active&&(!clause||marketData.can_approve_clause===true)){if(pending)buttons.push(marketButton('approve',null,r.id,clause?'ثبت رضایت بازیکن و تأیید نهایی':'تأیید نهایی انتقال',true,!r.funds_ok||!r.valid));buttons.push(marketButton('admin_reject',null,r.id,'رد درخواست'))}
+ const label=clause?(pending?(r.funds_ok?'بند فسخ · در انتظار مدیر اول و رضایت بازیکن':'بند فسخ · بودجه ناکافی'):('بند فسخ · '+(marketStatusLabels[r.status]||r.status))):pending&&!r.funds_ok?'موافقت فروشنده · در انتظار بودجه کافی':marketStatusLabels[r.status]||r.status;
+ return '<article class="market-request"><div class="market-request-head"><div><span class="market-tag">'+esc(label)+'</span><h4>'+esc(r.player_name||marketName(r.player_id))+'</h4></div><strong>'+marketAmount(r.price)+'</strong></div><div class="market-team-flow"><span>خریدار: '+esc(r.buyer)+'</span><span aria-hidden="true">←</span><span>فروشنده: '+esc(r.seller)+'</span></div><small class="muted">'+(clause?'درخواست بند فسخ: ':'استعلام: ')+esc(marketDate(r.created_at))+'</small>'+(active&&!r.valid?'<p class="notice">پرونده یا قیمت تغییر کرده؛ انتقال قابل انجام نیست تا درخواست لغو و استعلام جدید ثبت شود.</p>':'')+(pending?'<p class="muted">بودجه فعلی: '+(r.funds_ok?'کافی ✓':'ناکافی')+'؛ هنگام تأیید نهایی دوباره بررسی می‌شود.</p>':'')+(buttons.length?'<div class="market-action-row">'+buttons.join('')+'</div>':'')+'</article>';
+}
+function renderMarketPage(){
+ const root=$('#marketContent'),tabs=$('#marketTabs'),account=$('#marketAccount');if(!root||!tabs||!account)return;
+ const ct=marketCaptain(),adm=marketAdmin();
+ $('#marketRefresh').onclick=async()=>{if(busy||marketRefreshing)return;marketRefreshing=true;try{await fetchState();marketMessage=marketAvailable?'اطلاعات تازه شد.':'مرکز معاملات در دسترس نیست.';renderAll();renderMarketPage()}catch(e){marketMessage='دریافت اطلاعات جدید انجام نشد.';renderMarketPage()}finally{marketRefreshing=false}};
+ account.innerHTML='<div class="market-account-strip"><div><b>'+esc(ct?'کاپیتان تیم '+ct+(adm?' · مدیر لیگ':''):adm?'مدیر لیگ':'بازدیدکننده')+'</b><small>'+esc(ct||adm?'فقط پیام‌های سیستمی؛ بدون چت آزاد':'برای ارسال استعلام با حساب کاپیتان وارد شوید.')+'</small></div>'+(!ct&&!adm?'<button class="soft-btn" type="button" data-market-login>ورود به حساب</button>':'<button class="soft-btn" type="button" data-market-login>حساب کاربری</button>')+'</div>';
+ marketBind(account);
+ $('#marketStatus').textContent=marketMessage||(!marketAvailable?'مرکز معاملات در دسترس نیست؛ اتصال را بررسی کنید.':'');
+ if(!marketAvailable){tabs.innerHTML='';root.innerHTML='<div class="notice">فهرست معاملات قابل دریافت نیست.</div>';return}
+ const items=[['list','بازار فروش']];if(ct||adm)items.push(['manage',adm?'مدیریت لیست‌های فروش':'لیست فروش من']);
+ if(ct){items.push(['mine','بازیکنان تیم من'],['inbox','دریافتی'],['sent','ارسالی'])}
+ if(adm){items.push(['admin','تأیید مدیر'],['log','گزارش فعالیت‌ها'])}
+ if(ct||adm)items.push(['events','اعلان‌ها']);
+ if(!items.some(x=>x[0]===marketTab))marketTab='list';
+ tabs.innerHTML=items.map(([id,label])=>'<button type="button" class="'+(marketTab===id?'selected':'')+'" data-market-tab="'+id+'">'+label+(id==='inbox'?' · '+toFaDigits(marketData.requests.filter(r=>r.seller===ct&&r.status==='seller_pending').length):id==='admin'?' · '+toFaDigits(marketData.requests.filter(r=>r.status==='admin_pending').length):id==='events'&&marketData.unread?' · '+toFaDigits(marketData.unread):'')+'</button>').join('');
+ tabs.querySelectorAll('[data-market-tab]').forEach(b=>b.onclick=()=>{marketTab=b.dataset.marketTab;renderMarketPage()});
+ if(marketTab==='list'){
+  const entries=marketSaleEntries();
+  root.innerHTML=entries.length?'<div class="market-list-grid">'+entries.map(p=>'<article class="market-request"><button class="league-table-link" type="button" data-market-profile="'+esc(p.id)+'">'+esc(p.name)+'</button><p class="muted">تیم '+esc(p.team)+'</p>'+marketPlayerControl(p)+'</article>').join('')+'</div>':'<div class="empty">بازیکنی در بازار فروش آنلاین ثبت نشده است.</div>';
+ }else if(marketTab==='manage'){
+  const ls=marketData.managed_listings||[];const marked=marketSaleEntries().filter(p=>(adm||p.team===ct)&&!ls.some(l=>l.player_id===p.id)&&marketSaleMarked(p));root.innerHTML=ls.length?'<div class="market-list-grid">'+ls.map(l=>'<article class="market-request"><h4>'+esc(marketName(l.player_id))+'</h4><p class="muted">فروشنده '+esc(l.seller)+' · '+marketAmount(l.price)+'</p><p>'+ (l.valid?'فعال':'نیازمند بررسی قیمت یا پرونده')+'</p>'+marketButton('unlist',l.player_id,null,'خروج از لیست فروش')+'</article>').join('')+'</div>':(marked.length?'':'<div class="empty">لیست فروش فعالی ندارید.</div>');if(marked.length)root.innerHTML+='<div class="market-list-grid">'+marked.map(p=>'<article class="market-request"><button class="league-table-link" type="button" data-market-profile="'+esc(p.id)+'">'+esc(p.name)+'</button>'+marketPlayerControl(p)+'</article>').join('')+'</div>';
+ }else if(marketTab==='mine'){
+  const t=league.teams.find(t=>t.name===ct);const own=league.players.filter(p=>p.team===ct);
+  root.innerHTML='<div class="notice">بودجه مجازی تیم '+esc(ct)+' : '+esc(t?.budget||'ثبت نشده')+'</div><div class="market-list-grid">'+own.map(p=>'<article class="market-request"><button class="league-table-link" type="button" data-market-profile="'+esc(p.id)+'">'+esc(p.name)+'</button><p class="muted">ارزش: '+esc(p.priceText||'ثبت نشده')+'</p>'+marketPlayerControl(p)+'</article>').join('')+'</div>'+(!own.length?'<div class="empty">پرونده بازیکنان در دسترس نیست.</div>':'');
+ }else if(['inbox','sent','admin'].includes(marketTab)){
+  const rs=marketData.requests.filter(r=>marketTab==='inbox'?r.seller===ct:marketTab==='sent'?r.buyer===ct:true).slice().sort((a,b)=>Number(['seller_pending','admin_pending'].includes(b.status))-Number(['seller_pending','admin_pending'].includes(a.status))||new Date(b.updated_at)-new Date(a.updated_at));
+  root.innerHTML=(marketTab==='admin'?'<div class="notice">انتقال فقط بعد از رضایت بازیکن و تأیید کاپیتان فروشنده، با کنترل دوباره بودجه انجام می‌شود.</div>':'')+(rs.length?'<div class="market-list-grid">'+rs.map(r=>marketRequestCard(r,marketTab)).join('')+'</div>':'<div class="empty">هنوز درخواستی ثبت نشده است.</div>');
+ }else{
+  const log=marketData.events||[];
+  root.innerHTML='<div class="market-action-row"><span class="muted">آخرین ۲۰۰ فعالیت · زمان ایران</span>'+marketButton('read',null,null,'علامت‌گذاری اعلان‌ها به‌عنوان خوانده‌شده')+'</div>'+(log.length?log.map(e=>'<article class="market-log"><strong>'+esc(marketEventLabels[e.event]||e.event)+'</strong><p>'+esc(e.actor_role==='admin'?'مدیر لیگ':e.actor_team?'کاپیتان '+e.actor_team:'کاپیتان')+' · '+esc(marketName(e.player_id))+(e.buyer?' · خریدار '+esc(e.buyer):'')+(e.seller?' · فروشنده '+esc(e.seller):'')+'</p><small>'+esc(marketDate(e.created_at))+'</small></article>').join(''):'<div class="empty">هنوز اعلانی وجود ندارد.</div>');
+ }
+ marketBind(root);renderMarketNav();
+}
+async function marketDo(action,pid,rid,button){
+ if(busy||passwordSetup)return;
+ try{connectionGuard('market')}catch(e){marketMessage=e.message;if(location.hash.startsWith('#market'))$('#marketStatus').textContent=marketMessage;else alert(marketMessage);return}
+ if(!marketAvailable)return;
+ const p=league.players.find(x=>x.id===pid),r=marketData.requests.find(x=>x.id===rid);
+ let successor=null;if(action==='list'&&marketIsCaptain(p)){if(marketCaptain()!==p.team){alert('فقط حساب کاپیتان همین تیم می‌تواند جانشین را انتخاب کند.');return}successor=await marketChooseSuccessor(p);if(!successor)return;if(busy||passwordSetup)return}
+ const questions={list:'این بازیکن با قیمت ثبت‌شده در پرونده به لیست فروش اضافه شود؟',unlist:'از لیست فروش حذف شود؟ تمام استعلام‌های فعال این بازیکن لغو می‌شوند.',inquire:'استعلام خرید با قیمت فعلی برای کاپیتان فروشنده ارسال شود؟',accept:'با فروش این بازیکن موافق هستید؟',reject:'استعلام رد شود؟',cancel:'استعلام خرید لغو شود؟',admin_reject:'درخواست انتقال رد شود؟',approve:'آیا رضایت خود بازیکن را گرفته‌اید؟ با تأیید نهایی، بودجه‌ها و تیم بازیکن فوراً تغییر خواهند کرد.'};
+ if(action==='activate_clause'){const clause=marketClause(p);if(!clause||!clause.eligible||marketCaptain()===clause.seller)return;questions.activate_clause='درخواست فعال کردن بند فسخ به مبلغ '+marketAmount(clause.price)+' مستقیماً به مدیر اول ارسال شود؟ انتقال فقط بعد از رضایت واقعی بازیکن و بررسی بودجه انجام می‌شود.'}
+ if(action==='approve'&&r?.kind==='release_clause')questions.approve='آیا خود بازیکن آزادانه با انتقال موافقت کرده است؟ فقط در صورت دریافت رضایت واقعی او، انتقال به مبلغ بند فسخ را تأیید کنید.';
+ if(!successor&&questions[action]&&!confirm(questions[action]))return;
+ busy=true;if(button)button.disabled=true;marketMessage='';
+ let committed=false;
+ try{
+  const data=successor?await connectionWrite('market','league_captain_sale',{player_id_arg:pid,successor_id_arg:successor,consent_arg:true}):await connectionWrite('market','league_market_action',{action,player_id_arg:pid,request_id_arg:rid,confirm_player:action==='approve'});
+  committed=true;marketData=data;marketAvailable=true;
+  await fetchState();renderAll();const page=location.hash.slice(1).split('/')[0];if(page==='profile')showProfile(location.hash.slice(1).split('/')[1]);else if(page==='market')renderMarketPage();
+  marketMessage=successor?'کاپیتان جدید و لیست فروش با موفقیت ثبت شدند.':action==='activate_clause'?'درخواست بند فسخ برای مدیر اول ثبت شد؛ در انتظار رضایت بازیکن و تأیید مدیر.':'عملیات با موفقیت ثبت شد.';if(page==='market')$('#marketStatus').textContent=marketMessage;else if(page==='profile')$('#profileStatus').textContent=marketMessage;else alert(marketMessage);
+ }catch(e){marketMessage=committed?'عملیات ثبت شد؛ برای دریافت نسخه جدید صفحه را تازه‌سازی کنید.':e.message||'عملیات انجام نشد.';if(location.hash.startsWith('#market'))$('#marketStatus').textContent=marketMessage;else alert(marketMessage)}
+ finally{busy=false;if(button)button.disabled=false;renderMarketNav();renderConnection()}
+}
+async function pollMarket(){
+ if(!online||!client||busy||passwordSetup||authWorking||marketRefreshing||document.hidden||connectionRefreshing||connectionOffline())return;
+ marketRefreshing=true;try{const old=JSON.stringify(marketData);const ok=await refreshMarket();renderMarketNav();if(ok&&JSON.stringify(marketData)!==old){const page=location.hash.slice(1).split('/')[0];if(page==='market'){await fetchState();renderAll()}else if(page==='players'){applyPlayerFilter()}}}catch{}finally{marketRefreshing=false}
+}
+
+function message(t){$('#adminStatus').textContent=t}
+async function fetchState(){const data=await connectionRead('league','get_league',d=>d?.state&&d.state.league&&d.state.profiles&&Number.isFinite(Number(d.revision)));state=data.state;revision=data.revision;rankHistory=Array.isArray(data.rankHistory)?data.rankHistory:[];window.LeagueNext?.received(data);await refreshMarket()}
+function fixturePointTotals(snapshot){
+ const totals=new Map();
+ for(const m of snapshot?.league?.weeklyFixtures||[]){
+  if(m.status!=='played'||m.type!=='لیگ'||m.home===m.away||!/^\d{1,2}$/.test(String(m.homeScore))||!/^\d{1,2}$/.test(String(m.awayScore)))continue;
+  const h=Number(m.homeScore),a=Number(m.awayScore);
+  totals.set(m.home,(totals.get(m.home)||0)+(h>a?3:h===a?1:0));
+  totals.set(m.away,(totals.get(m.away)||0)+(a>h?3:h===a?1:0));
+ }
+ return totals;
+}
+function projectedFixturePoints(previous,incoming){
+ const n=copy(incoming),old=fixturePointTotals(previous),next=fixturePointTotals(incoming);
+ for(const t of n.league.teams){t.points=Number(t.points)+(next.get(t.name)||0)-(old.get(t.name)||0);if(!Number.isSafeInteger(t.points)||t.points<0)throw Error('امتیاز تیم نامعتبر یا منفی است.');}
+ return n;
+}
+// V57: ask only for material sporting, financial or publication changes.
+// Compare normalized values rather than form serialization or row order.
+function changeReasonRequired(previous,incoming){
+ const arr=x=>Array.isArray(x)?x:[];
+ const str=x=>String(x??'').trim();
+ const num=(x,emptyZero=false)=>{const a=englishDigits(str(x)).replace('٫','.').replace(/\s*میلیون(?:\s*تومان)?$/,'').trim();return !a?(emptyZero?0:null):/^[+-]?\d+(?:\.\d+)?$/.test(a)&&Number.isFinite(Number(a))?Number(a):a};
+ const canon=x=>Array.isArray(x)?x.map(canon):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canon(x[k])])):x;
+ const sortRows=x=>x.map(v=>canon(v)).sort((a,b)=>{const x=JSON.stringify(a),y=JSON.stringify(b);return x<y?-1:x>y?1:0});
+ function critical(s){
+  const l=s?.league||{},p=s?.profiles||{};
+  return {
+   teams:sortRows(arr(l.teams).map(t=>[str(t.name),num(t.points,true),num(t.budget),num(t.cups,true),str(t.captain)])),
+   players:sortRows(arr(l.players).map(b=>{const x={...b,...(p[b.id]||{})};return [str(b.id),str(b.team),str(x.team),num(x.price),str(x.contract),num(x.goals,true),num(x.cups,true)]})),
+   captains:sortRows(arr(l.captains).map(x=>[str(x.team),str(x.name)])),
+   results:sortRows(arr(l.weeklyFixtures).filter(x=>['played','cancelled'].includes(x.status)).map(x=>[str(x.id),str(x.type),str(x.home),str(x.away),str(x.status),num(x.homeScore),num(x.awayScore),num(x.homePenalties),num(x.awayPenalties),sortRows(arr(x.scorers))])),
+   archivedResults:sortRows(arr(l.resultsHistory).map(x=>[str(x.date),arr(x.results)])),
+   loans:sortRows(arr(l.loans).map(x=>[str(x.player),str(x.owner),str(x.host),str(x.term),str(x.state)])),
+   removed:sortRows(arr(l.removedPlayers).map(x=>str(x.id||x.name))),
+   rules:[arr(l.gameRules),arr(l.transferRules)],
+   championship:[str(l.meta?.seasonId),num(l.meta?.championTarget),str(l.meta?.season)],
+   publication:[s?.publishPlayers===true,s?.publishContacts===true]
+  };
+ }
+ return JSON.stringify(canon(critical(previous)))!==JSON.stringify(canon(critical(incoming)));
+}
+async function save(n){throw Error("پیش‌نمایش فقط خواندنی است.");if(!admin)throw Error('فقط مدیر مجاز به ویرایش است.');if(busy)throw Error('یک ذخیره دیگر در جریان است.');busy=true;try{if(!preview)connectionGuard('league');const projected=projectedFixturePoints(state,n);if(preview){lnStorage.setItem('league-v4-private-preview',JSON.stringify(projected));state=projected;}else{let reason=null;if(changeReasonRequired(state,n)){reason=await requestChangeReason();if(!reason)throw Error('ذخیره لغو شد؛ دلیل اصلاح ضروری ثبت نشده است.');}const data=await connectionWrite('league','league_save_reasoned',{new_state:n,expected_revision:revision,reason_arg:reason});revision=data;state=projected;try{await fetchState()}catch{}}renderAll();}finally{busy=false;renderConnection()}}
+function downloadBackup(){const a=document.createElement('a');const u=URL.createObjectURL(new Blob([JSON.stringify({version:4,state},null,2)],{type:'application/json'}));a.href=u;a.download='league-full-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),2000)}
+const textInput=(name,label,value='',type='text')=>`<label>${label}<input name="${name}" type="${type}" value="${esc(value)}" required ${type==='password'?'autocomplete="new-password"':''}></label>`;
+
+const authLanding=location.origin+location.pathname;
+const initialAuthParams=new URLSearchParams(location.hash.slice(1)),initialAuthQuery=new URLSearchParams(location.search);
+const setupKey='league-password-setup-v3';
+let passwordSetup=false,authNotice='',authWorking=false,authMode=initialAuthQuery.get('auth')==='recovery'?'recovery':'login',authEmail='';
+const emailOK=e=>typeof e==='string'&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e.trim())&&e.length<=254;
+const goodPassword=p=>typeof p==='string'&&p.length>=12&&new TextEncoder().encode(p).length<=72;
+function readPasswordCallback(q,h){
+ const type=h.get('type')||q.get('type')||'',error=h.get('error_code')||q.get('error_code')||h.get('error')||q.get('error')||'',tokenHash=q.get('token_hash')||h.get('token_hash')||'',code=q.get('code')||'',accessToken=h.get('access_token')||'',refreshToken=h.get('refresh_token')||'';
+ return {active:!!(error||tokenHash||code||accessToken||refreshToken||['invite','recovery'].includes(type)),type,error,tokenHash,code,accessToken,refreshToken};
+}
+const passwordCallback=readPasswordCallback(initialAuthQuery,initialAuthParams);
+async function completePasswordCallback(auth,c){
+ if(!c.active)return null;if(c.error)throw Error('invalid_link');
+ let r;
+ if(c.tokenHash&&['invite','recovery'].includes(c.type))r=await auth.verifyOtp({token_hash:c.tokenHash,type:c.type});
+ else if(c.accessToken&&c.refreshToken&&['invite','recovery'].includes(c.type))r=await auth.setSession({access_token:c.accessToken,refresh_token:c.refreshToken});
+ else if(c.code&&(!c.type||['invite','recovery'].includes(c.type)))r=await auth.exchangeCodeForSession(c.code);
+ else throw Error('missing_link_proof');
+ if(r.error||!r.data?.session?.user?.id)throw r.error||Error('invalid_link');
+ const u=await auth.getUser();if(u.error&&connectionProblem(u.error))throw u.error;if(u.error||u.data?.user?.id!==r.data.session.user.id||!u.data.user.email_confirmed_at)throw Error('invalid_link');
+ return r.data.session;
+}
+function rememberSetup(s){try{if(s?.user?.id)lnStorage.setItem(setupKey,JSON.stringify({id:s.user.id,expires:Date.now()+1800000}));else lnStorage.removeItem(setupKey)}catch{}}
+function resumeSetup(s){try{const m=JSON.parse(lnStorage.getItem(setupKey)||'null');return !!(s?.user?.id&&m?.id===s.user.id&&m.expires>Date.now())}catch{return false}}
+function authErrorText(e){if(connectionProblem(e))return 'ارتباط با سرویس ورود قطع است. اتصال را بررسی و دوباره تلاش کنید.';const c=e?.code||'';if(c==='over_email_send_rate_limit')return 'محدودیت ارسال ایمیل فعال است. آخرین ایمیل و Spam را بررسی کنید؛ پشت سر هم درخواست نفرستید.';if(c==='over_request_rate_limit'||e?.status===429)return 'درخواست بیش از حد مجاز است؛ بعد از رفع محدودیت دوباره امتحان کنید.';if(c==='email_address_not_authorized')return 'سرویس ایمیل این آدرس را پشتیبانی نمی‌کند؛ مدیر باید تنظیمات ایمیل را بررسی کند.';if(c==='email_not_confirmed')return 'ایمیل هنوز تأیید نشده است. ابتدا دعوت‌نامه را باز کنید.';if(c==='invalid_credentials')return 'ایمیل یا رمز اشتباه است. در صورت نیاز گزینه تعیین یا بازیابی رمز را بزنید.';if(c==='otp_expired')return 'لینک منقضی شده یا قبلاً استفاده شده است.';if(c==='weak_password')return 'رمز جدید ضعیف است؛ رمزی قوی‌تر انتخاب کنید.';if(c==='same_password')return 'رمز جدید باید با رمز قبلی متفاوت باشد.';return 'عملیات انجام نشد. اتصال اینترنت را بررسی و دوباره امتحان کنید.';}
+async function authorizeSession(api,s){
+ if(!s?.user?.id)throw Error('نشست ورود معتبر نیست.');
+ const u=await api.auth.getUser();if(u.error||u.data?.user?.id!==s.user.id||!u.data.user.email_confirmed_at)throw Error('ایمیل یا نشست ورود تأیید نشده است.');
+ const r=await api.rpc('league_market_view');if(r.error||!r.data)throw Error('ارتباط با سرویس بررسی دسترسی برقرار نشد. دوباره امتحان کنید.');
+ const isAdmin=r.data.admin===true&&u.data.user.app_metadata?.league_admin===true,captain=typeof r.data.captain_team==='string'&&r.data.captain_team?r.data.captain_team:null;
+ let referee=false,player=false;if(!isAdmin&&!captain){const op=await api.rpc('league_ops_role');if(op.error||!op.data)throw Error('ارتباط با سرویس بررسی نقش داور برقرار نشد.');referee=op.data.referee===true;if(!referee){const pa=await api.rpc('league_player_account_v1',{op:'view',args:{}});if(pa.error||pa.data?.linked!==true)throw Error('این حساب هنوز به پرونده بازیکن متصل نشده است. ابتدا از حساب اختصاصی بازیکن استفاده کنید.');player=true}}
+ return {admin:isAdmin,captain,referee,player,market:r.data};
+}
+async function requestRecovery(auth,email){if(!emailOK(email))throw Error('ایمیل معتبر وارد کنید.');const r=await auth.resetPasswordForEmail(email.trim(),{redirectTo:authLanding});if(r.error)throw Error(authErrorText(r.error));return true}
+async function saveNewPassword(auth,password,confirm){if(!goodPassword(password)||password!==confirm)throw Error('رمز باید حداقل ۱۲ نویسه باشد و تکرار آن یکسان باشد.');const r=await auth.updateUser({password});if(r.error)throw Error(authErrorText(r.error));return true}
+async function syncAuthData(){try{await fetchState();renderAll();return true}catch{authNotice='دریافت اطلاعات لیگ مشکل دارد؛ صفحه را تازه‌سازی کنید.';return false}}
+async function clearAuth(scope='local'){clearReviewCache();clearActivity();clearValueView();clearOps();clearOfficialSport();clearSeasonCache();clearPollCache();clearGallery();const r=await client.auth.signOut({scope});if(r?.error)throw Error(authErrorText(r.error));rememberSetup(null);passwordSetup=false;session=null;admin=false;refereeMode=false;playerAccountLinked=false;marketData=emptyMarket();marketAvailable=false}
+function leagueLoginAddress(value){const v=String(value||'').trim();return /^p-[0-9a-f]{16}$/i.test(v)?v.toLowerCase()+'@league-player.example.com':v}
+async function login(email,password){
+ email=leagueLoginAddress(email);
+ if(!emailOK(email)||!password)throw Error('نام کاربری یا ایمیل و رمز را وارد کنید.');
+ const r=await client.auth.signInWithPassword({email:email.trim(),password});if(r.error)throw Error(authErrorText(r.error));
+ let role;try{role=await authorizeSession(client,r.data.session)}catch(err){await clearAuth();await syncAuthData();throw err}
+ session=r.data.session;rememberSetup(null);passwordSetup=false;admin=role.admin;refereeMode=role.referee===true;playerAccountLinked=role.player===true;marketData=role.market;marketAvailable=true;
+ const loaded=await syncAuthData();renderAdmin();message(admin?'ورود مدیر موفق بود.':refereeMode?'ورود داور موفق بود.':playerAccountLinked?'ورود بازیکن موفق بود.':'ورود کاپیتان موفق بود.');if(!admin&&loaded){if(playerAccountLinked)location.href='/account/';else navigate(refereeMode?'operations':role.captain?'admin':'market');}
+}
+async function initLeagueAuth(){
+ if(passwordCallback.active){
+  try{session=await completePasswordCallback(client.auth,passwordCallback);passwordSetup=true;rememberSetup(session);authMode='login'}
+  catch(e){if(connectionProblem(e))throw e;try{await clearAuth()}catch{}session=null;admin=false;passwordSetup=false;rememberSetup(null);authMode='recovery';authNotice='لینک دعوت یا تعیین رمز نامعتبر، منقضی یا مصرف شده است. اگر حساب شما ثبت شده، لینک جدید درخواست کنید.'}
+  history.replaceState(null,'',authLanding+'#admin');
+ }else{
+  const {data}=await client.auth.getSession();session=data?.session||null;
+  if(session&&resumeSetup(session)){const u=await client.auth.getUser();passwordSetup=!u.error&&u.data?.user?.id===session.user.id&&!!u.data.user.email_confirmed_at;if(passwordSetup)history.replaceState(null,'',authLanding+'#admin');else await clearAuth()}
+ }
+ admin=false;refereeMode=false;playerAccountLinked=false;if(session&&!passwordSetup){try{const role=await authorizeSession(client,session);admin=role.admin;refereeMode=role.referee===true;playerAccountLinked=role.player===true;marketData=role.market;marketAvailable=true}catch(e){try{await clearAuth()}catch{}session=null;admin=false;authNotice=e.message}}
+}
+const authInput=(name,label,type,auto,value='')=>'<label class="auth-label">'+label+'<input name="'+name+'" type="'+type+'" autocomplete="'+auto+'" '+(type==='email'?'inputmode="email" maxlength="254" ':'')+'value="'+esc(value)+'" required></label>';
+const showPass='<label class="auth-show"><input type="checkbox" data-show-password> نمایش رمز</label>';
+function passwordForm(label){return '<form id="newPasswordForm" class="auth-form"><h4>'+label+'</h4>'+authInput('password','رمز جدید (حداقل ۱۲ نویسه)','password','new-password')+authInput('confirm','تکرار رمز جدید','password','new-password')+showPass+'<button class="primary-action" type="submit">ذخیره رمز جدید</button></form>'}
+function adminAuthForm(){
+ const tabs='<div class="auth-switch"><button type="button" class="soft-btn '+(authMode==='login'?'selected':'')+'" id="authLoginTab">ورود</button><button type="button" class="soft-btn '+(authMode==='recovery'?'selected':'')+'" id="authRecoveryTab">تعیین یا بازیابی رمز</button></div>';
+ return '<div class="auth-shell"><div class="auth-brand"><img src="/league-icon-v2.webp" alt=""><div><h3>حساب لیگ فوتبال</h3><p class="muted">ورود اعضای تأییدشده لیگ</p></div></div>'+tabs+(authMode==='login'?'<form id="loginForm" class="auth-form">'+authInput('email','نام کاربری یا ایمیل حساب','text','username',authEmail)+authInput('password','رمز عبور','password','current-password')+showPass+'<button class="primary-action" type="submit">ورود به حساب</button></form><a class="soft-btn" href="/account/#activate">فعال‌سازی حساب با کد دعوت (بدون ایمیل)</a>':'<form id="recoverForm" class="auth-form"><p class="muted">برای حسابی که مدیر لیگ ثبت کرده، لینک تعیین رمز درخواست کنید. اگر دعوت‌نامه معتبر دارید، همان را باز کنید.</p>'+authInput('email','ایمیل حساب','email','email',authEmail)+'<button class="primary-action" type="submit">ارسال لینک تعیین رمز</button><p class="muted">صندوق ورودی و Spam را بررسی کنید. رمز در سایت تعیین می‌شود، نه در ایمیل.</p></form>')+'</div>';
+}
+async function authTask(form,work){if(authWorking)return;if(connectionOffline()){renderConnection();message('اینترنت قطع است؛ پس از اتصال دوباره تلاش کنید.');return}authWorking=true;const btn=form?.querySelector('button[type="submit"],button:not([type])');if(btn)btn.disabled=true;message('در حال بررسی…');try{await work()}catch(e){message(e?.message||'عملیات انجام نشد.')}finally{authWorking=false;if(btn)btn.disabled=false;renderConnection()}}
+function renderAdmin(){const boxPreview=$("#authBox");$("#adminEditor").hidden=true;$("#adminEditor").replaceChildren();$("#adminMode").textContent="نسخه آزمایشی فقط خواندنی؛ ورود واقعی و ثبت اطلاعات غیرفعال است.";boxPreview.innerHTML="<p class=\"notice\">پنل مدیریت در نسخه اصلی با همان دسترسی قبلی باقی است. برای جلوگیری از تغییر اطلاعات واقعی، ورود در این پیش‌نمایش فعال نیست.</p>";return;
+ const box=$('#authBox'),ed=$('#adminEditor');$('#adminPage .section-title h3').textContent=passwordSetup?'تعیین رمز عبور':admin?'پنل مدیریت لیگ':marketCaptain()?'حساب کاپیتان':refereeMode?'حساب داور':playerAccountLinked?'حساب بازیکن':'ورود مدیر، کاپیتان، داور یا بازیکن';ed.hidden=!admin||passwordSetup;ed.innerHTML='';box.innerHTML='';
+ $('#adminMode').textContent=preview?'پیش‌نمایش خصوصی؛ ویرایش فقط در این مرورگر ذخیره می‌شود.':online?'ورود با نام کاربری یا ایمیل ثبت‌شده و رمز شخصی':'اتصال آنلاین برقرار نیست.';
+ if(preview){box.innerHTML='<button id="previewToggle" class="soft-btn">'+(admin?'خروج از حالت آزمایشی':'فعال کردن ویرایش آزمایشی')+'</button>';$('#previewToggle').onclick=()=>{admin=!admin;renderAll();renderAdmin()}}
+ else if(online&&passwordSetup&&session){
+ box.innerHTML='<div class="auth-shell"><p class="notice">لینک تأیید شد؛ اکنون رمز خودتان را تعیین کنید.</p>'+passwordForm('رمز شخصی جدید')+'<button id="cancelSetup" type="button" class="soft-btn">لغو و بازگشت به ورود</button></div>';
+ $('#newPasswordForm').onsubmit=e=>{e.preventDefault();const form=e.target,v=Object.fromEntries(new FormData(form));return authTask(form,async()=>{await saveNewPassword(client.auth,v.password,v.confirm);authEmail=session?.user?.email||'';await clearAuth('global');authMode='login';await syncAuthData();renderAdmin();message('رمز ذخیره شد. با ایمیل و رمز جدید وارد شوید.')})};
+ $('#cancelSetup').onclick=()=>authTask(null,async()=>{await clearAuth();authMode='recovery';await syncAuthData();renderAdmin();message('برای ادامه از لینک معتبر استفاده کنید.')});
+ }else if(online&&playerAccountLinked&&session&&!admin&&!marketCaptain()&&!refereeMode){
+ box.innerHTML='<div class="auth-shell"><p>حساب اختصاصی بازیکن متصل است.</p><a class="primary-action" href="/account/">پنل بازیکن</a><button type="button" class="soft-btn" id="playerLogout">خروج از حساب</button></div>';$('#playerLogout').onclick=()=>authTask(null,async()=>{await clearAuth();authMode='login';await syncAuthData();renderAdmin();message('از حساب خارج شدید.')});
+ }else if(online&&!admin&&!marketCaptain()&&!refereeMode){
+ box.innerHTML=adminAuthForm();
+ for(const [id,mode] of [['authLoginTab','login'],['authRecoveryTab','recovery']])$('#'+id).onclick=()=>{if(authWorking)return;const field=box.querySelector('input[name=email]');authEmail=field?.value||authEmail;authMode=mode;renderAdmin();message('')};
+ if($('#loginForm'))$('#loginForm').onsubmit=e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.target));authEmail=v.email;return authTask(e.target,()=>login(v.email,v.password))};
+ if($('#recoverForm'))$('#recoverForm').onsubmit=e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.target));authEmail=v.email;return authTask(e.target,async()=>{await requestRecovery(client.auth,v.email);message('درخواست پذیرفته شد. اگر حساب ثبت شده باشد، ایمیل ارسال می‌شود. فقط آخرین لینک را باز کنید.')})};
+ }else if(online&&(admin||marketCaptain()||refereeMode)){
+ box.innerHTML='<div class="auth-shell"><div class="notice">'+(admin?'مدیر لیگ':refereeMode?'حساب داور':'حساب کاپیتان')+(marketCaptain()?' · تیم '+esc(marketCaptain()):'')+'</div>'+(marketCaptain()?'<button type="button" class="primary-action" id="goCaptainMarket">مرکز معاملات</button><a class="soft-btn" href="/account/">حساب اختصاصی و پرونده بازیکن</a>':'')+'<button id="logout" type="button" class="soft-btn">خروج از حساب</button><details><summary>تغییر رمز حساب خودم</summary><form id="changeForm" class="auth-form">'+authInput('current','رمز فعلی','password','current-password')+authInput('password','رمز جدید','password','new-password')+authInput('confirm','تکرار رمز جدید','password','new-password')+showPass+'<button type="submit" class="primary-action">تغییر رمز</button></form></details></div>';
+ if($('#goCaptainMarket'))$('#goCaptainMarket').onclick=()=>navigate('market');
+ $('#logout').onclick=()=>authTask(null,async()=>{await clearAuth();authMode='login';await syncAuthData();renderAdmin();message('از حساب خارج شدید.')});
+ $('#changeForm').onsubmit=e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.target));return authTask(e.target,async()=>{if(!goodPassword(v.password)||v.password!==v.confirm||v.password===v.current)throw Error('رمز جدید معتبر و متفاوت انتخاب کنید.');const u=await client.auth.getUser();if(u.error||!u.data.user?.email)throw Error('ابتدا دوباره وارد شوید.');const proof=await client.auth.signInWithPassword({email:u.data.user.email,password:v.current});if(proof.error||proof.data.user?.id!==u.data.user.id)throw Error('رمز فعلی صحیح نیست.');await saveNewPassword(client.auth,v.password,v.confirm);authEmail=u.data.user.email;await clearAuth('global');authMode='login';await syncAuthData();renderAdmin();message('رمز تغییر کرد. دوباره وارد شوید.')})};
+ }
+ box.querySelectorAll('[data-show-password]').forEach(c=>c.onchange=()=>c.closest('form').querySelectorAll('input[name=password],input[name=confirm],input[name=current]').forEach(i=>i.type=c.checked?'text':'password'));
+ if(!passwordSetup&&session&&(admin||marketCaptain())){const link=document.createElement('button');link.type='button';link.className='soft-btn';link.textContent='درخواست‌های بررسی';link.onclick=()=>navigate('review');box.append(link);if(admin){const activity=document.createElement('button');activity.type='button';activity.className='soft-btn';activity.textContent='تاریخچه فعالیت مدیران';activity.onclick=()=>navigate('activity');box.append(activity)}}if(!passwordSetup&&session&&(admin||marketCaptain()||refereeMode)){const ops=document.createElement('button');ops.type='button';ops.className='soft-btn';ops.textContent='داوری، حضور و ترکیب مسابقات';ops.onclick=()=>navigate('operations');box.append(ops)}if(admin&&!passwordSetup&&state&&league)renderEditor();if(authNotice){message(authNotice);authNotice=''}
+}
+const collections=[['news','ویرایش گزارش‌ها و اخبار قبلی',[['date','تاریخ'],['category','نوع گزارش'],['title','عنوان'],['text','متن','textarea']]],['draws','گزارش متنی قرعه‌کشی',[['date','تاریخ'],['title','عنوان'],['text','برنامه','textarea']]],['support','مسئولان پشتیبانی',[['title','عنوان'],['icon','نماد'],['hours','ساعات','textarea'],['phone','شماره'],['whatsapp','لینک واتساپ'],['telegram','لینک تلگرام'],['call','لینک تماس']]],['channels','کانال‌ها',[['platform','پیام‌رسان'],['title','عنوان'],['url','لینک']]],['league.resultsHistory','نتایج مسابقات',[['date','تاریخ'],['summary','خلاصه'],['results','نتایج (هر سطر یک نتیجه)','array']]],['league.schedule8Azar','آرشیو برنامه ۸ آذر',[['break','زنگ'],['fixture','بازی (با عبارت مقابل)'],['type','نوع'],['pre','توضیحات']]],['league.latestTransfers','نقل‌وانتقالات جدید',[['title','عنوان'],['text','شرح','textarea']]],['league.transferHistory','تاریخچه انتقال',[['title','عنوان'],['text','شرح','textarea']]],['league.loans','قرضی‌ها',[['player','بازیکن'],['owner','مالک'],['host','میزبان'],['term','مدت'],['state','وضعیت']]],['league.statuses','وضعیت‌ها',[['title','عنوان'],['text','شرح','textarea']]],['league.captains','کاپیتان‌ها',[['team','تیم'],['name','نام'],['note','توضیح']]]];
+function access(o,path){return path.split('.').reduce((v,k)=>v?.[k],o)}
+function assign(o,path,v){const keys=path.split('.');const k=keys.pop();keys.reduce((a,x)=>a[x],o)[k]=v}
+
+const adminSections=[
+ ['home','layout-dashboard','نمای کلی','دسترسی سریع به ابزارهای مدیریت'],
+ ['survey','survey','نتایج نظرسنجی','درصد رضایت، نمودارها، پیشنهادها و علاقه به داوری'],
+ ['matches','calendar','مسابقات و قرعه‌کشی','ثبت بازی، نتیجه، گل‌زن‌ها و برنامه هفتگی'],
+ ['teams','shield','تیم‌ها و جدول','پرونده تیم، امتیاز، بودجه و جام‌ها'],
+ ['players','users','بازیکنان','پرونده و وضعیت بازیکنان'],
+ ['transfers','repeat','نقل‌وانتقالات','فروش، خرید، قرضی‌ها و سوابق'],
+ ['news','newspaper','اخبار و گزارش‌ها','ثبت گزارش جدید و ویرایش اخبار'],
+ ['support','headphones','پشتیبانی و کانال‌ها','اطلاعات ارتباطی و کانال‌ها'],
+ ['settings','settings','تنظیمات و پشتیبان','انتشار عمومی و فایل پشتیبان']
+];
+const adminIcons={survey:'▥', 'layout-dashboard':'▦',calendar:'▣',shield:'🛡',users:'👥',repeat:'⇄',newspaper:'▤',headphones:'☎',settings:'⚙' };
+let adminSection='home';
+function adminCollectionSection(path){if(path==='news')return 'news';if(path==='draws'||path==='league.resultsHistory'||path==='league.schedule8Azar')return 'matches';if(path==='support'||path==='channels')return 'support';if(path==='league.statuses')return 'players';if(path==='league.captains')return 'teams';return 'transfers'}
+function activateAdminSection(key){
+ if(key!=='survey'&&svIndividualClear)svIndividualClear();if(key!=='survey'&&svInviteClear)svInviteClear();
+ if(!adminSections.some(x=>x[0]===key))key='home';adminSection=key;
+ const ed=$('#adminEditor');if(!ed)return;
+ ed.querySelectorAll('[data-admin-panel]').forEach(p=>p.hidden=p.dataset.adminPanel!==key);
+ ed.querySelectorAll('[data-admin-tab]').forEach(b=>{const on=b.dataset.adminTab===key;b.classList.toggle('selected',on);b.setAttribute('aria-pressed',String(on))});
+}
+
+let svAdminRun=0;
+
+let svIndividualClear=null;
+function mountSurveyIndividual(box){
+ const S=window.LeagueSurvey,esc=S.esc,fa=S.fa;
+ let run=0,offset=0,authorized=false,synthetic=false;
+ const panel=document.createElement('section');panel.className='sv-card';
+ panel.innerHTML='<h3>پاسخ‌های فردی بازیکنان</h3><p class="sv-muted">دسترسی محدود به دو حساب مدیر تعیین‌شده؛ فقط پاسخ‌هایی که با رضایت صریح ثبت شده‌اند. بدون انتشار، خروجی گروهی یا دسترسی عمومی.</p><div class="sv-tabs"><button type="button" class="soft-btn" data-svi-load>بررسی مجوز و فهرست</button><button type="button" class="soft-btn" data-svi-demo disabled>نمونه پاسخ فردی</button></div><div data-svi-body aria-live="polite"></div>';
+ box.append(panel);
+ const root=panel.querySelector('[data-svi-body]'),load=panel.querySelector('[data-svi-load]'),demo=panel.querySelector('[data-svi-demo]');
+ const clear=()=>{run++;authorized=false;synthetic=false;offset=0;demo.disabled=true;load.disabled=false;root.textContent='برای مشاهده، مجوز حساب را بررسی کنید.';};
+ svIndividualClear=clear;clear();
+ const mock=[{id:'sample1',name:'نمونه آزمایشی اول',created_at:'2026-12-03T08:00:00Z'},{id:'sample2',name:'نمونه آزمایشی دوم',created_at:'2026-12-03T08:00:00Z'}];
+ function showDetail(record,example){
+  const a=record.answers||{};
+  root.innerHTML=(example?'<p class="sv-demo">پاسخ مصنوعی؛ متعلق به هیچ بازیکن واقعی نیست.</p>':'')+'<button type="button" class="soft-btn" data-svi-back>بازگشت به فهرست</button><h4>'+esc(a.q01||'نام ثبت نشده')+'</h4><p class="sv-muted">'+esc(record.created_at?new Date(record.created_at).toLocaleString('fa-IR'):'')+'</p>'+S.questions.map(q=>{const v=a[q.id],val=v===undefined||v===''?'بدون پاسخ':Array.isArray(q.options)&&Number.isInteger(v)?q.options[v]??'گزینه نامعتبر':String(v);return '<div class="sv-card"><small>'+fa(Number(q.id.slice(1)))+' · '+esc(q.section)+'</small><p>'+esc(q.q)+'</p><b>'+esc(val)+'</b></div>'}).join('');
+  root.querySelector('[data-svi-back]').onclick=()=>example?showList(mock,true):fetchList(offset);
+ }
+ function showList(rows,example){
+  root.innerHTML=(example?'<p class="sv-demo">فقط داده مصنوعی برای بررسی طراحی</p>':'')+(rows.length?rows.map((r,i)=>'<div class="sv-card"><b>'+esc(r.name)+'</b><p class="sv-muted">'+esc(r.created_at?new Date(r.created_at).toLocaleString('fa-IR'):'')+'</p><button class="soft-btn" type="button" data-svi-open="'+i+'">مشاهده ۳۴ پاسخ</button></div>').join(''):'<p>پاسخ قابل مشاهده‌ای وجود ندارد.</p>')+(!example?'<div class="sv-tabs">'+(offset>0?'<button type="button" class="soft-btn" data-svi-prev>قبلی</button>':'')+(rows.length===25?'<button type="button" class="soft-btn" data-svi-next>بعدی</button>':'')+'</div>':'');
+  root.querySelectorAll('[data-svi-open]').forEach(b=>b.onclick=()=>{const r=rows[Number(b.dataset.sviOpen)];if(!r)return;if(example){const a={q01:r.name};for(const q of S.questions){if(q.type==='rating')a[q.id]=3;else if(q.type==='choice')a[q.id]=1;else if(q.type==='text')a[q.id]='پیشنهاد مصنوعی برای نمایش طراحی';}showDetail({...r,answers:a},true);}else fetchDetail(r.id);});
+  const prev=root.querySelector('[data-svi-prev]'),next=root.querySelector('[data-svi-next]');if(prev)prev.onclick=()=>fetchList(Math.max(0,offset-25));if(next)next.onclick=()=>fetchList(offset+25);
+ }
+ async function read(id=null,pos=0){
+  const n=++run,uid=session?.user?.id;root.textContent='در حال بررسی دسترسی…';load.disabled=true;demo.disabled=true;
+  try{
+   if(!admin||!session||!client)return null;
+   const r=await client.rpc('league_survey_individual_read',{p_response:id,p_offset:pos});
+   if(n!==run||!panel.isConnected||!admin||session?.user?.id!==uid)return null;
+   if(r.error)throw Error('access');
+   authorized=r.data?.status==='ready'||(r.data?.status==='closed'&&r.data?.authorized===true);
+   demo.disabled=!authorized;
+   return r.data;
+  }catch{if(n===run&&panel.isConnected)root.textContent='بررسی مجوز انجام نشد.';return null;}finally{if(n===run&&panel.isConnected)load.disabled=false;}
+ }
+ async function fetchList(pos=0){
+  offset=pos;synthetic=false;
+  if(preview){authorized=true;demo.disabled=false;showList(mock,true);return;}
+  const r=await read(null,pos);if(!r)return;
+  if(r.status==='ready'&&Array.isArray(r.rows))showList(r.rows,false);
+  else if(r.status==='closed'&&r.authorized===true)root.textContent='مجوز این حساب تأیید شد. مشاهده پاسخ واقعی در حال حاضر بسته است؛ نمونه فردی در دسترس است.';
+  else root.textContent='این حساب به پاسخ‌های فردی دسترسی ندارد.';
+ }
+ async function fetchDetail(id){if(!authorized||synthetic)return;const r=await read(id,offset);if(!r)return;if(r.status==='ready'&&r.response)showDetail(r.response,false);else root.textContent='پاسخ در دسترس نیست یا مجوز کافی وجود ندارد.';}
+ load.onclick=()=>fetchList(0);
+ demo.onclick=()=>{if(!authorized&&!preview)return;run++;synthetic=true;showList(mock,true);};
+ if(preview){authorized=true;demo.disabled=false;}
+}
+
+
+let svInviteClear=null;
+function mountSurveyLinks(box){
+ const panel=document.createElement('section');panel.className='sv-card';
+ panel.innerHTML='<h3>لینک مشترک نظرسنجی رسمی</h3><p class="sv-muted">همه بازیکنان می‌توانند با همین لینک و پس از اعلام رضایت داوطلبانه پاسخ خود را ثبت کنند. نام‌ها خوداظهاری هستند و هویت پاسخ‌دهندگان احراز نمی‌شود.</p><div class="sv-tabs"><input type="text" readonly dir="ltr" aria-label="لینک مشترک نظرسنجی"><button type="button" class="primary-action">کپی لینک نظرسنجی</button></div><p role="status"></p>';
+ box.prepend(panel);
+ const input=panel.querySelector('input'),button=panel.querySelector('button'),status=panel.querySelector('[role=status]');
+ input.value=location.origin+'/survey/';
+ button.onclick=async()=>{try{await navigator.clipboard.writeText(input.value);status.textContent='لینک کپی شد.'}catch{input.select();status.textContent='لینک را انتخاب و کپی کنید.'}};
+ svInviteClear=null;
+}
+
+function mountSurveyAdmin(pane){
+ const box=document.createElement('div');box.id='svAdminPanel';
+ box.innerHTML='<p class="sv-muted">نمای آماریِ تجمیعی و بخش خصوصی پاسخ‌های فردی از هم جدا هستند. گزارش تجمیعی پس از بازبینی منتشر می‌شود.</p><div class="sv-tabs"><button type="button" class="soft-btn" id="svAdminRefresh">دریافت گزارش مجاز</button><a class="primary-action" href="/survey/" style="text-decoration:none">باز کردن نسخه رسمی نظرسنجی</a><button type="button" class="soft-btn" id="svAdminDemo">فقط داده آزمایشی (غیرواقعی)</button><a class="soft-btn" href="/survey/?demo=1" style="text-decoration:none">فقط پیش‌نمایش آزمایشی</a></div><div id="svAdminCharts" aria-live="polite"></div>';
+ pane.append(box);const charts=box.querySelector('#svAdminCharts'),refresh=box.querySelector('#svAdminRefresh'),demo=box.querySelector('#svAdminDemo');
+ mountSurveyIndividual(box);
+ mountSurveyLinks(box);
+ window.LeagueSurvey.bindDashboard(charts,{status:'not_released'});
+ demo.onclick=()=>{svAdminRun++;window.LeagueSurvey.bindDashboard(charts,window.LeagueSurvey.sample())};
+ refresh.onclick=async()=>{const run=++svAdminRun;
+ if(preview){charts.textContent='گزارش واقعی در پیش‌نمایش در دسترس نیست. داده نمونه فقط با دکمه آزمایشی نمایش داده می‌شود.';return}
+ if(!admin||!session||!client)return;
+ refresh.disabled=true;charts.textContent='در حال دریافت گزارش…';
+ try{const r=await client.rpc('league_survey_admin_results');if(run!==svAdminRun||!box.isConnected||!admin)return;
+ if(r.error)throw Error('survey report');
+ window.LeagueSurvey.bindDashboard(charts,r.data);
+ }catch{if(run===svAdminRun&&box.isConnected)charts.textContent='گزارش قابل دریافت نیست. اتصال یا دسترسی را بررسی کنید.'}finally{refresh.disabled=false}};
+ if(!preview&&admin&&session&&client)void refresh.onclick();
+}
+
+function organizeAdminEditor(){
+ const ed=$('#adminEditor');if(!ed||!admin)return;
+ const shell=document.createElement('div');shell.className='admin-workspace';
+ const nav=document.createElement('nav');nav.className='admin-section-nav';nav.setAttribute('aria-label','بخش‌های مدیریت');
+ nav.innerHTML=adminSections.map(([k,icon,label,desc])=>'<button type="button" data-admin-tab="'+k+'" aria-pressed="false"><span class="admin-tab-icon" aria-hidden="true">'+adminIcons[icon]+'</span><span><b>'+label+'</b><small>'+desc+'</small></span></button>').join('');
+ const content=document.createElement('div');content.className='admin-section-content';
+ const panes={};
+ for(const [key,icon,label,desc] of adminSections){const pane=document.createElement('section');pane.dataset.adminPanel=key;pane.className='admin-section-pane';pane.hidden=true;pane.innerHTML='<header class="admin-section-heading"><h3>'+label+'</h3><p class="muted">'+desc+'</p></header>';content.append(pane);panes[key]=pane}
+ mountSurveyAdmin(panes.survey);
+ const quick=document.createElement('div');quick.className='admin-overview';quick.innerHTML='<div class="admin-overview-stat"><small>تیم‌های فعال</small><strong>'+toFaDigits(league.teams.length)+'</strong></div><div class="admin-overview-stat"><small>بازیکنان</small><strong>'+toFaDigits(league.players.length)+'</strong></div><div class="admin-overview-stat"><small>بازی‌های ثبت‌شده</small><strong>'+toFaDigits(fixtures().length)+'</strong></div>';panes.home.append(quick);
+ const links=document.createElement('div');links.className='admin-quick-grid';links.innerHTML='<button type="button" class="primary-action" data-admin-go="matches">ثبت مسابقه و نتیجه</button><button type="button" class="soft-btn" data-admin-go="teams">ویرایش پرونده تیم‌ها</button><button type="button" class="soft-btn" data-admin-go="news">ثبت گزارش جدید</button><button type="button" class="soft-btn" data-admin-go="players">مدیریت بازیکنان</button>';panes.home.append(links);const surveyShortcut=document.createElement('button');surveyShortcut.type='button';surveyShortcut.className='primary-action';surveyShortcut.textContent='▥ نتایج نظرسنجی لیگ';surveyShortcut.onclick=()=>activateAdminSection('survey');panes.home.append(surveyShortcut);const marketShortcut=document.createElement('button');marketShortcut.type='button';marketShortcut.className='primary-action';marketShortcut.textContent='✉ مرکز معاملات و درخواست‌های خرید';marketShortcut.onclick=()=>navigate('market');panes.home.append(marketShortcut);panes.transfers.append(marketShortcut.cloneNode(true));panes.transfers.lastChild.onclick=()=>navigate('market');
+ const teamLinks=document.createElement('div');teamLinks.className='admin-team-grid';teamLinks.innerHTML=league.teams.map(t=>'<button type="button" class="admin-team-link" data-admin-team="'+esc(t.name)+'"><b>تیم '+esc(t.name)+'</b><span>'+toFaDigits(t.points)+' امتیاز</span><small>✎ ویرایش پرونده</small></button>').join('');panes.teams.append(teamLinks);
+ const matchLink=document.createElement('button');matchLink.type='button';matchLink.className='primary-action';matchLink.textContent='ثبت نتیجه و گل‌زن‌ها از صفحه مسابقات';matchLink.onclick=()=>navigate('matches');panes.matches.append(matchLink);
+ panes.matches.append($('#weeklyMatchEditor'));panes.players.append($('#weeklyAwardsEditor'));panes.news.append($('#quickReportEditor'));
+ const teamForm=$('#teamsForm').closest('details');teamForm.querySelector('summary').textContent='ویرایش گروهی جدول (اصلاح دستی)';panes.teams.append(teamForm);
+ const goPlayers=$('#goPlayers'),backup=$('#backup');const oldActions=goPlayers.parentElement;panes.players.append(goPlayers);panes.settings.append(backup);oldActions.remove();
+ collections.forEach(([path],i)=>{const block=$('#col'+i).closest('details');panes[adminCollectionSection(path)].append(block)});
+ const pub=$('#publishSave').closest('details');panes.settings.append(pub);
+ shell.append(nav,content);ed.replaceChildren(shell);
+ nav.querySelectorAll('[data-admin-tab]').forEach(b=>b.onclick=()=>activateAdminSection(b.dataset.adminTab));
+ panes.home.querySelectorAll('[data-admin-go]').forEach(b=>b.onclick=()=>activateAdminSection(b.dataset.adminGo));
+ teamLinks.querySelectorAll('[data-admin-team]').forEach(b=>b.onclick=()=>navigate(teamDetailRoute(b.dataset.adminTeam)+'/edit'));
+ activateAdminSection(adminSection);
+}
+
+function renderEditor(){const ed=$('#adminEditor');ed.hidden=false;ed.innerHTML=`<section id="quickReportEditor"></section><section id="weeklyMatchEditor"></section><section id="weeklyAwardsEditor"></section><details><summary>جدول لیگ، بودجه‌ها و جام‌ها</summary><form id="teamsForm">${league.teams.map((t,i)=>`<div class="editor-item"><h4>${esc(t.name)}</h4><label>امتیاز<input name="points${i}" type="number" min="0" step="1" required value="${t.points}"></label><label>بودجه (میلیون تومان)<input name="budget${i}" type="number" min="0" step="0.01" required value="${budgetNumber(t.budget)}"></label><label>🏆 تعداد جام‌ها<input name="cups${i}" type="number" min="0" step="1" max="99999" placeholder="ثبت نشده" value="${esc(teamCupValue(t))}"></label><label>کاپیتان<input name="captain${i}" value="${esc(t.captain)}" required></label></div>`).join('')}<button class="primary-action">ذخیره جدول</button></form></details><div class="form-actions"><button class="soft-btn" data-page-link="players" id="goPlayers">ویرایش پرونده بازیکنان</button><button class="soft-btn" id="backup">دریافت پشتیبان کامل JSON</button></div>${collections.map(([path,label,fs],i)=>`<details><summary>${label}</summary><div id="col${i}"></div><button class="soft-btn" data-add="${i}">افزودن مورد</button><button class="primary-action" data-save="${i}">ذخیره این بخش</button></details>`).join('')}<details><summary>انتشار اطلاعات شخصی و راه‌های ارتباطی</summary><p class="muted">فقط پس از رضایت بازیکنان، صاحبان شماره‌ها و مسئولان گروه‌ها، نمایش عمومی را فعال کنید.</p><label><input id="pubPlayers" type="checkbox" ${state.publishPlayers?'checked':''}> نمایش عمومی پرونده‌ها و نام‌ها</label><label><input id="pubContacts" type="checkbox" ${state.publishContacts?'checked':''}> نمایش عمومی شماره‌ها و لینک‌های دعوت</label><button class="primary-action" id="publishSave">ذخیره تنظیمات انتشار</button></details>`;
+ const finish=async n=>{try{await save(n);renderAdmin();message(preview?'در مرورگر ذخیره شد.':'در سرور ذخیره شد.');return true}catch(err){message(err.message);return false}};
+ renderQuickReportEditor(finish);
+ renderWeeklyMatchEditor(finish);
+ renderWeeklyAwardsEditor(finish);
+ $('#teamsForm').onsubmit=e=>{e.preventDefault();try{const n=copy(state),v=Object.fromEntries(new FormData(e.target));league.teams.forEach((t,i)=>updateTeamRecord(n,t.name,{points:v['points'+i],budget:v['budget'+i],cups:v['cups'+i],captain:v['captain'+i],note:t.note}));finish(n)}catch(err){message(err.message)}};$('#goPlayers').onclick=()=>navigate('players');$('#backup').onclick=downloadBackup;$('#publishSave').onclick=()=>{const n=copy(state);n.publishPlayers=$('#pubPlayers').checked;n.publishContacts=$('#pubContacts').checked;finish(n)};
+ collections.forEach(([path,label,fs],i)=>{const host=$('#col'+i);const item=(r={})=>{const div=document.createElement('div');div.className='editor-item';div.innerHTML=fs.map(([k,l,t])=>`<label>${l}${t==='textarea'||t==='array'?`<textarea data-field="${k}">${esc(t==='array'?(r[k]||[]).join('\n'):r[k])}</textarea>`:`<input data-field="${k}" ${k==='phone'?'type="tel" inputmode="tel"':''} ${k==='date'?'placeholder="تاریخ شمسی؛ مانند ۱۴۰۵/۰۹/۱۴"':''} value="${esc(k==='date'?displayStoredDate(r[k]||faDate(todayISO())):path==='support'&&['phone','call','whatsapp'].includes(k)?englishDigits(r[k]):r[k])}">`}</label>`).join('')+'<button class="soft-btn danger" type="button">حذف این مورد</button>';div.querySelector('button').onclick=()=>div.remove();host.append(div)};(access(state,path)||[]).forEach(item);$(`[data-add="${i}"]`).onclick=()=>item();$(`[data-save="${i}"]`).onclick=()=>{const arr=Array.from(host.children).map(div=>Object.fromEntries(fs.map(([k,l,t])=>{const v=div.querySelector(`[data-field="${k}"]`).value;return [k,t==='array'?v.split('\n').filter(Boolean):path==='support'&&['phone','call','whatsapp'].includes(k)?englishDigits(v):v]})));const n=copy(state);assign(n,path,arr);finish(n)}});
+ organizeAdminEditor();
+}
+
+
+function renderQuickReportEditor(finish){
+ const root=$('#quickReportEditor');if(!root||!admin)return;
+ const types=['گزارش روزانه','خبر لیگ','گزارش مسابقه','گزارش تیم','گزارش بازیکن','نقل‌وانتقالات','اطلاعیه','سایر'];
+ root.innerHTML='<div class="editor-item"><h3>ثبت سریع گزارش</h3><p class="muted">نوع گزارش را انتخاب کنید و متن را بنویسید. تاریخ امروز خودکار ثبت می‌شود.</p><form id="quickReportForm"><label>نوع گزارش<select name="category">'+types.map(t=>'<option>'+esc(t)+'</option>').join('')+'</select></label><label>عنوان (اختیاری)<input name="title" maxlength="160" placeholder="اگر خالی باشد، نوع گزارش عنوان می‌شود"></label><label>متن گزارش<textarea name="text" required maxlength="6000" placeholder="چه اتفاقی افتاد؟"></textarea></label><button class="primary-action">انتشار گزارش</button><p class="muted">گزارش عمومی است؛ اطلاعات خصوصی و شماره تماس افراد را وارد نکنید.</p></form></div>';
+ const form=$('#quickReportForm');form.onsubmit=async e=>{e.preventDefault();const v=Object.fromEntries(new FormData(form));if(!types.includes(v.category)||!v.text.trim()){message('متن گزارش را وارد کنید.');return}const n=copy(state);n.news=Array.isArray(n.news)?n.news:[];n.news.push({date:faDate(todayISO()),title:v.title.trim()||v.category,text:v.text.trim(),category:v.category});if(!confirm('این گزارش در بخش اخبار سایت منتشر شود؟'))return;await finish(n)};
+}
+
+function renderWeeklyMatchEditor(finish){
+ const root=$('#weeklyMatchEditor');if(!root||!admin)return;
+ const teams=league.teams.map(t=>t.name);
+ const settings=league.weeklyDrawSettings||{};
+ const settingsDays=Array.isArray(settings.weekdays)?settings.weekdays:[];
+ const settingsSlots=Array.isArray(settings.slots)?settings.slots:[2,3,4,5];
+ const selectOptions=(values,selected)=>values.map(v=>'<option value="'+esc(v)+'" '+(String(v)===String(selected)?'selected':'')+'>'+esc(v)+'</option>').join('');
+ const rows=fixtures().slice().reverse();
+ const currentSat=addDaysISO(todayISO(),-((new Date(todayISO()+'T12:00:00Z').getUTCDay()+1)%7));const nextSat=addDaysISO(currentSat,7);
+ root.innerHTML='<details><summary>ثبت بازی و نتیجه</summary><p class="muted">بازی‌های جدید جدا از آرشیو هستند. ذخیره روی سرور برای هر دو مدیر مشترک است.</p><form id="matchEditForm"><div class="editor-item"><h4 id="matchFormTitle">افزودن مسابقه</h4><input type="hidden" name="id"><label>تاریخ بازی (شمسی)<input class="jalali-date" type="text" name="date" required placeholder="۱۴۰۵/۰۹/۱۴" autocomplete="off" value="'+jalaliInput(todayISO())+'"></label><label>زنگ<select name="slot">'+selectOptions(breakNumbers,2)+'</select></label><label>تیم اول<select name="home">'+selectOptions(teams,teams[0])+'</select></label><label>تیم دوم<select name="away">'+selectOptions(teams,teams[1])+'</select></label><label>نوع مسابقه<select name="type">'+selectOptions(competitionTypes,'لیگ')+'</select></label><label>مرحله مسابقه<select name="stage"><option value="">عادی</option><option value="semi">نیمه‌نهایی</option><option value="semi-return">نیمه‌نهایی ـ بازی برگشت</option><option value="final">فینال</option></select></label><div class="editor-item"><h4>ساختار جام حذفی (اختیاری)</h4><label>نوع رویارویی<select name="cupLegs"><option value="">هنوز تعیین نشده</option><option value="1">تک‌بازی</option><option value="2">رفت و برگشت</option></select></label><label>شماره بازی<select name="cupLeg"><option value="">تعیین نشده</option><option value="1">بازی اول / رفت</option><option value="2">بازی دوم / برگشت</option></select></label><label>شناسه مشترک رویارویی (اختیاری)<input name="cupTie" maxlength="24" placeholder="مثلاً A"></label><label><input name="cupPenaltyFinal" type="checkbox"> ضربات پنالتی به پایان رسیده و نتیجه قطعی است</label><p class="muted">برای دو بازی رفت و برگشت، شناسه و تعداد بازی‌ها را یکسان انتخاب کنید. نتیجه پنالتی ناتمام باعث صعود یا قهرمانی نمی‌شود.</p></div><label>ساعت شروع (اختیاری، به وقت ایران)<input name="kickoffTime" type="time"></label><label>وضعیت<select name="status"><option value="scheduled">برنامه‌ریزی‌شده</option><option value="played">پایان‌یافته</option><option value="cancelled">لغوشده</option></select></label><div id="scoreFields" hidden><label><span id="homeScoreLabel">گل تیم اول</span><input type="number" name="homeScore" min="0" max="99" step="1"></label><label><span id="awayScoreLabel">گل تیم دوم</span><input type="number" name="awayScore" min="0" max="99" step="1"></label><div class="cards-2"><label>پنالتی تیم اول (اختیاری)<input name="homePenalties" type="number" min="0" max="99" step="1"></label><label>پنالتی تیم دوم (اختیاری)<input name="awayPenalties" type="number" min="0" max="99" step="1"></label></div><label>توضیح مسابقه (اختیاری)<input name="matchNote" maxlength="160" placeholder="مثلاً ادامه پنالتی در روز بعد"></label><div id="goalScorerFields"></div><p class="muted">برای هر گل، بازیکن را انتخاب کنید. اگر نام گل‌زن مشخص نیست، نامشخص را بگذارید. گل نامشخص در آمار فردی حساب نمی‌شود.</p></div><p class="muted">نتیجه مسابقات لیگ، امتیازات جدول را خودکار تغییر می‌دهد: برد ۳، مساوی ۱ و باخت صفر. جام حذفی و دوستانه امتیاز لیگ ندارند.</p><button class="primary-action">ذخیره مسابقه</button> <button type="button" class="soft-btn" id="clearMatch">بازی جدید</button></div></form><div id="weeklyMatchesList">'+(rows.length?rows.map((m,i)=>'<div class="editor-item">'+fixtureCards([m],'')+'<button type="button" class="soft-btn" data-edit-match="'+i+'">ویرایش مسابقه</button> <button type="button" class="primary-action" data-quick-match="'+esc(m.id)+'">ثبت نتیجه و گل‌زن‌ها</button> <button type="button" class="soft-btn danger" data-delete-match="'+i+'">حذف</button></div>').join(''):'<div class="empty">هنوز بازی جدیدی ثبت نشده است.</div>')+'</div></details><details open><summary>قرعه‌کشی سریع هفتگی</summary><p class="muted">روزها و زنگ‌های ذخیره‌شده آماده‌اند. هفته را انتخاب کنید، قرعه بزنید و منتشر کنید.</p><form id="weeklyDrawForm"><details><summary>تغییر روزها، زنگ‌ها و تعطیلی‌ها</summary><div class="editor-item"><h4>روزها و زنگ‌های مجاز</h4>'+[6,0,1,2,3,4,5].map(d=>'<label><input type="checkbox" name="weekday" value="'+d+'" '+(settingsDays.includes(d)?'checked':'')+'> '+weekdayNames[d]+'</label>').join('')+breakNumbers.map(d=>'<label><input type="checkbox" name="slot" value="'+d+'" '+(settingsSlots.includes(d)?'checked':'')+'> زنگ '+toFaDigits(d)+'</label>').join('')+'<label>تاریخ‌های تعطیل یا لغوشده (شمسی، هر سطر مانند ۱۴۰۵/۰۹/۱۴)<textarea name="excluded">'+esc((settings.excludedDates||[]).map(d=>jalaliInput(d)||d).join('\n'))+'</textarea></label><label><input type="checkbox" name="auto" '+(settings.enabled?'checked':'')+'> اجازه قرعه‌کشی و انتشار هفتگی خودکار طبق همین تنظیمات</label><button class="soft-btn" type="submit">ذخیره تنظیمات هفتگی</button></div></details><div class="editor-item"><label>هفته مسابقات<select name="weekChoice"><option value="current">این هفته</option><option value="next" selected>هفته آینده</option><option value="custom">تاریخ دلخواه</option></select></label><label id="customWeekLabel" hidden>شروع هفته (شنبه، شمسی)<input class="jalali-date" name="weekStart" type="text" autocomplete="off" placeholder="۱۴۰۵/۰۹/۱۴" value="'+jalaliInput(nextSat)+'"></label><p class="muted" id="drawWeekInfo"></p><button type="button" class="primary-action" id="previewWeeklyDraw">قرعه‌کشی و پیش‌نمایش هفته</button><div id="weeklyDrawPreview"></div><button type="button" class="primary-action" id="publishWeeklyDraw" hidden>تأیید و انتشار قرعه</button></div></form></details>';
+ const f=$('#matchEditForm'),score=$('#scoreFields');
+ let editingMatch=null;
+ const goalRoot=$('#goalScorerFields');
+ const syncScorers=(initial=false)=>{
+    $('#homeScoreLabel').textContent='گل تیم '+f.elements.home.value;
+    $('#awayScoreLabel').textContent='گل تیم '+f.elements.away.value;
+   const previous=[...goalRoot.querySelectorAll('select[data-goal-side]')].map(el=>({side:el.dataset.goalSide,team:el.dataset.goalTeam,index:Number(el.dataset.goalIndex),playerId:el.value}));
+   if(score.hidden){goalRoot.innerHTML='';return}
+   goalRoot.innerHTML=['home','away'].map(side=>{
+     const team=f.elements[side].value;
+     const raw=f.elements[side+'Score'].value;
+     const count=raw!==''&&Number.isInteger(Number(raw))?Math.max(0,Math.min(99,Number(raw))):0;
+     const saved=editingMatch&&editingMatch[side]===team?scorerEntries(editingMatch).filter(x=>x.side===side):[];
+     const options=new Map(league.players.filter(p=>p.team===team).map(p=>[p.id,p.name]));
+     for(const x of saved)if(!options.has(x.playerId))options.set(x.playerId,x.name||'بازیکن سابق');
+     return count?'<div class="editor-item"><h4>⚽ گل‌زن‌های '+esc(team)+'</h4>'+Array.from({length:count},(_,i)=>{
+       const selected=initial?(saved[i]?.playerId||''):(previous.find(x=>x.side===side&&x.team===team&&x.index===i)?.playerId||'');
+       return '<label>گل '+toFaDigits(i+1)+'<select data-goal-side="'+side+'" data-goal-team="'+esc(team)+'" data-goal-index="'+i+'"><option value="">نامشخص / گل به خودی</option>'+[...options].map(([id,name])=>'<option value="'+esc(id)+'" '+(id===selected?'selected':'')+'>'+esc(name)+'</option>').join('')+'</select></label>'
+     }).join('')+'</div>':'';
+   }).join('');
+ };
+ const syncScores=(initial=false)=>{score.hidden=f.elements.status.value!=='played';f.elements.homeScore.required=!score.hidden;f.elements.awayScore.required=!score.hidden;syncScorers(initial);};
+ f.elements.status.onchange=()=>syncScores();for(const k of ['homeScore','awayScore'])f.elements[k].oninput=()=>syncScorers();for(const k of ['home','away'])f.elements[k].onchange=()=>syncScorers();syncScores();
+ $('#clearMatch').onclick=()=>{f.reset();editingMatch=null;goalRoot.innerHTML='';f.elements.id.value='';$('#matchFormTitle').textContent='افزودن مسابقه';syncScores()};
+ root.querySelectorAll('[data-edit-match]').forEach(btn=>btn.onclick=()=>{const m=rows[Number(btn.dataset.editMatch)];if(!m)return;for(const k of ['id','date','slot','home','away','type','stage','kickoffTime','status','homeScore','awayScore','homePenalties','awayPenalties','matchNote','cupLegs','cupLeg','cupTie'])f.elements[k].value=k==='date'?jalaliInput(m.date):(m[k]??'');f.elements.cupPenaltyFinal.checked=m.cupPenaltyFinal===true;editingMatch=m;$('#matchFormTitle').textContent='ویرایش مسابقه';syncScores(true);f.closest('details').open=true;f.scrollIntoView({block:'start',behavior:'smooth'})});
+ root.querySelectorAll('[data-quick-match]').forEach(btn=>btn.onclick=()=>{const id=btn.dataset.quickMatch;navigate('matches');setTimeout(()=>{const target=[...document.querySelectorAll('[data-result-match]')].find(x=>x.dataset.resultMatch===id);if(target){target.click();target.scrollIntoView({block:'center',behavior:'smooth'})}},80)});
+ root.querySelectorAll('[data-delete-match]').forEach(btn=>btn.onclick=async()=>{const m=rows[Number(btn.dataset.deleteMatch)];if(!m||!confirm('این مسابقه حذف شود؟'))return;const n=copy(state);n.league.weeklyFixtures=(n.league.weeklyFixtures||[]).filter(x=>x.id!==m.id);await finish(n)});
+ f.onsubmit=async e=>{e.preventDefault();const v=Object.fromEntries(new FormData(f));v.date=jalaliToISO(v.date);const slot=Number(v.slot);if(!validDay(v.date)||!breakNumbers.includes(slot)||!teams.includes(v.home)||!teams.includes(v.away)||v.home===v.away||!competitionTypes.includes(v.type)||!Object.hasOwn(fixtureStatuses,v.status)){message('تاریخ شمسی، زنگ یا تیم‌ها معتبر نیستند. تاریخ را مانند ۱۴۰۵/۰۹/۱۴ وارد کنید.');return}const all=fixtures();if(all.some(m=>m.date===v.date&&Number(m.slot)===slot&&m.id!==v.id)){message('این زنگ در آن تاریخ از قبل مسابقه دارد.');return}let hs=null,as=null;if(v.status==='played'){hs=Number(v.homeScore);as=Number(v.awayScore);if(v.homeScore===''||v.awayScore===''||!Number.isInteger(hs)||!Number.isInteger(as)||hs<0||as<0||hs>99||as>99){message('نتیجه را به‌درستی وارد کنید.');return}}const scorers=v.status==='played'?[...goalRoot.querySelectorAll('select[data-goal-side]')].filter(el=>el.value).map(el=>({side:el.dataset.goalSide,playerId:el.value,name:el.selectedOptions[0].textContent})):[];const extras=matchExtras(v);if(!extras){message('ساعت یا نتیجه پنالتی معتبر نیست؛ هر دو نتیجه پنالتی را ثبت کنید.');return}const item={id:v.id||crypto.randomUUID(),date:v.date,slot,home:v.home,away:v.away,type:v.type,...extras,status:v.status,homeScore:hs,awayScore:as,scorers};try{Object.assign(item,exCupMeta(v,item,all))}catch(err){message(err.message);return}const n=copy(state);if(!validDay(n.league.activeFixtureWeek))n.league.activeFixtureWeek=activeFixtureWeek();n.league.weeklyFixtures=(n.league.weeklyFixtures||[]).filter(m=>m.id!==item.id).concat(item);await finish(n)};
+ const drawForm=$('#weeklyDrawForm'),previewBox=$('#weeklyDrawPreview'),publishBtn=$('#publishWeeklyDraw');let draft=[];
+ const readSettings=()=>{const data=new FormData(drawForm);const weekdays=data.getAll('weekday').map(Number).filter(x=>x>=0&&x<=6);const slots=data.getAll('slot').map(Number).filter(x=>breakNumbers.includes(x));const excludedDates=String(data.get('excluded')||'').split(/\s+/).filter(Boolean).map(jalaliToISO);if(!weekdays.length||!slots.length||excludedDates.some(x=>!validDay(x)))throw Error('حداقل یک روز و زنگ معتبر انتخاب کنید؛ تاریخ تعطیلی را به شمسی، مانند ۱۴۰۵/۰۹/۱۴ وارد کنید.');return {weekdays,slots,excludedDates:[...new Set(excludedDates)],enabled:data.get('auto')==='on'}};
+ const invalidate=()=>{draft=[];previewBox.innerHTML='';publishBtn.hidden=true};
+ const syncWeek=()=>{const v=drawForm.elements.weekChoice.value;$('#customWeekLabel').hidden=v!=='custom';if(v!=='custom')drawForm.elements.weekStart.value=jalaliInput(v==='current'?currentSat:nextSat);const start=jalaliToISO(drawForm.elements.weekStart.value);$('#drawWeekInfo').textContent=validDay(start)?faDate(start)+' تا '+faDate(addDaysISO(start,6)):'تاریخ معتبر انتخاب کنید.';};
+ drawForm.onchange=()=>{syncWeek();invalidate()};syncWeek();
+ drawForm.onsubmit=async e=>{e.preventDefault();try{const cfg=readSettings();const n=copy(state);n.league.weeklyDrawSettings=cfg;await finish(n)}catch(err){message(err.message)}};
+ $('#previewWeeklyDraw').onclick=()=>{try{invalidate();const cfg=readSettings(),start=jalaliToISO(drawForm.elements.weekStart.value);if(!validDay(start)||new Date(start+'T12:00:00Z').getUTCDay()!==6)throw Error('تاریخ شروع هفته باید شمسی و روز شنبه باشد.');if(teams.length<2)throw Error('برای قرعه‌کشی دست‌کم دو تیم فعال لازم است.');const slots=[];const existing=fixtures();for(let i=0;i<7;i++){const day=addDaysISO(start,i);if(day<todayISO()||cfg.excludedDates.includes(day)||!cfg.weekdays.includes(new Date(day+'T12:00:00Z').getUTCDay()))continue;for(const slot of cfg.slots.slice().sort((a,b)=>a-b))if(!existing.some(m=>m.date===day&&Number(m.slot)===slot))slots.push({date:day,slot})}if(!slots.length)throw Error('در این هفته زنگ خالی و مجاز وجود ندارد.');const pairs=[];for(let i=0;i<teams.length;i++)for(let j=i+1;j<teams.length;j++)pairs.push([teams[i],teams[j]]);let pool=[];const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};draft=slots.map(x=>{if(!pool.length)pool=shuffle(pairs.slice());const p=pool.pop().slice();if(Math.random()<.5)p.reverse();return {...x,id:crypto.randomUUID(),home:p[0],away:p[1],type:'لیگ',status:'scheduled',homeScore:null,awayScore:null}});previewBox.innerHTML='<p class="muted">'+toFaDigits(draft.length)+' مسابقه پیشنهادی؛ هنوز منتشر نشده.</p>'+fixtureCards(draft,'');publishBtn.hidden=false;message('قرعه آماده بررسی است.')}catch(err){message(err.message)}};
+ publishBtn.onclick=async()=>{if(!draft.length)return;const n=copy(state);const all=n.league.weeklyFixtures||[];if(draft.some(m=>all.some(x=>x.date===m.date&&Number(x.slot)===m.slot))){invalidate();message('برنامه تغییر کرده؛ دوباره قرعه بزنید.');return}n.league.weeklyFixtures=all.concat(draft);const published=fixtureWeek(draft[0].date);n.league.activeFixtureWeek=published>activeFixtureWeek()?published:activeFixtureWeek();n.league.weeklyDrawSettings=readSettings();if(await finish(n))draft=[]};
+}
+
+async function start(){
+ window.LeagueNext?.init(pages);attachNav();attachAppTools();attachConnectionEvents();
+ try{
+  if(preview){state=copy(window.LEAGUE_PREVIEW);try{const old=JSON.parse(lnStorage.getItem('league-v4-private-preview'));if(old?.league&&old?.profiles)state=old}catch{}}
+  else if(online){
+   if(connectionOffline())throw Error('offline');
+   client=window.supabase.createClient(config.url,config.anonKey,{auth:{detectSessionInUrl:false,flowType:'implicit'}});
+   session=null;admin=false;refereeMode=false;playerAccountLinked=false;connectionAuthReady=true;
+   await fetchState();
+  }else throw Error('ارتباط با سرویس لیگ برقرار نیست.');
+  renderAll();routePage();setConnection('boot',false);startConnectionTimers();
+ }catch(err){
+  if(!connectionFlags.league)setConnection('boot',true);
+  if(connectionAuthReady&&location.hash.startsWith('#admin'))routePage();
+  renderConnection();
+ }
+}
+start();
+</script></body></html>
