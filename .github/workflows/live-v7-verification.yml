@@ -1,0 +1,46 @@
+name: Verify live V7 deployment
+on:
+  push:
+    paths: ['.github/workflows/live-v7-verification.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  public-site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fetch public HTML and animation assets
+        run: |
+          set -eu
+          curl -fLsS --max-time 25 -H 'Cache-Control: no-cache' "https://league-football.github.io/?verify=${GITHUB_SHA}" -o /tmp/live.html
+          grep -oE 'league-motion\.(js|css)\?v=[^"]+' /tmp/live.html || true
+          curl -fLsS --max-time 25 "https://league-football.github.io/league-motion.js?v=7-qa2&verify=${GITHUB_SHA}" -o /tmp/live.js
+          grep -o 'version:"[^"]*"' /tmp/live.js || true
+          grep -q 'league-motion.js?v=7-qa2' /tmp/live.html
+          grep -q 'guardMotion' /tmp/live.js
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - name: Verify actual public page runtime and route motion
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright');
+          (async()=>{const browser=await chromium.launch();try{
+            const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true});
+            page.on('pageerror',e=>console.log('PAGE ERROR:',String(e)));
+            page.on('requestfailed',r=>console.log('FAILED:',new URL(r.url()).pathname,r.failure()?.errorText));
+            await page.goto('https://league-football.github.io/?verify='+process.env.GITHUB_SHA,{waitUntil:'domcontentloaded'});
+            await page.waitForTimeout(5000);
+            const state=await page.evaluate(()=>({version:window.LeagueMotion?.version,activePage:document.querySelector('.page.active')?.id,cardCount:document.querySelectorAll('#nextMatches .pro-match').length,connection:document.querySelector('#connectionTitle')?.textContent?.trim(),reducedMotion:matchMedia('(prefers-reduced-motion: reduce)').matches,styleSheets:[...document.styleSheets].filter(s=>s.href?.includes('league-motion')).map(s=>({url:s.href,rules:(()=>{try{return s.cssRules.length}catch{return -1}})()}))}));
+            console.log('LIVE STATE',JSON.stringify(state));
+            if(state.version!=='7-source')throw Error('Live motion runtime missing');
+            await page.evaluate(()=>{location.hash='table'});
+            await page.waitForTimeout(150);
+            const motion=await page.evaluate(()=>({active:document.querySelector('.page.active')?.id,animations:document.querySelector('#tablePage')?.getAnimations({subtree:true}).map(a=>a.effect.getKeyframes().map(k=>k.transform).filter(Boolean))}));
+            console.log('LIVE ROUTE',JSON.stringify(motion));
+            if(motion.active!=='tablePage'||!motion.animations?.length)throw Error('Actual navigation motion not observed');
+          }finally{await browser.close()}})().catch(e=>{console.error(e);process.exit(1)});
+          JS
