@@ -96,13 +96,13 @@ function setupCarousel(){
  const el=q("#nextMatches");if(!el)return;const cards=all(":scope > .pro-match",el);const on=cards.length>1;
  el.classList.toggle("lm-carousel",on);el.classList.toggle("lm-v7-carousel",on);if(on){el.tabIndex=0;el.setAttribute("aria-label","مسابقات پیش رو؛ برای مشاهده بقیه کارت‌ها به صورت افقی پیمایش کنید")}else{el.removeAttribute("tabindex");el.removeAttribute("aria-label")}
 }
-function drainScenes(){if(sceneRoot||media.matches)return;for(const row of sceneQueue){sceneQueue.delete(row);if(routeRoot?.contains(row)&&onscreen(row)&&!celebrated.has(row)){matchCelebration(row);if(sceneRoot)break}}}
+function drainScenes(){if(sceneRoot?.isConnected||media.matches)return;for(const row of sceneQueue){sceneQueue.delete(row);if(routeRoot?.contains(row)&&onscreen(row)&&!celebrated.has(row)){matchCelebration(row);if(sceneRoot)break}}}
 function matchCelebration(row,force=false){
  if(media.matches||(!force&&celebrated.has(row))||!onscreen(row)||!q(".pro-match-state.done",row))return;
  const score=q(".pro-score",row);if(!score)return;const nums=(score.textContent||"").replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776)).replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632)).match(/\d+/g);
  if(!nums||nums.length!==2)return;const goal=nums.some(n=>+n>0);
  const final=row.classList.contains("pro-final")&&(+nums[0]!==+nums[1]||!!q(".pro-penalty",row));
- if(!goal&&!final)return;if(!force&&sceneRoot?.isConnected){if(!final)return;if(sceneRoot.dataset.v7Scene==="trophy"){sceneQueue.add(row);return}sceneQueue.delete(row);remove(sceneRoot)}
+ if(!goal&&!final)return;if(sceneRoot&&!sceneRoot.isConnected)remove(sceneRoot);if(!force&&sceneRoot?.isConnected){if(final)sceneQueue.add(row);return}
  sceneQueue.delete(row);if(sceneRoot)remove(sceneRoot);for(const n of all(":scope > .lm-v7-match-scene",row))remove(n);
  const p=temp("div","lm-v7-scene lm-v7-match-scene",row);sceneRoot=p;celebrated.add(row);p.dataset.v7Scene=final?"trophy":"goal";
  if(final){
@@ -111,10 +111,20 @@ function matchCelebration(row,force=false){
   for(let i=0;i<(mobile.matches?10:24);i++){const n=document.createElement("i");for(const [k,v] of Object.entries({"--x":Math.round(Math.cos(i*2.4)*125)+"px","--y":Math.round(Math.sin(i*2.4)*80+28)+"px","--r":i*73+"deg","--c":["#a5f8c9","#f8db88","#88aaff","#ef89bd"][i%4]}))n.style.setProperty(k,v);group.append(n);original(n,"confetti",i*32)}
   const timer=setTimeout(()=>remove(p),mobile.matches?2200:2650);disposers.set(p,()=>clearTimeout(timer));
  }else{
-  const pitch=document.createElement("div");pitch.className="lm-v7-pitch";const net=document.createElement("div");net.className="lm-v7-goal";const ball=document.createElement("span");ball.className="lm-v7-ball";ball.textContent="⚽";pitch.append(net,ball);p.append(pitch);cleanup(p,original(ball,"ball"));
+  const pitch=document.createElement("div");pitch.className="lm-v7-pitch";const net=document.createElement("div");net.className="lm-v7-goal";const ball=document.createElement("span");ball.className="lm-v7-ball";ball.textContent="⚽";pitch.append(net,ball);p.append(pitch);const rect=pitch.getBoundingClientRect(),dx=Math.max(16,rect.width*.69),dy=rect.height;
+  // Preserve the original arc and rotation with transform-only frames: no per-frame layout.
+  cleanup(p,play(ball,"ball",0,[{transform:"translate3d(0,0,0) rotate(0deg)",offset:0},{transform:"translate3d("+dx*.65+"px,"+(-dy*.53)+"px,0) rotate(351deg)",offset:.65},{transform:"translate3d("+dx+"px,"+(-dy*.25)+"px,0) rotate(540deg)",offset:1}],1800));
  }
 }
 document.addEventListener("click",e=>{const b=e.target.closest("[data-v7-result]");if(!b)return;const row=b.closest(".pro-match");if(!row)return;const score=q(".pro-score",row);if(media.matches){let note=q(".lm-v7-reduced-note",row);if(!note){note=document.createElement("p");note.className="lm-v7-reduced-note";note.setAttribute("role","status");b.after(note)}note.textContent="کاهش حرکت در تنظیمات دستگاه فعال است؛ نتیجه بدون حرکت نمایش داده می‌شود.";return}play(score,"score");matchCelebration(row,true)},true);
+function carouselMotion(card,delay=0){
+ const target=q(".pro-match-board",card)||card;
+ if(!onscreen(card)||!target)return null;
+ const prev=active.get(target);if(prev?.id==="v7-carousel"&&prev.playState==="running")return prev;
+ // The card itself remains in its scroll-snap slot, so the observer cannot
+ // mistake its own animation for exiting the viewport.
+ return play(target,"carousel",delay,[{transform:"translate3d(22%,0,0)",opacity:.4,offset:0},{transform:"translate3d(-10%,0,0)",opacity:1,offset:.7},{transform:"translate3d(0,0,0)",opacity:1,offset:1}],1800);
+}
 function scoreEffects(root){
  const rows=all(".pro-match",root).filter(onscreen).slice(0,5);
  rows.slice(0,mobile.matches?2:4).forEach((row,i)=>{const s=q(".pro-score",row);if(s)play(s,"score",i*85);matchCelebration(row)});
@@ -128,9 +138,9 @@ function route(k,el,id=k,force=false){
  if(name==="duo"||name==="split"||name==="morph"||name==="island"){cover(first,name,old);if(name!=="duo")original(first,"appear")}
  else{const target=(name==="axis"||name==="fade")&&!mobile.matches?el:first;play(target,name);if(name==="axis"||name==="fade")cover(first,name,old)}
  const title=all("h2,h3",el).find(onscreen);if(title){play(title,"title",150);viewSeen.add(title)}
- const cards=all(".player-card,.pro-team-card,.stat-card,.dashboard-stat-box,.rule-item,.pro-match,.list-item,.timeline-item",el).filter(n=>onscreen(n)&&n!==first).slice(0,mobile.matches?3:6);cards.forEach((c,i)=>{viewSeen.add(c);play(c,k==="players"?"player":k==="draw"?"draw":k==="news"?"stack":"stagger",Math.min(i*85,400))});
+ const cards=all(".player-card,.pro-team-card,.stat-card,.dashboard-stat-box,.rule-item,.pro-match,.list-item,.timeline-item",el).filter(n=>onscreen(n)&&n!==first&&!n.closest("#nextMatches.lm-carousel")).slice(0,mobile.matches?3:6);cards.forEach((c,i)=>{viewSeen.add(c);play(c,k==="players"?"player":k==="draw"?"draw":k==="news"?"stack":"stagger",Math.min(i*85,400))});
  if(k==="profile")play(q(".profile-hero .avatar",el),"player",180);if(k==="matches"||k==="dashboard")scoreEffects(el);
- const carousel=q("#nextMatches.lm-carousel",el);if(carousel){const cards=all(":scope > .pro-match",carousel).filter(onscreen);cards.forEach(c=>{viewSeen.add(c);play(c,"carousel",180)})}
+ const carousel=q("#nextMatches.lm-carousel",el);if(carousel){const cards=all(":scope > .pro-match",carousel).filter(onscreen);cards.forEach(c=>{viewSeen.add(c);carouselMotion(c,120)})}
  all(".progress>span,.pro-track>span",el).filter(onscreen).slice(0,5).forEach(n=>{viewSeen.add(n);play(n,"progress",120)});
  observeView(el);if(lastPoint&&performance.now()-lastPoint.time<400){const {x,y,control}=lastPoint;if(visible(control))play(control,"bounce");const r=temp("i","lm-v7-ripple");Object.assign(r.style,{left:(x-45)+"px",top:(y-45)+"px"});cleanup(r,play(r,"ripple"));}lastPoint=null;
 }
@@ -139,9 +149,9 @@ function observeView(root){
  if(media.matches||!root||!window.IntersectionObserver)return;
  if(!viewObserver)viewObserver=new IntersectionObserver(entries=>{
   if(media.matches)return;
-  let delay=0;for(const entry of entries){const n=entry.target;if(!routeRoot?.contains(n)){viewObserver.unobserve(n);continue}if(!entry.isIntersecting){if(!active.has(n)){viewSeen.delete(n);celebrated.delete(n);sceneQueue.delete(n);if(sceneRoot?.parentElement===n)remove(sceneRoot)}continue}if(viewSeen.has(n)||!visible(n))continue;
+  let delay=0;for(const entry of entries){const n=entry.target;if(!routeRoot?.contains(n)){viewObserver.unobserve(n);continue}if(!entry.isIntersecting){if(!active.has(n)){viewSeen.delete(n);celebrated.delete(n);sceneQueue.delete(n);if(sceneRoot?.parentElement===n&&!onscreen(n))remove(sceneRoot)}continue}if(viewSeen.has(n)||!visible(n))continue;
     viewSeen.add(n);const name=n.matches(".player-card")?"player":n.matches(".pro-track>span,.progress>span")?"progress":n.matches("h3")?"title":n.matches(".timeline-item")?"stack":n.matches(".pro-team-card")?"flip":n.matches(".pro-match")&&n.closest("#nextMatches")?"carousel":"stagger";
-    if(!active.has(n)&&(!mobile.matches||running.size<8))play(n,name,Math.min(delay,350));delay+=85;
+    if(name==="carousel"){carouselMotion(n,Math.min(delay,170))}else if(!active.has(n)&&(!mobile.matches||running.size<8))play(n,name,Math.min(delay,350));delay+=85;
     if(n.matches(".pro-match")){const score=q(".pro-score",n);if(score)play(score,"score",140);matchCelebration(n)}
 
   }
@@ -185,11 +195,11 @@ const ob=new MutationObserver(records=>{const cards=new Set(),statuses=new Set()
  for(const n of r.addedNodes){if(n.nodeType!==1||n.matches(".lm-fx-overlay,.lm-v7-scene,.lm-check-icon,.lm-v7-check,.lm-ripple,.lm-v7-ripple,.lm-v7-tab,.lm-tab-indicator"))continue;newContent=true;if(n.matches(statusSelector))statuses.add(n);if(n.matches(selector))cards.add(n);else for(const v of all(selector,n).slice(0,12))cards.add(v)}
  }for(const n of statuses)status(n);for(const r of records)for(const n of r.addedNodes||[])if(n.nodeType===1){if(n.matches('input[type="checkbox"]'))n.classList.add("lm-v7-input-switch");else setupSwitches(n)}
  for(const n of targets){if(n.id==="nextMatches")setupCarousel();if(n.id==="noticeUnread"&&!n.hidden&&onscreen(n)){const bell=q("#noticeBell");if(bell)cover(bell,"island")};if(n.id==="weeklyDrawPreview"&&n.textContent.trim()&&onscreen(n))drawPreview(n);if(n.id==="drawList"&&n.textContent.trim()&&onscreen(n))play(n,"draw")}
- if(newContent)observeView(q(".page.active"));if(performance.now()-routeTime<100||media.matches)return;let i=0;for(const n of cards){if(i>=(mobile.matches?3:6))break;if(!onscreen(n)||viewSeen.has(n))continue;viewSeen.add(n);play(n,n.matches(".player-card")?"player":n.closest("#newsList")?"stack":"stagger",Math.min(i++*35,180));if(n.matches(".pro-match")){const s=q(".pro-score",n);if(s)play(s,"score",100);matchCelebration(n)}}});
+ if(newContent)observeView(q(".page.active"));if(performance.now()-routeTime<100||media.matches)return;let i=0;for(const n of cards){if(i>=(mobile.matches?3:6))break;if(!onscreen(n)||viewSeen.has(n))continue;viewSeen.add(n);const d=Math.min(i++*35,180);if(n.matches(".pro-match")&&n.closest("#nextMatches"))carouselMotion(n,d);else play(n,n.matches(".player-card")?"player":n.closest("#newsList")?"stack":"stagger",d);if(n.matches(".pro-match")){const s=q(".pro-score",n);if(s)play(s,"score",100);matchCelebration(n)}}});
 ob.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["open","hidden"]});
 const changed=()=>{if(media.matches||matchMedia("(prefers-reduced-motion: reduce)").matches){if(viewObserver)viewObserver.disconnect();for(const a of running)a.cancel();running.clear();clearOverlays();endDrag();all(".lm-v7-magnet").forEach(n=>{n.style.transform=""})}};
 const onMotionChange=()=>{changed();if(!media.matches)observeView(q(".page.active"))};if(media.addEventListener)media.addEventListener("change",onMotionChange);if(media.addListener)media.addListener(onMotionChange);
 let motionGuard=null;function guardMotion(){if(motionGuard!==null)return;motionGuard=setInterval(()=>{changed();if(!running.size&&!ephemeral.size){clearInterval(motionGuard);motionGuard=null}},100)}
 document.addEventListener("visibilitychange",changed);window.addEventListener("focus",changed);
-window.LeagueMotion=Object.freeze({route,capture,version:"7-performance2",catalog:Object.freeze(Object.keys(E))});
+window.LeagueMotion=Object.freeze({route,capture,version:"7-performance3",catalog:Object.freeze(Object.keys(E))});
 })();
