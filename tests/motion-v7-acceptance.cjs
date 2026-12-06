@@ -26,7 +26,7 @@ async function staged(browser,preview){
   return route.continue();
  });
  await p.goto(origin+"/?stage=exact-v7",{waitUntil:"domcontentloaded"});
- await p.waitForFunction(()=>window.LeagueMotion?.version==="7-desktop-replay"&&document.querySelector("#dashboardPage .stat-card"),{},{timeout:25000});
+ await p.waitForFunction(()=>window.LeagueMotion?.version==="7-performance"&&document.querySelector("#dashboardPage .stat-card"),{},{timeout:25000});
  await p.waitForTimeout(2600);return {p,ctx};
 }
 async function jump(p,key){await p.evaluate(k=>{location.hash=k},key);const target=key.split("/")[0];await p.waitForFunction(k=>document.querySelector(".page.active")?.id===(k==="team"?"teamDetailPage":k+"Page")||document.querySelector(".page.active")?.dataset.v7Route&&location.hash.split("/")[0]==="#"+k,target,{timeout:3000}).catch(()=>{});await p.waitForTimeout(80)}
