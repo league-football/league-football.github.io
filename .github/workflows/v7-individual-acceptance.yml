@@ -1,7 +1,7 @@
 name: V7 individual visual acceptance gate
 on:
   push:
-    branches: [v7-exact-visual-acceptance]
+    branches: [v7-desktop-visible-replay]
   workflow_dispatch:
 permissions:
   contents: read
@@ -40,3 +40,16 @@ jobs:
       - run: node tests/motion-v7-smoke.cjs
         env:
           BROWSER: ${{ matrix.browser }}
+  desktop-replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/motion-v7-acceptance.cjs
+        env:
+          DESKTOP: '1'
