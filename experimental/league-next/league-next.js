@@ -39,7 +39,7 @@ const hubs=[
  {id:"competitionCenter",title:"مرکز مسابقات",icon:"trophy",desc:"برنامه، نتایج، جدول و مسیر رقابت قهرمانی در یک مرکز.",tone:"info",metrics:["teams","played","scheduled"],cards:[
  ["جدول رسمی لیگ","table","table","جدول زنده، امتیازها و رتبه تیم‌ها","teams"],
  ["برنامه مسابقات","matches","calendar","برنامه هفته و زمان مسابقات","scheduled"],
- ["نتایج مسابقات","matches/results","ball","نتایج ثبت‌شده و وضعیت بازی‌ها","played"],
+ ["نتایج مسابقات","matches/results","ball","فقط بازی‌های پایان‌یافته یا لغوشده","results"],
  ["جام حذفی","analytics/cup","trophy","مسیر جام، نتایج و مراحل رسمی"],
  ["قرعه‌کشی","draw","calendar","برنامه قرعه و مسابقات"],
  ["آمار رودررو","analytics/h2h","transfer","مقایسه نتایج تیم‌ها"],
@@ -47,8 +47,8 @@ const hubs=[
  ]},
  {id:"squadCenter",title:"مرکز تیم‌ها و بازیکنان",icon:"users",desc:"تیم‌ها، پرونده‌های ورزشی و وضعیت اعضای لیگ.",tone:"info",metrics:["teams","players"],cards:[
  ["تیم‌ها","teams","shield","پرونده و آمار تیم‌ها","teams"],
- ["بازیکنان فعال","players","users","فهرست بازیکنان منتشرشده","players"],
- ["پرونده اختصاصی بازیکنان","players","user","انتخاب بازیکن و مشاهده پرونده"],
+ ["بازیکنان فعال","players","users","فهرست ساده اعضای فعال و تیم فعلی","players"],
+ ["پرونده اختصاصی بازیکنان","players/profiles","user","جست‌وجو و مشاهده پرونده کامل ورزشی"],
  ["کاپیتان‌ها","dashboard/captains","flag","کاپیتان‌های رسمی تیم‌ها"],
  ["وضعیت و محرومیت‌ها","players/status","alert","وضعیت ثبت‌شده و محرومیت‌های فعلی"],
  ["آرشیو بازیکنان سابق","players/archive","history","سوابق بازیکنان سابق"]
@@ -56,12 +56,9 @@ const hubs=[
  {id:"transferCenter",title:"مرکز نقل‌وانتقالات",icon:"transfer",desc:"معاملات، قراردادها و بودجه مجازی؛ مطابق قوانین و دسترسی‌های فعلی.",tone:"info",metrics:["teams","listings","loans"],cards:[
  ["قراردادها","contracts","file","قراردادهای ورزشی ثبت‌شده"],
  ["مرکز معاملات","market","transfer","استعلام، خرید و فروش و پیگیری مجاز"],
- ["لیست فروش","market/list","tag","فهرست فروش در مرکز معاملات","listings"],
- ["بازیکنان آزاد","contracts/free","user","بررسی وضعیت قرارداد؛ بدون فرض آزاد بودن بازیکن"],
- ["قراردادهای قرضی","transfers/loans","clock","قرضی‌های جاری و سوابق","loans"],
+ ["وضعیت نقل‌وانتقالات","transfers","users","لیست فروش، قرضی‌های فعال، بازیکنان آزاد و محرومان در یک صفحه"],
  ["بودجه تیم‌ها","table/budgets","wallet","بودجه رسمی و قوانین ریست"],
- ["تاریخچه نقل‌وانتقالات","transfers/history","history","جابه‌جایی‌ها و سوابق ثبت‌شده"],
- ["وضعیت‌های نقل‌وانتقال","transfers","file","لیست‌های رسمی و آرشیو موجود"]
+ ["تاریخچه نقل‌وانتقالات","transfers/history","history","جابه‌جایی‌ها و سوابق ثبت‌شده"]
  ]},
  {id:"statisticsCenter",title:"مرکز آمار و رکوردها",icon:"chart",desc:"آمار مستند ورزشی، رکوردها و تاریخچه فصل‌ها.",tone:"gold",metrics:["played","goals"],cards:[
  ["جدول آقای گلی","table/scorers","ball","رتبه‌بندی گل‌زنان ثبت‌شده"],
@@ -98,13 +95,14 @@ const hubs=[
 ];
 const hubOf={table:"competitionCenter",matches:"competitionCenter",draw:"competitionCenter",teams:"squadCenter",team:"squadCenter",players:"squadCenter",profile:"squadCenter",contracts:"transferCenter",contract:"transferCenter",market:"transferCenter",transfers:"transferCenter",analytics:"statisticsCenter",seasons:"statisticsCenter",news:"mediaCenter",notices:"mediaCenter",polls:"mediaCenter",gallery:"mediaCenter",rules:"officialCenter",support:"officialCenter",review:"officialCenter",settings:"accountCenter"};
 const detailRoute={
- "matches/results":["#schedule8Azar","نتایج هفته"],
- "matches/archive":["#historyTimeline","آرشیو مسابقات"],
+ "matches/results":["#lnResultsView","نتایج مسابقات"],
+ "players/profiles":["#lnPlayerDirectory","پرونده اختصاصی بازیکنان"],
+ "matches/archive":["#lnArchiveView","آرشیو مسابقات"],
  "dashboard/captains":["#captainsList","کاپیتان‌ها"],
  "players/status":["#playerStatus","وضعیت و محرومیت‌ها"],
  "players/archive":["#removedPlayers","بازیکنان سابق"],
- "transfers/loans":["#loansList","قراردادهای قرضی"],
- "transfers/history":["#transferHistory","تاریخچه نقل‌وانتقالات"],
+ "transfers/loans":["#lnLoansView","وضعیت نقل‌وانتقالات"],
+ "transfers/history":["#lnTransferHistoryView","تاریخچه نقل‌وانتقالات"],
  "table/budgets":["#budgetSummary","بودجه تیم‌ها"],
  "table/scorers":["#scorerTable","جدول آقای گلی"],
  "table/ranks":["#rankHistoryPanel","تاریخچه رتبه‌بندی"],
@@ -158,12 +156,33 @@ function prepare(key,id){
  if(key==="analytics"&&["h2h","cup","records","archive","players","values","honors","reports","official"].includes(id))expansionTab=id;
  if(key==="market"&&id==="list")marketTab="list";
 }
+function applySectionViews(key,id){
+ const hide=(selector,on)=>{const n=q(selector);if(n)n.hidden=on};
+ if(key==="matches"){
+  const result=id==="results",archive=id==="archive";
+  hide("#lnScheduleView",result||archive);hide("#lnResultsView",!result);hide("#lnArchiveView",!archive);hide("#lnHistoryView",!archive);
+  for(const a of all("#matchesPage .ln-view-tabs a")){const selected=a.getAttribute("href")==="#matches"+(result?"/results":archive?"/archive":"");a.classList.toggle("selected",selected);if(selected)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")}
+ }
+ if(key==="players"){
+  const profile=id==="profiles",archive=id==="archive",status=id==="status",directory=!archive&&!status;
+  hide("#lnPlayerDirectory",!directory);hide("#lnPlayerScorers",!profile);hide("#lnPlayerOther",directory);hide("#lnPlayerArchive",!archive);hide("#lnPlayerStatus",!status);
+  q("#lnPlayerHeading").textContent=profile?"پرونده اختصاصی بازیکنان":"فهرست بازیکنان فعال";
+  q("#lnPlayerDescription").textContent=profile?"بازیکن را انتخاب کنید تا اطلاعات ورزشی و پرونده کامل باز شود.":"نام، تیم و پست بازیکنان فعال؛ دسترسی مستقیم به پرونده.";
+  if(directory&&typeof league!=="undefined"&&league)applyPlayerFilter();
+ }
+ if(key==="transfers"){
+  const history=id==="history";
+  for(const el of ["#lnSaleView","#lnLoansView","#lnFreeView","#lnStatusView"])hide(el,history);
+  hide("#lnTransferHistoryView",!history);
+ }
+}
 function afterRoute(key,id){
  latestRoute=key+(id?"/"+id:"");
+ applySectionViews(key,id);
  const center=hubOf[key]||null;const detail=detailRoute[latestRoute];
- const directTitle=detail?.[1]||(key==="analytics"?({"h2h":"آمار رودررو","cup":"جام حذفی","records":"رکوردها","archive":"روند تاریخی","players":"آمار بازیکنان","honors":"تالار افتخارات"}[id]):null)||(key==="contracts"&&id==="free"?"بررسی وضعیت بازیکنان آزاد":pageMap[key]?.label)||"داشبورد";
+ const directTitle=detail?.[1]||(key==="matches"?"برنامه مسابقات":key==="transfers"?"وضعیت نقل‌وانتقالات":key==="players"?"بازیکنان فعال":null)||(key==="analytics"?({"h2h":"آمار رودررو","cup":"جام حذفی","records":"رکوردها","archive":"روند تاریخی","players":"آمار بازیکنان","honors":"تالار افتخارات"}[id]):null)||(key==="contracts"&&id==="free"?"بررسی وضعیت بازیکنان آزاد":pageMap[key]?.label)||"داشبورد";
  const parent=key==="analytics"&&["h2h","cup"].includes(id)?"competitionCenter":key==="table"&&["scorers","ranks"].includes(id)?"statisticsCenter":key==="table"&&id==="budgets"?"transferCenter":key==="dashboard"&&id==="captains"?"squadCenter":center;
- const chain=[["dashboard","خانه"]];if(parent)chain.push([parent,pageMap[parent]?.label]);if(key==="profile")chain.push(["players","بازیکنان"]);if(key==="team")chain.push(["teams","تیم‌ها"]);if(key==="contract")chain.push(["contracts","قراردادها"]);
+ const chain=[["dashboard","خانه"]];if(parent)chain.push([parent,pageMap[parent]?.label]);if(key==="profile")chain.push(["players/profiles","پرونده بازیکنان"]);if(key==="team")chain.push(["teams","تیم‌ها"]);if(key==="contract")chain.push(["contracts","قراردادها"]);
  const crumb=q(".crumb");if(crumb){crumb.replaceChildren();if(key!=="dashboard"||id){for(const [r,t] of chain){if(!t)continue;const a=document.createElement("a");a.href="#"+r;a.textContent=t;crumb.append(a);crumb.insertAdjacentHTML("beforeend",icon("chevron"))}}const current=document.createElement("b");current.id="crumb";current.textContent=directTitle;current.setAttribute("aria-current","page");crumb.append(current)}
  q("#lnPageTitle").textContent=directTitle;document.title=directTitle+" | لیگ فوتبال";
  for(const n of all("#desktopNav [data-page],#moreMenu [data-page]")){const selected=n.dataset.page===key||n.dataset.page===parent;n.classList.toggle("active",selected);if(selected)n.setAttribute("aria-current",n.dataset.page===key?"page":"true");else n.removeAttribute("aria-current")}
@@ -175,7 +194,7 @@ function afterRoute(key,id){
 function refresh(){
  if(typeof state==="undefined"||!state||!league)return;initial=false;delete document.documentElement.dataset.lnLoading;const loading=q("#lnInitialLoading");if(loading)loading.hidden=true;
  const rows=fixtures(),played=rows.filter(validPlayed),planned=rows.filter(m=>m.status==="scheduled");
- Object.assign(values,{teams:safeCount(league.meta?.activeTeamsCount),players:safeCount(league.meta?.currentPlayersCount),played:played.length,scheduled:planned.length,goals:played.reduce((n,m)=>n+Number(m.homeScore)+Number(m.awayScore),0),loans:Array.isArray(league.loans)?league.loans.filter(l=>!transferLoanArchived(l,todayISO())).length:null,listings:marketAvailable?marketSaleEntries().length:null,news:Array.isArray(state.news)?state.news.length:null});
+ Object.assign(values,{teams:safeCount(league.meta?.activeTeamsCount),players:safeCount(league.meta?.currentPlayersCount),played:played.length,results:rows.filter(m=>validPlayed(m)||m.status==="cancelled").length,scheduled:rows.filter(m=>!validPlayed(m)&&m.status!=="cancelled").length,goals:played.reduce((n,m)=>n+Number(m.homeScore)+Number(m.awayScore),0),loans:Array.isArray(league.loans)?league.loans.filter(l=>!transferLoanArchived(l,todayISO())).length:null,listings:marketAvailable?marketSaleEntries().length:null,news:Array.isArray(state.news)?state.news.length:null});
  updateMetrics();stamp();updateNotices();decorate(q(".page.active")||document);
 }
 function updateMetrics(){
