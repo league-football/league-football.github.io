@@ -1,7 +1,7 @@
 name: V7 individual visual acceptance gate
 on:
   push:
-    branches: [v7-desktop-visible-replay]
+    branches: [v7-weekly-duo-mac]
   workflow_dispatch:
 permissions:
   contents: read
@@ -53,3 +53,34 @@ jobs:
       - run: node tests/motion-v7-acceptance.cjs
         env:
           DESKTOP: '1'
+
+  macbook:
+    runs-on: macos-latest
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - browser: chromium
+            channel: chrome
+          - browser: webkit
+            channel: ''
+    steps:
+      - uses: actions/checkout@v4
+      - run: sw_vers && uname -m
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install ${{ matrix.browser }}
+      - run: node tests/motion-v7-acceptance.cjs
+        env:
+          DESKTOP: '1'
+          BROWSER: ${{ matrix.browser }}
+          CHANNEL: ${{ matrix.channel }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: macos-${{ matrix.browser }}-effect-evidence
+          path: qa-output/v7-motion-acceptance.json
+          if-no-files-found: warn
