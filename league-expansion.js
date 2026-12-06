@@ -165,7 +165,7 @@ function exMarketValueView(){
 function renderExpansionStats(){
  const tabs=$('#statsTabs'),root=$('#statsContent');if(!tabs||!root||!league)return;const items=[['h2h','رودررو'],['cup','جام حذفی'],['records','رکوردها'],['archive','روند تاریخی'],['players','مقایسه بازیکنان'],['values','ارزش مجازی'],['honors','تالار افتخارات'],['reports','گزارش و اشتراک‌گذاری'],['official','سوابق رسمی']];
  tabs.innerHTML=items.map(([k,label])=>'<button type="button" class="soft-btn '+(expansionTab===k?'selected':'')+'" data-stats-tab="'+k+'">'+label+'</button>').join('');
- tabs.querySelectorAll('[data-stats-tab]').forEach(b=>b.onclick=()=>{expansionTab=b.dataset.statsTab;renderExpansionStats()});
+ tabs.querySelectorAll('[data-stats-tab]').forEach(b=>b.onclick=()=>{if(window.LeagueNext)navigate('analytics/'+b.dataset.statsTab);else{expansionTab=b.dataset.statsTab;renderExpansionStats()}});
  root.innerHTML=({h2h:exH2HView,cup:exCupView,records:exRecordsView,archive:exArchiveStatsView,players:exPlayerView,values:exMarketValueView,honors:exHonorsView,reports:exReportsView,official:exOfficialSportView}[expansionTab]||exH2HView)();
  if(expansionTab==='reports')bindExReports();if(expansionTab==='official')bindOfficialSport();if(['official','honors','players','values','records'].includes(expansionTab)&&!officialSport&&!officialLoading)loadOfficialSport();
  for(const [id,set] of [['exStatsScope',v=>exStatsScope=v],['h2hA',v=>h2hA=v],['h2hB',v=>h2hB=v],['h2hType',v=>h2hType=v],['recordsType',v=>recordsType=v],['compareA',v=>compareA=v],['compareB',v=>compareB=v]]){const el=document.getElementById(id);if(el)el.onchange=()=>{set(el.value);renderExpansionStats()}}
