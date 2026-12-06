@@ -74,3 +74,17 @@
 .pro-match .pro-match-head{flex-wrap:wrap;gap:6px;align-items:center}.pro-match .pro-competition{min-width:0;overflow-wrap:normal;word-break:normal}.pro-match .pro-match-board{grid-template-columns:minmax(0,1fr) minmax(48px,auto) minmax(0,1fr);gap:4px}.pro-match .pro-score{font-size:clamp(17px,2.4vw,27px);white-space:nowrap}.pro-match .pro-crest{max-width:100%;height:auto}.pro-match-board>div{overflow-wrap:anywhere}.pro-match-date,.pro-match-note{overflow-wrap:anywhere}
 #nextMatches.lm-v7-carousel{display:flex!important;overflow-x:auto!important;overflow-y:hidden!important;scroll-snap-type:x proximity!important;align-items:stretch;max-width:100%;padding:4px 1px 9px;overscroll-behavior-inline:contain}
 #nextMatches.lm-v7-carousel>.pro-match{flex:0 0 min(100%,340px);width:min(100%,340px);scroll-snap-align:start}
+
+/* Native controls retain their original semantics and form values. */
+input[type=checkbox].lm-v7-input-switch{appearance:none;-webkit-appearance:none;display:inline-block!important;position:relative;vertical-align:middle;box-sizing:border-box;width:42px!important;min-width:42px!important;max-width:42px!important;height:24px!important;min-height:24px!important;padding:0!important;margin:4px 5px!important;border-radius:40px!important;background:#253444!important;border:1px solid #8799a6!important;cursor:pointer;flex:none}
+input[type=checkbox].lm-v7-input-switch:after{content:"";position:absolute;left:2px;top:2px;width:18px;height:18px;border-radius:50%;background:#b8c5d5;transition:transform 1.4s cubic-bezier(.2,1.6,.4,1)}
+input[type=checkbox].lm-v7-input-switch:checked{background:#237651!important}
+input[type=checkbox].lm-v7-input-switch:checked:after{transform:translateX(18px);background:#d4ffde}
+input[type=checkbox].lm-v7-input-switch:focus-visible{outline:2px solid #a5f8c9;outline-offset:3px}
+input[type=checkbox].lm-v7-input-switch:disabled{opacity:.55;cursor:default}
+@media(prefers-reduced-motion:no-preference){.more-menu.open{animation:v7-sheet 1.8s cubic-bezier(.16,1,.3,1) both}.more-menu.open>button,.more-menu.open>a{animation:v7-slideup 1.8s cubic-bezier(.16,1,.3,1) both}.more-menu.open>:nth-child(2n){animation-delay:220ms}.more-menu.open>:nth-child(3n){animation-delay:440ms}.progress>span{animation:v7-barfill 1.8s cubic-bezier(.16,1,.3,1) both}}
+@media(prefers-reduced-motion:reduce){input[type=checkbox].lm-v7-input-switch:after{transition:none!important}}
+#dashboardPage,#dashboardPage>.card,#dashboardPage .cards-2,#dashboardPage .cards-2>.card{min-width:0}
+#nextMatches.lm-v7-carousel{scrollbar-width:thin;touch-action:pan-x pan-y;cursor:grab}
+#nextMatches.lm-v7-carousel:active{cursor:grabbing}
+#nextMatches.lm-v7-carousel>.pro-match{min-height:0}
