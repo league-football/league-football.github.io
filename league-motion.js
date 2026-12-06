@@ -55,6 +55,9 @@ function sourceFrames(name){
 }
 function play(el,name,delay=0,frames=E[name],duration=1800){
  const source=sourceNames[name];if(frames===E[name]&&source)frames=sourceFrames(source)||frames;
+ // WebKit can fail to interpolate a clip-only animation. Keep the reveal, with a
+ // small compositor-driven translation and opacity change as a cross-browser fallback.
+ if(name==="wipe"&&source){frames=[{clipPath:"inset(0 100% 0 0 round 16px)",transform:"translate3d(20px,0,0)",opacity:.4,offset:0},{clipPath:"inset(0 0% 0 0 round 16px)",transform:"translate3d(0,0,0)",opacity:1,offset:1}]}
  if(name==="stack"&&el)el.style.setProperty("--i","0");
  if(reduced()||!el?.isConnected||typeof el.animate!=="function"||!frames)return null;
  // Use compositor-friendly equivalents on touch devices for expensive blur and layout animation.
