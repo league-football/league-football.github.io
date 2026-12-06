@@ -10,7 +10,7 @@ assert.equal([...src.matchAll(/@keyframes /g)].length,36);
 const reads=new Set(["get_league","league_market_view","league_notices","league_sport_records","league_seasons_list","league_season_view","league_polls_view","league_gallery_view","league_contracts_view","league_value_history"]);
 const types={".html":"text/html; charset=utf-8",".js":"application/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".webp":"image/webp",".svg":"image/svg+xml",".png":"image/png",".json":"application/json",".webmanifest":"application/manifest+json",".ico":"image/x-icon"};
 async function staged(browser,preview){
- const ctx=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:1,serviceWorkers:"block",reducedMotion:"no-preference"});
+ const ctx=await browser.newContext({viewport:process.env.DESKTOP==="1"?{width:1536,height:885}:{width:390,height:844},deviceScaleFactor:1,serviceWorkers:"block",reducedMotion:"no-preference"});
  const p=await ctx.newPage();
  if(preview)await p.addInitScript({content:"window.LEAGUE_PREVIEW="+JSON.stringify(preview)+";"});
  p.on("pageerror",e=>errors.push(String(e)));
@@ -26,7 +26,7 @@ async function staged(browser,preview){
   return route.continue();
  });
  await p.goto(origin+"/?stage=exact-v7",{waitUntil:"domcontentloaded"});
- await p.waitForFunction(()=>window.LeagueMotion?.version==="7-acceptance"&&document.querySelector("#dashboardPage .stat-card"),{},{timeout:25000});
+ await p.waitForFunction(()=>window.LeagueMotion?.version==="7-performance3"&&document.querySelector("#dashboardPage .stat-card"),{},{timeout:25000});
  await p.waitForTimeout(2600);return {p,ctx};
 }
 async function jump(p,key){await p.evaluate(k=>{location.hash=k},key);const target=key.split("/")[0];await p.waitForFunction(k=>document.querySelector(".page.active")?.id===(k==="team"?"teamDetailPage":k+"Page")||document.querySelector(".page.active")?.dataset.v7Route&&location.hash.split("/")[0]==="#"+k,target,{timeout:3000}).catch(()=>{});await p.waitForTimeout(80)}
@@ -77,13 +77,35 @@ async function scroll(p,selector){const l=p.locator(selector).first();await l.wa
  await settled(p);
  await mark("heart","staged-public-control",async()=>{const b=await scroll(p,"#favoriteTeamSelect");await settled(p);await b.selectOption({index:1});await p.waitForTimeout(100);return await anim(p,"heart",["v7-heart"],".lm-v7-favorite-heart")});
  await settled(p);
- await mark("carousel","staged-public-scroll",async()=>{await jump(p,"table");await settled(p);await jump(p,"dashboard");await settled(p);await scroll(p,"#nextMatches .pro-match");return await anim(p,"carousel",["v7-carousel"])});
+ await mark("carousel","staged-public-scroll",async()=>{await jump(p,"table");await settled(p);await jump(p,"dashboard");await settled(p);await p.locator("#nextMatches").evaluate(e=>{e.scrollLeft=0;e.scrollIntoView({block:"center",behavior:"instant"})});await settled(p);
+ const target=p.locator("#nextMatches .pro-match:last-child");await target.evaluate(e=>e.scrollIntoView({block:"center",inline:"center",behavior:"instant"}));
+ await p.waitForFunction(()=>{const e=document.querySelector("#nextMatches .pro-match:last-child"),a=e?.getAnimations({subtree:true}).find(a=>a.id==="v7-carousel"&&a.playState==="running");const pr=a?.effect.getComputedTiming().progress;return pr>0&&pr<.75},{},{timeout:2500});
+ return await anim(p,"carousel",["v7-carousel"],"#nextMatches .pro-match:last-child")});
  await settled(p);
  await mark("drag","staged-public-control",async()=>{const b=await scroll(p,"#nextMatches .pro-match");const r=await b.boundingBox();const x=r.x+r.width*.45,y=r.y+r.height*.5;await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x+55,y,{steps:5});const f=await customMotion(p,".lm-v7-dragging");await p.mouse.up();assert.ok(f&&f.style!=="none","Spring drag did not move");await p.waitForTimeout(180);assert.equal(await p.locator(".lm-v7-dragging").count(),0);return {dragChanged:true,springRelease:true}});
  await settled(p);
  await mark("magnet","staged-public-control",async()=>{await p.evaluate(()=>window.scrollTo({top:0,behavior:"instant"}));const b=p.locator("#appSettingsShortcut"),r=await b.boundingBox();assert.ok(r);await p.mouse.move(r.x+5,r.y+5);await p.mouse.move(r.x+r.width-8,r.y+r.height-6,{steps:4});await p.waitForTimeout(350);const f=await customMotion(p,"#appSettingsShortcut");await p.mouse.move(1,1);assert.ok(f&&f.style!=="none");return {transform:f.style}});
  await mark("bounce","staged-public-control",async()=>{const r=await p.locator("#appSettingsShortcut").boundingBox();await p.mouse.move(r.x+r.width/2,r.y+r.height/2);await p.mouse.down();await p.waitForTimeout(70);const evidence=await anim(p,"bounce",["v7-bounce"]);return evidence});
  await mark("ripple","staged-public-control",async()=>await anim(p,"ripple",["v7-ripple"]));await p.mouse.up();await settled(p);
+ if(process.env.DESKTOP==="1"){
+   // Match the screenshot: desktop sidebar navigation and a completed match card.
+   const nav=p.locator('button[data-page="dashboard"]:visible').first();
+   await nav.click();await settled(p);
+   await nav.click();await p.waitForTimeout(100);
+   const hinge=await customMotion(p,".lm-v7-hinge");assert.ok(hinge?.visible,"Repeated sidebar click did not replay Duo");
+   await settled(p);
+   const replay=await scroll(p,"#nextMatches [data-v7-result]");await settled(p);
+   const row=replay.locator("xpath=ancestor::article[1]");
+   for(let i=0;i<2;i++){
+    await replay.click();await p.waitForTimeout(100);
+    const cardMotion=await row.evaluate(e=>({scene:!!e.querySelector(".lm-v7-match-scene"),score:e.querySelector(".pro-score").getAnimations().some(a=>a.id==="v7-score"),motion:e.getAnimations({subtree:true}).length}));
+    assert.ok(cardMotion.score&&cardMotion.motion,"Actual score button did not replay");
+    console.log("DESKTOP REPLAY",i+1,JSON.stringify(cardMotion));await settled(p);
+   }
+   await p.emulateMedia({reducedMotion:"reduce"});await replay.click();assert.ok(await row.locator(".lm-v7-reduced-note").isVisible());assert.equal(await row.locator(".lm-v7-match-scene").count(),0);
+   console.log("DESKTOP REDUCED MOTION EXPLICIT FEEDBACK PASS");
+   await p.emulateMedia({reducedMotion:"no-preference"});
+ }
  await publicCtx.close();publicCtx=null;
  // Controlled UI scenarios use only in-memory fictional fixtures and the site's own preview mode.
  // This does not sign in or submit anything to the real database.
@@ -102,9 +124,16 @@ async function scroll(p,selector){const l=p.locator(selector).first();await l.wa
  await settled(t);
  await mark("stagger","staged-fixture-scroll",async()=>{await jump(t,"matches");await scroll(t,"#schedule8Azar .pro-match");return await anim(t,"stagger",["v7-stagger"])});
  await mark("score","staged-fixture-scroll",async()=>await anim(t,"score",["v7-score"]));
- await mark("goal","staged-fictional-scored-match",async()=>await anim(t,"goal",["v7-ball"]));
+ await mark("goal","staged-fictional-scored-match",async()=>{
+ const row=t.locator("#schedule8Azar .pro-match:not(.pro-final)").first();
+ // Test the actual completed-match replay button, including the ball in this specific card.
+ await settled(t);const button=row.locator("[data-v7-result]");await button.scrollIntoViewIfNeeded();await button.click();await t.waitForTimeout(100);
+ const evidence=await anim(t,"goal",["v7-ball"],"#schedule8Azar .pro-match:not(.pro-final)");
+ await t.waitForTimeout(1850);assert.equal(await row.locator(".lm-v7-match-scene").count(),0,"Goal overlay not cleaned");
+ await button.click();await t.waitForTimeout(120);assert.ok(await row.locator(".lm-v7-ball").isVisible(),"Repeated goal playback missing");return {...evidence,replay:true,cleanup:true}
+ });
  await settled(t);
- await mark("trophy","staged-fictional-final",async()=>{await jump(t,"table");await settled(t);await jump(t,"matches");await scroll(t,"#schedule8Azar .pro-final");return await anim(t,"trophy",["v7-trophy"])});
+ await mark("trophy","staged-fictional-final",async()=>{await jump(t,"table");await settled(t);await jump(t,"matches");const row=await scroll(t,"#schedule8Azar .pro-final");await settled(t);await row.locator("[data-v7-result]").click();await t.waitForTimeout(100);return await anim(t,"trophy",["v7-trophy"],"#schedule8Azar .pro-final")});
  await settled(t);
  await jump(t,"admin");await settled(t);await t.locator("#previewToggle").click();await jump(t,"admin/matches");await settled(t);
  await mark("toggle","staged-local-admin-control",async()=>{await t.locator("#weeklyDrawForm details").evaluate(e=>e.open=true);const c=await scroll(t,'#weeklyDrawForm input[type="checkbox"]');await settled(t);const f=await c.evaluate(e=>getComputedStyle(e,"::after").transform);await c.click();await t.waitForTimeout(350);const l=await c.evaluate(e=>getComputedStyle(e,"::after").transform);assert.notEqual(f,l);return {switchThumbChanged:true}});
