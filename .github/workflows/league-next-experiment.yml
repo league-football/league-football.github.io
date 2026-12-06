@@ -1,0 +1,82 @@
+name: League Next isolated experimental QA
+on:
+  push:
+    branches: ['experimental/league-next']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: league-next-experiment
+  cancel-in-progress: true
+jobs:
+  source-integrity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: |
+          git diff --name-only bfe809bc8e001d68dae3ebf1d40fd4e925d62e5c HEAD > /tmp/next-changed.txt
+          cat /tmp/next-changed.txt
+          python - <<'PY'
+          from pathlib import Path
+          allowed = {'index.html','league-next.css','league-next.js','league-next-standalone.js','league-motion.js','league-expansion.js','league-contracts.js','account/index.html','survey/index.html','archive-1405/index.html','tests/league-next-acceptance.cjs','.github/workflows/league-next-experiment.yml','LEAGUE-NEXT-EXPERIMENT.md'}
+          changed = set(Path('/tmp/next-changed.txt').read_text().splitlines())
+          assert changed <= allowed, 'Unexpected changed paths: ' + str(changed - allowed)
+          print('Only isolated frontend and QA files changed; backend, auth scripts, service worker and data files unchanged.')
+          PY
+      - run: |
+          node --check league-next.js
+          node --check league-next-standalone.js
+          node --check league-motion.js
+          node --check league-expansion.js
+          node --check league-contracts.js
+          node --check tests/league-next-acceptance.cjs
+  browser-acceptance:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            browser: chromium
+            channel: ''
+            screenshots: '1'
+          - os: ubuntu-latest
+            browser: firefox
+            channel: ''
+            screenshots: '0'
+          - os: ubuntu-latest
+            browser: webkit
+            channel: ''
+            screenshots: '0'
+          - os: macos-latest
+            browser: chromium
+            channel: chrome
+            screenshots: '0'
+          - os: macos-latest
+            browser: webkit
+            channel: ''
+            screenshots: '0'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright
+      - if: runner.os == 'Linux'
+        run: npx playwright install --with-deps ${{ matrix.browser }}
+      - if: runner.os == 'macOS'
+        run: npx playwright install ${{ matrix.browser }}
+      - run: node tests/league-next-acceptance.cjs
+        env:
+          BROWSER: ${{ matrix.browser }}
+          CHANNEL: ${{ matrix.channel }}
+          SCREENSHOTS: ${{ matrix.screenshots }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: league-next-qa-${{ matrix.os }}-${{ matrix.browser }}
+          path: qa-next/
+          if-no-files-found: warn
