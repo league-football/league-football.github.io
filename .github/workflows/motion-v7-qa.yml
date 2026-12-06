@@ -1,24 +1,32 @@
-name: V7 motion browser regression
+name: V7 motion cross-browser regression
 on:
   push:
-    branches: [v7-source-motion-integration]
+    branches: [v7-cross-browser-qa]
   pull_request:
     paths:
       - 'league-motion.js'
       - 'league-motion.css'
       - 'index.html'
+      - 'tests/motion-v7-smoke.cjs'
+      - '.github/workflows/motion-v7-qa.yml'
 permissions:
   contents: read
 jobs:
   browser-smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - run: npm install --no-save --no-package-lock playwright
-      - run: npx playwright install --with-deps chromium
-      - name: Test actual V7 assets against representative RTL site DOM
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Test V7 assets across viewports and rapid transitions
         run: node tests/motion-v7-smoke.cjs
+        env:
+          BROWSER: ${{ matrix.browser }}
