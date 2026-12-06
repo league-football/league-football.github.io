@@ -12,7 +12,7 @@ html[data-league-next] body:before,html[data-league-next] body:after{display:non
 html[data-league-next] h1,html[data-league-next] h2,html[data-league-next] h3,html[data-league-next] h4{color:var(--ln-text);line-height:1.5;overflow-wrap:anywhere}
 html[data-league-next] h1{font-size:clamp(20px,2.4vw,30px)}html[data-league-next] h2{font-size:clamp(19px,2vw,26px)}html[data-league-next] h3{font-size:17px}html[data-league-next] h4{font-size:14px}
 html[data-league-next] .muted,html[data-league-next] .section-title p,html[data-league-next] .footer-note,html[data-league-next] .meta,html[data-league-next] small{color:var(--ln-muted)!important}
-html[data-league-next] :where(.glass,.card,.hero,.stat-card,.player-card,.rule-item,.timeline-item,.market-request,.market-sale-card,.loan-item,.list-item,.pro-team-card,.profile-stat,.dashboard-stat-box,.dashboard-stat-block,.stats-record,.notice-entry,.auth-shell,.market-account-strip,.c47-card,.sv-panel,.sv-card,.sv-empty){background:var(--ln-panel)!important;border-color:var(--ln-line)!important;color:var(--ln-text);border-radius:var(--ln-radius);box-shadow:none;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;min-width:0}
+html[data-league-next] :where(.glass,.card,.hero,.stat-card,.rule-item,.timeline-item,.market-request,.market-sale-card,.loan-item,.list-item,.pro-team-card,.profile-stat,.dashboard-stat-box,.dashboard-stat-block,.stats-record,.notice-entry,.auth-shell,.market-account-strip,.c47-card,.sv-panel,.sv-card,.sv-empty){background:var(--ln-panel)!important;border-color:var(--ln-line)!important;color:var(--ln-text);border-radius:var(--ln-radius);box-shadow:none;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;min-width:0}
 html[data-league-next] .card:after,html[data-league-next] .hero:before{display:none!important}
 html[data-league-next] :where(.soft-btn,.primary-action,.button,.sv-primary,.sv-secondary,.support-actions a,.stats-tabs button,.market-tabs button,.profile-toolbar button,.nav button){border-radius:11px;min-height:42px;font:inherit;font-size:13px;font-weight:650;transition:background var(--ln-motion),border-color var(--ln-motion),color var(--ln-motion);touch-action:manipulation}
 html[data-league-next] :where(.soft-btn,.sv-secondary,.stats-tabs button,.market-tabs button,.nav button,.button.secondary){color:var(--ln-text)!important;background:var(--ln-surface)!important;border:1px solid var(--ln-line)!important}
@@ -179,25 +179,9 @@ html[data-league-next] .lm-v7-fallback{animation-duration:220ms!important}
 .ln-status-row .tag,.ln-status-row button{flex-shrink:0}
 #lnPlayerOther:not([hidden]){grid-template-columns:minmax(0,1fr)}
 
-/* Unified active player directory: compact rectangular cards with stable dimensions. */
-html[data-league-next] #playersGrid.ln-player-grid{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr))!important;gap:12px;align-items:stretch}
-html[data-league-next] .ln-player-wrap{display:flex;flex-direction:column;min-width:0;height:100%}
-html[data-league-next] .ln-player-card{display:flex!important;flex-direction:column;gap:12px;width:100%;height:100%;min-height:218px;padding:14px!important;text-align:right;border:1px solid var(--ln-line)!important;background:linear-gradient(145deg,var(--ln-panel),var(--ln-surface))!important;border-radius:16px!important;cursor:pointer;transition:background 180ms ease,border-color 180ms ease,box-shadow 180ms ease,scale 180ms ease;overflow:hidden}
-.ln-player-identity{display:flex;align-items:center;gap:10px;min-width:0}
-html[data-league-next] .ln-player-identity .avatar{width:42px;height:42px;flex:0 0 42px;border-radius:12px;font-size:19px}
-.ln-player-name{min-width:0;display:grid;gap:3px}
-.ln-player-name h4{margin:0;font-size:15px;line-height:1.55;overflow-wrap:anywhere}
-.ln-player-card small{font-size:11px;color:var(--ln-muted);line-height:1.6}
-.ln-player-numbers{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.ln-player-numbers>div{display:grid;gap:3px;padding:8px;background:var(--ln-surface);border:1px solid var(--ln-line);border-radius:9px}
-.ln-player-numbers b{font-size:17px}
-.ln-player-value{display:grid;gap:2px;min-width:0}
-.ln-player-value b{font-size:13px;color:var(--ln-text);overflow-wrap:anywhere}
-.ln-player-open{display:flex;align-items:center;justify-content:space-between;margin-top:auto;padding-top:9px;border-top:1px solid var(--ln-line);font-size:12px;color:var(--ln-accent)}
-.ln-player-open svg{width:17px;height:17px;flex-shrink:0}
-html[data-league-next] .ln-player-card:focus-visible{outline:2px solid var(--ln-accent);outline-offset:3px}
-@media(min-width:961px){html[data-league-next] #playersGrid.ln-player-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr))!important}}
-@media(max-width:600px){html[data-league-next] #playersGrid.ln-player-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}html[data-league-next] .ln-player-card{padding:10px!important;min-height:218px;gap:9px}.ln-player-name h4{font-size:13px}html[data-league-next] .ln-player-identity .avatar{width:32px;height:32px;flex-basis:32px;font-size:15px}.ln-player-identity{gap:6px}.ln-player-open{font-size:11px}}
-@media(max-width:340px){html[data-league-next] #playersGrid.ln-player-grid{grid-template-columns:1fr!important}}
-@media(prefers-reduced-motion:no-preference){.ln-player-card.ln-card-enter{animation:lnPlayerEnter 220ms cubic-bezier(.2,.7,.2,1) both}.ln-player-card:active{scale:.98}.ln-player-card:hover{border-color:var(--ln-accent)!important}@keyframes lnPlayerEnter{from{opacity:.35;transform:translate3d(0,8px,0)}to{opacity:1;transform:none}}}
+
+/* Official card markup and responsive dimensions inherit the existing site rules. */
+html[data-league-next] #playersGrid .player-card{min-width:0;color:var(--ink);background:rgba(178,224,230,.055);border-color:#bdefff20;border-radius:22px;box-shadow:none}
+html[data-league-next][data-theme=light] #playersGrid .player-card{background:var(--ln-panel);border-color:var(--ln-line)}
+@media(prefers-reduced-motion:no-preference){.ln-player-card.ln-card-enter{animation:lnPlayerEnter 220ms cubic-bezier(.2,.7,.2,1) both}@keyframes lnPlayerEnter{from{opacity:.35;transform:translate3d(0,8px,0)}to{opacity:1;transform:none}}}
 @media(prefers-reduced-motion:reduce){.ln-player-card{animation:none!important;transition:none!important}}
