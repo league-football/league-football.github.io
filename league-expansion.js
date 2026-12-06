@@ -316,7 +316,19 @@ const noticePrefKey='league-notice-pref-v1',noticeSeenKey='league-notice-seen-v1
 function exLocalGet(k,fallback=''){try{return localStorage.getItem(k)??fallback}catch{return fallback}}
 function exLocalPut(k,v){try{localStorage.setItem(k,String(v));return true}catch{return false}}
 function noticePref(){const p=exLocalGet(noticePrefKey,'all');return ['all','favorite','off'].includes(p)?p:'all'}
-function noticeSeen(){return Math.max(0,Number(exLocalGet(noticeSeenKey,'0'))||0)}
+let noticeSeenMemory=0,noticeSeenSaveFailed=false;
+function noticeSeen(){
+ try{const value=Number(localStorage.getItem(noticeSeenKey)||0);if(Number.isSafeInteger(value)&&value>=0)noticeSeenMemory=Math.max(noticeSeenMemory,value)}catch{}
+ return noticeSeenMemory;
+}
+function noticeMarkRead(){
+ const value=Math.max(noticeSeen(),noticeMax);
+ noticeSeenMemory=value;
+ try{localStorage.setItem(noticeSeenKey,String(value));noticeSeenSaveFailed=localStorage.getItem(noticeSeenKey)!==String(value)}catch{noticeSeenSaveFailed=true}
+ renderNotices();
+}
+window.addEventListener('storage',e=>{if(e.key===noticeSeenKey){noticeSeen();renderNotices()}});
+
 function noticeFiltered(items=noticeItems,pref=noticePref(),fav=league?exFavoriteRead():''){if(pref==='off')return [];return items.filter(n=>Object.hasOwn(noticeKinds,n.kind)&&(pref!=='favorite'||!fav||(!n.home&&!n.away)||n.home===fav||n.away===fav))}
 function noticeCount(items=noticeItems){const seen=noticeSeen();return noticeFiltered(items).filter(n=>Number(n.id)>seen).length}
 function renderNoticeBell(){const b=$('#noticeBell'),badge=$('#noticeUnread');if(!b||!badge)return;b.onclick=()=>navigate('notices');const n=noticeCount();badge.hidden=n===0;badge.textContent=exN(Math.min(n,99))+(n>99?'+':'');b.setAttribute('aria-label','مرکز اعلان‌ها؛ '+exN(n)+' خوانده‌نشده')}
@@ -399,16 +411,16 @@ function lp46Render(){
 function renderNotices(){
  renderNoticeBell();const root=$('#noticeList');if(!root||location.hash!=='#notices')return;
  const pref=$('#noticePreference'),status=$('#noticeStatus');pref.value=noticePref();pref.disabled=lp46Busy;pref.onchange=()=>{if(exLocalPut(noticePrefKey,pref.value)){lp46PrefsChanged();renderNotices()}else status.textContent='ذخیره تنظیمات مرورگر ممکن نشد.'};
- $('#noticeReadAll').onclick=()=>{exLocalPut(noticeSeenKey,Math.max(noticeSeen(),noticeMax));renderNotices()};$('#noticeRefresh').onclick=()=>refreshNotices();
+ $('#noticeReadAll').disabled=!noticeReady;$('#noticeReadAll').onclick=noticeMarkRead;$('#noticeRefresh').onclick=()=>refreshNotices();
  lp46Render();
- const items=noticeFiltered();status.textContent=noticeLoading?'در حال دریافت اعلان‌ها…':noticeError?'ارتباط با سرویس اعلان‌ها برقرار نیست.':noticePref()==='off'?'نمایش اعلان‌ها غیرفعال است.':'اعلان‌های عمومی رسمی لیگ؛ دریافت اعلان دستگاه با انتخاب خود کاربر فعال می‌شود.';
+ const items=noticeFiltered();status.textContent=noticeSeenSaveFailed?'اعلان‌ها در این صفحه خوانده شدند، اما مرورگر اجازه ذخیره دائمی را نمی‌دهد.':noticeLoading?'در حال دریافت اعلان‌ها…':noticeError?'ارتباط با سرویس اعلان‌ها برقرار نیست.':noticePref()==='off'?'نمایش اعلان‌ها غیرفعال است.':'اعلان‌های عمومی رسمی لیگ؛ دریافت اعلان دستگاه با انتخاب خود کاربر فعال می‌شود.';
  root.innerHTML=items.length?items.map(n=>'<button type="button" class="notice-entry" data-notice-route="'+noticeKinds[n.kind][1]+'"><span><b>'+esc(noticeKinds[n.kind][0])+'</b><small>'+esc([n.home,n.away].filter(Boolean).join(' – '))+' · '+esc(marketDate(n.created_at))+'</small></span>'+(Number(n.id)>noticeSeen()?'<i aria-label="خوانده نشده"></i>':'')+'</button>').join(''):'<p class="muted">اعلان قابل نمایش ثبت نشده است.</p>';
  root.querySelectorAll('[data-notice-route]').forEach(b=>b.onclick=()=>navigate(b.dataset.noticeRoute));
 }
 async function refreshNotices(){
  if(!online||!client||noticeLoading||connectionOffline()||document.hidden)return false;noticeLoading=true;renderNotices();
  try{const {data,error}=await client.rpc('league_notices');if(error||!Array.isArray(data))throw Error('notices unavailable');const valid=data.filter(n=>Object.hasOwn(noticeKinds,n.kind)&&Number.isSafeInteger(Number(n.id))&&Number(n.id)>0);const max=Math.max(0,...valid.map(n=>Number(n.id)));
-  const newItems=noticeReady?noticeFiltered(valid).filter(n=>Number(n.id)>noticeMax):[];noticeItems=valid;noticeMax=Math.max(noticeMax,max);noticeReady=true;noticeError=false;
+  const newItems=noticeReady?noticeFiltered(valid).filter(n=>Number(n.id)>Math.max(noticeMax,noticeSeen())):[];noticeItems=valid;noticeMax=Math.max(noticeMax,max);noticeReady=true;noticeError=false;
   if(newItems.length&&lp46State()!=='on'&&exLocalGet(noticeDeviceKey)==='on'&&'Notification' in window&&Notification.permission==='granted'){const n=newItems[0],title=noticeKinds[n.kind][0];try{const reg=await navigator.serviceWorker?.getRegistration();if(reg)await reg.showNotification(title,{body:'برای مشاهده وارد سایت لیگ شوید.',icon:'/league-icon-v2.webp',tag:'league-notice-'+n.id});else new Notification(title,{body:'برای مشاهده وارد سایت لیگ شوید.',icon:'/league-icon-v2.webp'})}catch{}}
   return true;
  }catch{noticeError=true;return false}finally{noticeLoading=false;renderNotices()}

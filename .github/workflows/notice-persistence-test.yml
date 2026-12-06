@@ -1,0 +1,33 @@
+name: Persistent notice read status
+on:
+  push:
+    branches: ['fix/persistent-notice-read']
+permissions:
+  contents: read
+jobs:
+  notices:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          node <<'JS'
+          const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
+          const scripts=['league-expansion.js','experimental/league-next/league-expansion.js'].map(x=>fs.readFileSync(x,'utf8'));
+          const storage=new Map();
+          function page(s,fail=false){
+            const events={};const localStorage={getItem:k=>storage.get(k)??null,setItem:(k,v)=>{if(fail)throw Error('blocked');storage.set(k,String(v))}};
+            const c=vm.createContext({localStorage,window:{addEventListener:(k,fn)=>events[k]=fn},renderNotices:()=>{},noticeMax:10,noticeSeenKey:'league-notice-seen-v1',noticeItems:[{id:9},{id:10}],noticeFiltered:x=>x});
+            const start=s.indexOf('let noticeSeenMemory='),end=s.indexOf('\nfunction ',s.indexOf("window.addEventListener('storage'",start));
+            vm.runInContext(s.slice(start,end),c);
+            const count=s.match(/function noticeCount\([^\n]+/)[0];vm.runInContext(count,c);
+            return {c,run:x=>vm.runInContext(x,c),events};
+          }
+          for(let i=0;i<1000;i++){
+            storage.clear();
+            const p=page(scripts[i%2]);assert.equal(p.run('noticeCount()'),2);p.run('noticeMarkRead()');assert.equal(p.run('noticeCount()'),0);
+            const q=page(scripts[(i+1)%2]);assert.equal(q.run('noticeCount()'),0);q.run('noticeItems.push({id:11});noticeMax=11');assert.equal(q.run('noticeCount()'),1);q.run('noticeMarkRead()');
+            const r=page(scripts[i%2]);assert.equal(r.run('noticeSeen()'),11);r.run('noticeMarkRead()');assert.equal(r.run('noticeSeen()'),11);
+            storage.clear();const t=page(scripts[i%2],true);t.run('noticeMarkRead()');assert.equal(t.run('noticeCount()'),0);assert.equal(t.run('noticeSeenSaveFailed'),true);
+          }
+          console.log('PASS 1000 reload, version-switch, new-event, and blocked-storage simulations');
+          JS
