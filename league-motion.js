@@ -121,10 +121,18 @@ function moveWeekly(step,gesture=false){
   const scene=temp("div","lm-weekly-transition",el);weeklyFlap=scene;scene.dataset.v7Scene="weekly-duo";scene.classList.toggle("lm-weekly-back",step<0);
   const flap=document.createElement("div");flap.className="lm-weekly-flap lm-v7-weekly-hinge";flap.append(copy);scene.append(flap);
   const angle=step>0?-148:148;
-  const a=play(flap,"duo",0,[{transform:"rotateY(0deg)",opacity:1,offset:0},{transform:"rotateY("+angle*.68+"deg)",opacity:.93,offset:.60},{transform:"rotateY("+angle+"deg)",opacity:0,offset:1}],250);
+  // A single short compositor hinge. Explicit frame timing avoids the short 3D
+  // WebKit animation interpolation issue; the destination card is immediately usable.
+  const duration=230;scene.dataset.motionDuration=String(duration);let frame=0,start=null;
+  flap.style.transform="rotateY(0deg)";flap.style.opacity="1";
+  const deadline=setTimeout(()=>remove(scene),duration+150);
+  disposers.set(scene,()=>{clearTimeout(deadline);cancelAnimationFrame(frame)});
+  const draw=t=>{if(!scene.isConnected||reduced()){remove(scene);return}if(start===null)start=t;const progress=Math.min(1,(t-start)/duration),v=progress*progress*(3-2*progress);
+   flap.style.transform="rotateY("+angle*v+"deg) translateZ(0px)";flap.style.opacity=String(1-Math.max(0,(v-.5)/.5));if(progress<1)frame=requestAnimationFrame(draw);else remove(scene)};
+  frame=requestAnimationFrame(draw);
   const board=q(".pro-match-board",incoming)||incoming;
   play(board,"carousel",0,[{transform:"translate3d("+(-step*12)+"px,0,0) scale(.97)",opacity:.62},{transform:"translate3d(0,0,0) scale(1)",opacity:1}],1800);
-  if(a)cleanup(scene,a);else{scene.classList.add("lm-weekly-css");const timer=setTimeout(()=>remove(scene),300);disposers.set(scene,()=>clearTimeout(timer))}
+
  }
  if(!reduced()){const score=q(".pro-score",incoming);if(score)play(score,"score",0);matchCelebration(incoming,true)}
  return true;
