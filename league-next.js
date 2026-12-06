@@ -115,7 +115,7 @@ const detailRoute={
 const metricNames={teams:"تیم‌های فعال",players:"بازیکنان فعال",played:"بازی‌های برگزارشده",scheduled:"مسابقات برنامه‌ریزی‌شده",goals:"گل‌های ثبت‌شده",listings:"موارد فروش قابل مشاهده",loans:"قرضی‌های فعال",news:"خبرهای منتشرشده"};
 const href=r=>r.startsWith("/")?r:"#"+r;
 const fa=v=>String(v).replace(/\d/g,d=>"۰۱۲۳۴۵۶۷۸۹"[d]);
-let pageMap=null,lastReceived=null,lastChanged=null,toastTimer=null,initial=true,observer=null,noticeRefreshQueued=false,latestRoute="";
+let pageMap=null,lastReceived=null,lastChanged=null,toastTimer=null,initial=true,observer=null,noticeSignature=null,latestRoute="";
 const values={};
 function safeCount(v){return Number.isSafeInteger(v)&&v>=0?v:null}
 function navButton(id,title,i,extra=""){return '<button type="button" class="soft-btn" data-page="'+id+'">'+icon(i)+'<span>'+title+'</span>'+extra+'</button>'}
@@ -193,8 +193,8 @@ function connection(hasData,info,checking){
 }
 function updateNotices(){
  const root=q("#lnNoticeSummary");if(!root)return;
- if(typeof noticeReady==="undefined"||!noticeReady){root.textContent="در انتظار دریافت اطلاعیه‌ها…";return}
- const items=noticeItems.slice().sort((a,b)=>Number(b.id)-Number(a.id)).slice(0,3);
+ if(typeof noticeReady==="undefined"||!noticeReady){const message=typeof noticeError!=="undefined"&&noticeError?"اطلاعیه‌ها دریافت نشدند؛ از مرکز اعلان‌ها دوباره تلاش کنید.":"در انتظار دریافت اطلاعیه‌ها…";if(root.textContent!==message)root.textContent=message;noticeSignature=null;return}
+ const items=noticeItems.slice().sort((a,b)=>Number(b.id)-Number(a.id)).slice(0,3);const signature=JSON.stringify(items.map(n=>[n.id,n.kind,n.created_at]));if(signature===noticeSignature)return;noticeSignature=signature;
  root.replaceChildren();
  if(!items.length){const p=document.createElement("p");p.className="muted";p.textContent="اطلاعیه رسمی قابل نمایش ثبت نشده است.";root.append(p);return}
  for(const n of items){const kind=noticeKinds[n.kind];if(!kind)continue;const a=document.createElement("a");a.className="notice-entry";a.href="#"+kind[1];const label=document.createElement("span"),title=document.createElement("b"),date=document.createElement("small");title.textContent=kind[0];date.textContent=marketDate(n.created_at);label.append(title,date);a.append(label);root.append(a)}
