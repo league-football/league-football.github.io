@@ -1,6 +1,6 @@
 (()=>{"use strict";
 const media=matchMedia("(prefers-reduced-motion: reduce)"),ease="cubic-bezier(.16,1,.3,1)",active=new WeakMap(),running=new Set(),ephemeral=new Set(),disposers=new Map();
-let lastRoute=null,routeTime=0,lastPoint=null,lastTab=null,drag=null,previousCard=null,viewObserver=null,viewSeen=new WeakSet(),routeRoot=null;
+let lastRoute=null,routeTime=0,lastPoint=null,lastTab=null,drag=null,previousCard=null,viewObserver=null,viewSeen=new WeakSet(),celebrated=new WeakSet(),routeRoot=null;
 const q=(s,r=document)=>r.querySelector(s),all=(s,r=document)=>[...r.querySelectorAll(s)];
 const visible=e=>!!e&&e.isConnected&&e.getClientRects().length>0&&!e.closest("[hidden],[inert],.page:not(.active)");
 function onscreen(e){if(!visible(e))return false;const r=e.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth}
@@ -91,12 +91,12 @@ function setupCarousel(){
  el.classList.toggle("lm-carousel",on);el.classList.toggle("lm-v7-carousel",on);if(on){el.tabIndex=0;el.setAttribute("aria-label","مسابقات پیش رو؛ برای مشاهده بقیه کارت‌ها به صورت افقی پیمایش کنید")}else{el.removeAttribute("tabindex");el.removeAttribute("aria-label")}
 }
 function matchCelebration(row){
- if(media.matches||!onscreen(row)||!q(".pro-match-state.done",row))return;
+ if(media.matches||celebrated.has(row)||!onscreen(row)||!q(".pro-match-state.done",row))return;
  const score=q(".pro-score",row);if(!score)return;const nums=(score.textContent||"").replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776)).replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632)).match(/\d+/g);
  if(!nums||nums.length!==2)return;const goal=nums.some(n=>+n>0);
  const final=row.classList.contains("pro-final")&&(+nums[0]!==+nums[1]||!!q(".pro-penalty",row));
  if(!goal&&!final)return;
- const p=overlay(row);if(!p)return;p.dataset.v7Scene=final?"trophy":"goal";
+ const p=overlay(row);if(!p)return;celebrated.add(row);p.dataset.v7Scene=final?"trophy":"goal";
  if(final){
   const t=document.createElement("span");t.className="lm-v7-trophy";t.textContent="🏆";p.append(t);original(t,"trophy");
   const group=document.createElement("div");group.className="lm-v7-confetti";p.append(group);
@@ -108,10 +108,10 @@ function matchCelebration(row){
 }
 function scoreEffects(root){
  const rows=all(".pro-match",root).filter(onscreen).slice(0,5);
- rows.forEach((row,i)=>{const s=q(".pro-score",row);if(s)play(s,"score",i*85);if(i===0)matchCelebration(row)});
+ rows.forEach((row,i)=>{const s=q(".pro-score",row);if(s)play(s,"score",i*85);matchCelebration(row)});
 }
 function route(k,el,id=k){
- if(!el||lastRoute===id)return;lastRoute=id;routeRoot=el;routeTime=performance.now();if(viewObserver)viewObserver.disconnect();viewSeen=new WeakSet();for(const a of running)a.cancel();running.clear();clearOverlays();endDrag();setupCarousel();setupSwitches(el);
+ if(!el||lastRoute===id)return;lastRoute=id;routeRoot=el;routeTime=performance.now();if(viewObserver)viewObserver.disconnect();viewSeen=new WeakSet();celebrated=new WeakSet();for(const a of running)a.cancel();running.clear();clearOverlays();endDrag();setupCarousel();setupSwitches(el);
  if(media.matches){previousCard=null;return}const name=routeMap[k]||"fade";
  if(typeof el.animate!=="function"){el.classList.remove("lm-fallback");void el.offsetWidth;el.classList.add("lm-fallback");return}
  const first=all(":scope > .card,:scope > .hero,:scope > .sv-banner,:scope > div,:scope > section",el).find(onscreen)||el;
