@@ -23,10 +23,10 @@
 .lm-ball{position:absolute;pointer-events:none;font-size:21px;line-height:1;left:8%;top:58%}
 .lm-check-icon{display:inline-block;width:21px;height:21px;vertical-align:middle;margin-inline:4px;color:var(--success,#27b57e);pointer-events:none}
 .lm-tab-indicator{position:fixed;z-index:9999;pointer-events:none;border-radius:3px;background:currentColor;height:3px}
-#nextMatches.lm-carousel{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0, min(88%, 340px));grid-template-columns:none;gap:12px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;overscroll-behavior-inline:contain;scrollbar-width:thin;padding:4px 1px 9px;min-width:0;max-width:100%}
-#nextMatches.lm-carousel>.pro-match{scroll-snap-align:start;min-width:0}
-#nextMatches.lm-carousel:focus-visible{outline:2px solid currentColor;outline-offset:3px}
-@media(min-width:1050px){#nextMatches.lm-carousel{grid-auto-columns:minmax(0,min(82%,340px))}}
+#nextMatches{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0, min(88%, 340px));grid-template-columns:none;gap:12px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;overscroll-behavior-inline:contain;scrollbar-width:thin;padding:4px 1px 9px;min-width:0;max-width:100%}
+#nextMatches>.pro-match{scroll-snap-align:start;min-width:0}
+#nextMatches:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+@media(min-width:1050px){#nextMatches{grid-auto-columns:minmax(0,min(82%,340px))}}
 @media(prefers-reduced-motion:no-preference){
  .lm-loading{position:relative;overflow:hidden}
  .lm-loading:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(100deg,transparent 15%,#9fbac12b 48%,transparent 80%);animation:lm-shimmer 1.65s linear infinite}
@@ -38,3 +38,8 @@
  @keyframes lm-pulse{0%,100%{scale:1}50%{scale:1.13}}
 }
 @media(prefers-reduced-motion:reduce){.lm-fx-overlay,.lm-ripple,.lm-tab-indicator{display:none!important}.lm-loading:before,.lm-loading:after{display:none!important}}
+
+/* Responsive fixture layout: explicit tracks, never squeeze all cards into one row. */
+#nextMatches,#nextMatches.lm-carousel{display:grid!important;grid-auto-flow:row!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))!important;grid-auto-columns:auto!important;grid-auto-rows:auto!important;align-items:start;overflow:visible!important;scroll-snap-type:none!important;min-width:0;gap:12px}
+#nextMatches>.pro-match{width:100%;min-width:0;align-content:start;align-self:start;grid-template-columns:minmax(0,1fr);overflow:hidden}
+.pro-match .pro-match-head{flex-wrap:wrap;gap:6px;align-items:center}.pro-match .pro-competition{min-width:0;overflow-wrap:normal;word-break:normal}.pro-match .pro-match-board{grid-template-columns:minmax(0,1fr) minmax(48px,auto) minmax(0,1fr);gap:4px}.pro-match .pro-score{font-size:clamp(17px,2.4vw,27px);white-space:nowrap}.pro-match .pro-crest{max-width:100%;height:auto}.pro-match-board>div{overflow-wrap:anywhere}.pro-match-date,.pro-match-note{overflow-wrap:anywhere}
