@@ -108,7 +108,7 @@ function matchCelebration(row,force=false){
   const pitch=document.createElement("div");pitch.className="lm-v7-pitch";const net=document.createElement("div");net.className="lm-v7-goal";const ball=document.createElement("span");ball.className="lm-v7-ball";ball.textContent="⚽";pitch.append(net,ball);p.append(pitch);cleanup(p,original(ball,"ball"));
  }
 }
-document.addEventListener("click",e=>{const b=e.target.closest("[data-v7-result]");if(!b||media.matches)return;const row=b.closest(".pro-match");if(!row)return;const score=q(".pro-score",row);play(score,"score");matchCelebration(row,true)},true);
+document.addEventListener("click",e=>{const b=e.target.closest("[data-v7-result]");if(!b)return;const row=b.closest(".pro-match");if(!row)return;const score=q(".pro-score",row);if(media.matches){let note=q(".lm-v7-reduced-note",row);if(!note){note=document.createElement("p");note.className="lm-v7-reduced-note";note.setAttribute("role","status");b.after(note)}note.textContent="کاهش حرکت در تنظیمات دستگاه فعال است؛ نتیجه بدون حرکت نمایش داده می‌شود.";return}play(score,"score");matchCelebration(row,true)},true);
 function scoreEffects(root){
  const rows=all(".pro-match",root).filter(onscreen).slice(0,5);
  rows.forEach((row,i)=>{const s=q(".pro-score",row);if(s)play(s,"score",i*85);matchCelebration(row)});
