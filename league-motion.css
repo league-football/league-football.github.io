@@ -133,3 +133,7 @@ input[type=checkbox].lm-v7-input-switch:disabled{opacity:.55;cursor:default}
 @keyframes lm-weekly-duo-back-fallback{from{transform:rotateY(0deg);opacity:1}to{transform:rotateY(148deg);opacity:0}}
 @media(prefers-reduced-motion:no-preference){.lm-weekly-css .lm-weekly-flap{animation:lm-weekly-duo-fallback 2200ms cubic-bezier(.16,1,.3,1) both}.lm-weekly-css.lm-weekly-back .lm-weekly-flap{animation-name:lm-weekly-duo-back-fallback}}
 @media(prefers-reduced-motion:reduce){.lm-weekly-transition{display:none!important}}
+
+/* Preference feedback is driven by the browser's own current media query, not cached JS state. */
+.lm-weekly-motion-note{display:none!important}
+@media(prefers-reduced-motion:reduce){.lm-weekly-motion-note{display:block!important}}
