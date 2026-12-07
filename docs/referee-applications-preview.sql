@@ -28,7 +28,7 @@ begin
  my_team:=league_ops.player_team(snap,pid);
  select exists(select 1 from league_ops.referees r where r.user_id=who and r.active) into registered;
  if op in ('preview','apply') then
-  if pid is null or my_team is null or a.admin or registered then raise exception 'eligible player required' using errcode='42501';end if;
+  if pid is null or my_team is null or registered then raise exception 'eligible player required' using errcode='42501';end if;
   input_note:=btrim(coalesce(args->>'note',''));
   if char_length(input_note)>250 then raise exception 'invalid note';end if;
   select coalesce(snap->'profiles'->pid->>'name',x->>'name') into nm from jsonb_array_elements(league_ops.arr(snap#>'{league,players}')) x where x->>'id'=pid limit 1;
@@ -39,9 +39,9 @@ begin
  if op='mine' then
   if pid is null then raise exception 'verified player required' using errcode='42501';end if;
   select * into app from league_ops.referee_applications q where q.user_id=who;
-  return jsonb_build_object('status',coalesce(app.status,'none'),'decision',app.decision,'letter',app.letter,'referee',a.referee,'registered',registered,'eligible',my_team is not null and not a.admin,'captain',a.captain_team is not null);
+  return jsonb_build_object('status',coalesce(app.status,'none'),'decision',app.decision,'letter',app.letter,'referee',a.referee,'registered',registered,'eligible',my_team is not null,'captain',a.captain_team is not null);
  elsif op='apply' then
-  if pid is null or my_team is null or a.admin or registered then raise exception 'eligible player required' using errcode='42501';end if;
+  if pid is null or my_team is null or registered then raise exception 'eligible player required' using errcode='42501';end if;
   if args->'consent' is distinct from 'true'::jsonb then raise exception 'consent required';end if;
   input_note:=btrim(coalesce(args->>'note',''));
   if char_length(input_note)>250 then raise exception 'invalid note';end if;
@@ -64,7 +64,7 @@ begin
    'id',q.user_id,'name',coalesce(snap->'profiles'->q.player_id->>'name',p->>'name','بازیکن'),
    'team',league_ops.player_team(snap,q.player_id),'status',q.status,'note',q.note,'letter',q.letter,'decision',q.decision,
    'can_approve',q.status='pending' and q.user_id<>who and league_ops.player_team(snap,q.player_id) is not null
-    and exists(select 1 from league_player_v1.bindings b join auth.users u on u.id=b.uid where b.uid=q.user_id and b.player_id=q.player_id and u.email_confirmed_at is not null and u.deleted_at is null and (u.banned_until is null or u.banned_until<=now()) and coalesce(u.raw_app_meta_data->>'league_admin','false')<>'true')
+    and exists(select 1 from league_player_v1.bindings b join auth.users u on u.id=b.uid where b.uid=q.user_id and b.player_id=q.player_id and u.email_confirmed_at is not null and u.deleted_at is null and (u.banned_until is null or u.banned_until<=now()) )
 )
    order by q.updated_at desc) from league_ops.referee_applications q
    left join lateral (select x from jsonb_array_elements(league_ops.arr(snap#>'{league,players}')) x where x->>'id'=q.player_id limit 1) player(p) on true
@@ -90,7 +90,7 @@ begin
    return jsonb_build_object('status','rejected');
   end if;
   if args->'consent' is distinct from 'true'::jsonb then raise exception 'manager confirmation required';end if;
-  if not exists(select 1 from league_player_v1.bindings b join auth.users u on u.id=b.uid where b.uid=target and b.player_id=app.player_id and u.email_confirmed_at is not null and u.deleted_at is null and (u.banned_until is null or u.banned_until<=now()) and coalesce(u.raw_app_meta_data->>'league_admin','false')<>'true') then raise exception 'verified player required';end if;
+  if not exists(select 1 from league_player_v1.bindings b join auth.users u on u.id=b.uid where b.uid=target and b.player_id=app.player_id and u.email_confirmed_at is not null and u.deleted_at is null and (u.banned_until is null or u.banned_until<=now()) ) then raise exception 'verified player required';end if;
   if league_ops.player_team(snap,app.player_id) is null then raise exception 'active team required';end if;
   select coalesce(snap->'profiles'->app.player_id->>'name',x->>'name') into nm from jsonb_array_elements(league_ops.arr(snap#>'{league,players}')) x where x->>'id'=app.player_id limit 1;
   if char_length(coalesce(nm,'')) not between 2 and 60 then raise exception 'invalid name';end if;
@@ -143,7 +143,7 @@ CREATE OR REPLACE FUNCTION league_ops.role_info()
  SET search_path TO 'pg_catalog', 'league_ops'
 AS $function$
  select u.id,(coalesce(u.raw_app_meta_data->>'league_admin','false')='true' and coalesce(auth.jwt()->'app_metadata'->>'league_admin','false')='true'),c.team,
- (r.user_id is not null and r.active and coalesce(u.raw_app_meta_data->>'league_admin','false')<>'true')
+ (r.user_id is not null and r.active)
  from auth.users u left join league_market.captain_accounts c on c.user_id=u.id left join league_ops.referees r on r.user_id=u.id where u.id=league_player_v1.active_uid()
 $function$
 ;
@@ -201,7 +201,7 @@ returns jsonb language sql stable security definer set search_path=pg_catalog,le
  'category',q.category,'status',q.status,'team',case when is_admin then q.team else null end,
  'body',case when is_admin or q.owner=who then q.body else null end,
  'referee_response',q.referee_response,'decision',case when is_admin or q.owner=who then q.decision else null end,
- 'can_reply',not is_admin and is_referee and q.owner<>who and q.status in ('pending','reviewing') and league_ops.appeal_referee_allowed(who,q.fixture_id,snap),
+ 'can_decide',is_admin and q.owner<>who and not exists(select 1 from league_ops.assignments a where a.fixture_id=q.fixture_id and a.referee=who),'can_reply',is_referee and q.owner<>who and q.status in ('pending','reviewing') and league_ops.appeal_referee_allowed(who,q.fixture_id,snap),
  'updated_at',q.updated_at) order by q.updated_at desc),'[]'::jsonb)
  from league_ops.referee_appeals q where is_admin or (is_referee and league_ops.appeal_referee_allowed(who,q.fixture_id,snap))
 $$;
@@ -250,7 +250,7 @@ begin
   if char_length(msg) not between 5 and 500 then raise exception 'response required';end if;
   update league_ops.referee_appeals set referee_response=msg,status='reviewing',updated_at=now() where id=q.id;
  elsif action='decide_appeal' then
-  if not is_admin or who=q.owner then raise exception 'manager required' using errcode='42501';end if;
+  if not is_admin or who=q.owner or exists(select 1 from league_ops.assignments a where a.fixture_id=q.fixture_id and a.referee=who) then raise exception 'independent manager required' using errcode='42501';end if;
   next_status:=payload->>'status';
   if next_status is null or next_status not in ('approved','rejected') or char_length(msg) not between 5 and 500 then raise exception 'decision required';end if;
   update league_ops.referee_appeals set decision=msg,status=next_status,reviewed_by=who,updated_at=now() where id=q.id;
@@ -284,7 +284,7 @@ begin
  if action='decide_report' then
   if not a.admin then raise exception 'فقط مدیر مجاز است.' using errcode='42501';end if;
   rid:=(payload->>'report_id')::uuid;select * into report from league_ops.reports where id=rid for update;
-  if not found or report.status<>'pending' then raise exception 'گزارش در انتظار بررسی یافت نشد.';end if;fid:=report.fixture_id;
+  if not found or report.status<>'pending' then raise exception 'گزارش در انتظار بررسی یافت نشد.';end if;if report.referee=a.uid then raise exception 'self report decision forbidden' using errcode='42501';end if;fid:=report.fixture_id;
  end if;
  select value into m from jsonb_array_elements(league_ops.arr(s.state#>'{league,weeklyFixtures}')) where value->>'id'=fid limit 1;
  if m is null then raise exception 'مسابقه یافت نشد.';end if;
@@ -292,7 +292,8 @@ begin
   if not a.admin then raise exception 'فقط مدیر مجاز است.' using errcode='42501';end if;
   if m->>'status'<>'scheduled' or exists(select 1 from league_ops.reports where fixture_id=fid and status='pending') then raise exception 'تخصیص داور برای این بازی قابل تغییر نیست.';end if;
   refid:=(payload->>'referee_id')::uuid;
-  if not exists(select 1 from league_ops.referees r join auth.users u on u.id=r.user_id where r.user_id=refid and r.active and coalesce(u.raw_app_meta_data->>'league_admin','false')<>'true' and u.email_confirmed_at is not null and u.deleted_at is null and (u.banned_until is null or u.banned_until<=now())) then raise exception 'داور معتبر نیست.';end if;
+  if refid=a.uid then raise exception 'self assignment forbidden' using errcode='42501';end if;
+  if not exists(select 1 from league_ops.referees r join auth.users u on u.id=r.user_id where r.user_id=refid and r.active and u.email_confirmed_at is not null and u.deleted_at is null and (u.banned_until is null or u.banned_until<=now())) then raise exception 'داور معتبر نیست.';end if;
   insert into league_ops.assignments(fixture_id,referee,assigned_by) values(fid,refid,a.uid) on conflict(fixture_id) do update set referee=excluded.referee,assigned_by=excluded.assigned_by,updated_at=now();
  elsif action='eligibility' then
   if not a.admin then raise exception 'فقط مدیر مجاز است.' using errcode='42501';end if;
@@ -357,12 +358,12 @@ begin
  select coalesce(jsonb_agg(jsonb_build_object('id',p->>'id','name',coalesce(s->'profiles'->(p->>'id')->>'name',p->>'name'),'team',league_ops.player_team(s,p->>'id'),'position',coalesce(s->'profiles'->(p->>'id')->>'position',p->>'position'))),'[]'::jsonb) into roster
  from jsonb_array_elements(league_ops.arr(s#>'{league,players}')) p where league_ops.player_team(s,p->>'id') is not null and (a.admin or league_ops.player_team(s,p->>'id')=a.captain_team or (a.referee and exists(select 1 from jsonb_array_elements(fs) m join league_ops.assignments j on j.fixture_id=m->>'id' and j.referee=a.uid where league_ops.referee_fixture_allowed(a.uid,m,s) and league_ops.player_team(s,p->>'id') in (m->>'home',m->>'away'))));
  return jsonb_build_object('admin',a.admin,'captain_team',a.captain_team,'referee',a.referee,'fixtures',fs,'players',roster,'appeals',league_ops.appeals_view(a.uid,a.admin,a.referee,s),
- 'referees',case when a.admin then (select coalesce(jsonb_agg(jsonb_build_object('id',r.user_id,'label',r.label,'active',r.active,'confirmed',r.active and u.email_confirmed_at is not null and u.deleted_at is null and (u.banned_until is null or u.banned_until<=now()),'player_team',(select league_ops.player_team(s,b.player_id) from league_player_v1.bindings b where b.uid=r.user_id),'captain_team',(select c.team from league_market.captain_accounts c where c.user_id=r.user_id))),'[]') from league_ops.referees r join auth.users u on u.id=r.user_id) else '[]'::jsonb end,
- 'assignments',(select coalesce(jsonb_agg(jsonb_build_object('fixture_id',j.fixture_id,'referee',j.referee)),'[]') from league_ops.assignments j where a.admin or (a.referee and j.referee=a.uid and exists(select 1 from jsonb_array_elements(league_ops.arr(s#>'{league,weeklyFixtures}')) m where m->>'id'=j.fixture_id and league_ops.referee_fixture_allowed(a.uid,m,s)))),
+ 'referees',case when a.admin then (select coalesce(jsonb_agg(jsonb_build_object('id',r.user_id,'self',r.user_id=a.uid,'label',r.label,'active',r.active,'confirmed',r.active and u.email_confirmed_at is not null and u.deleted_at is null and (u.banned_until is null or u.banned_until<=now()),'player_team',(select league_ops.player_team(s,b.player_id) from league_player_v1.bindings b where b.uid=r.user_id),'captain_team',(select c.team from league_market.captain_accounts c where c.user_id=r.user_id))),'[]') from league_ops.referees r join auth.users u on u.id=r.user_id) else '[]'::jsonb end,
+ 'assignments',(select coalesce(jsonb_agg(jsonb_build_object('fixture_id',j.fixture_id,'referee',j.referee,'mine',a.referee and j.referee=a.uid and exists(select 1 from jsonb_array_elements(league_ops.arr(s#>'{league,weeklyFixtures}')) m where m->>'id'=j.fixture_id and league_ops.referee_fixture_allowed(a.uid,m,s)))),'[]') from league_ops.assignments j where a.admin or (a.referee and j.referee=a.uid and exists(select 1 from jsonb_array_elements(league_ops.arr(s#>'{league,weeklyFixtures}')) m where m->>'id'=j.fixture_id and league_ops.referee_fixture_allowed(a.uid,m,s)))),
  'eligibility',(select coalesce(jsonb_agg(jsonb_build_object('fixture_id',e.fixture_id,'team',e.team,'player_id',e.player_id,'eligible',e.eligible)),'[]') from league_ops.eligibility e where e.fixture_id=any(ids) and (a.admin or e.team=a.captain_team)),
  'attendance',(select coalesce(jsonb_agg(jsonb_build_object('fixture_id',p.fixture_id,'team',p.team,'player_id',p.player_id,'status',p.status)),'[]') from league_ops.attendance p where p.fixture_id=any(ids) and (a.admin or p.team=a.captain_team)),
  'lineups',(select coalesce(jsonb_agg(jsonb_build_object('fixture_id',l.fixture_id,'team',l.team,'players',l.players,'updated_at',l.updated_at)),'[]') from league_ops.lineups l where l.fixture_id=any(ids) and (a.admin or l.team=a.captain_team)),
- 'reports',(select coalesce(jsonb_agg(jsonb_build_object('id',r.id,'fixture_id',r.fixture_id,'home_score',r.home_score,'away_score',r.away_score,'body',r.body,'cards',r.cards,'status',r.status,'decision',r.decision,'updated_at',r.updated_at,'referee_label',(select label from league_ops.referees f where f.user_id=r.referee)) order by r.updated_at desc),'[]') from league_ops.reports r where a.admin or (a.referee and r.referee=a.uid)));
+ 'reports',(select coalesce(jsonb_agg(jsonb_build_object('id',r.id,'mine',r.referee=a.uid,'can_decide',a.admin and r.referee<>a.uid,'fixture_id',r.fixture_id,'home_score',r.home_score,'away_score',r.away_score,'body',r.body,'cards',r.cards,'status',r.status,'decision',r.decision,'updated_at',r.updated_at,'referee_label',(select label from league_ops.referees f where f.user_id=r.referee)) order by r.updated_at desc),'[]') from league_ops.reports r where a.admin or (a.referee and r.referee=a.uid)));
 end $function$
 ;
 commit;

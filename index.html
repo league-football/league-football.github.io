@@ -704,7 +704,7 @@ body::before{background:#166a65;opacity:.23;filter:blur(70px)}body::after{backgr
           <button class="soft-btn" data-page="admin">پنل مدیریت</button>
           <button class="soft-btn" data-page="settings">تنظیمات و نصب</button>
         </div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>window.LEAGUE_CONFIG={"url":"https://tzcmwolpvoygelavuxwz.supabase.co","anonKey":"sb_publishable_hMB2y-crpSpao8340NlDTQ_XrzVu_0j"};</script><script src="/league-pro.js?v=5-v7-weekly-duo"></script><script src="league-next-expansion.js?v=5-referee-final"></script><script src="/league-survey-results.js?v=1"></script><script src="league-next-contracts.js?v=1"></script><script src="league-next-motion.js?v=9-adaptive"></script><script src="league-next.js?v=10-survey-closed"></script><script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>window.LEAGUE_CONFIG={"url":"https://tzcmwolpvoygelavuxwz.supabase.co","anonKey":"sb_publishable_hMB2y-crpSpao8340NlDTQ_XrzVu_0j"};</script><script src="/league-pro.js?v=5-v7-weekly-duo"></script><script src="league-next-expansion.js?v=6-dual-manager"></script><script src="/league-survey-results.js?v=1"></script><script src="league-next-contracts.js?v=1"></script><script src="league-next-motion.js?v=9-adaptive"></script><script src="league-next.js?v=10-survey-closed"></script><script>
     const pages = {
       dashboard: {label:'داشبورد', el:'dashboardPage'},
       table: {label:'جدول لیگ', el:'tablePage'},
@@ -1288,7 +1288,7 @@ async function authorizeSession(api,s){
  const u=await api.auth.getUser();if(u.error||u.data?.user?.id!==s.user.id||!u.data.user.email_confirmed_at)throw Error('ایمیل یا نشست ورود تأیید نشده است.');
  const r=await api.rpc('league_market_view');if(r.error||!r.data)throw Error('ارتباط با سرویس بررسی دسترسی برقرار نشد. دوباره امتحان کنید.');
  const isAdmin=r.data.admin===true&&u.data.user.app_metadata?.league_admin===true,captain=typeof r.data.captain_team==='string'&&r.data.captain_team?r.data.captain_team:null;
- let referee=false,player=false;if(!isAdmin){const op=await api.rpc('league_ops_role');if(op.error||!op.data)throw Error('ارتباط با سرویس بررسی نقش داور برقرار نشد.');referee=op.data.referee===true;const pa=await api.rpc('league_player_account_v1',{op:'view',args:{}});player=!pa.error&&pa.data?.linked===true;if(!referee&&!captain&&!player)throw Error('این حساب هنوز به پرونده بازیکن متصل نشده است. ابتدا از حساب اختصاصی بازیکن استفاده کنید.');}
+ let referee=false,player=false;{const op=await api.rpc('league_ops_role');if(op.error||!op.data)throw Error('ارتباط با سرویس بررسی نقش داور برقرار نشد.');referee=op.data.referee===true;const pa=await api.rpc('league_player_account_v1',{op:'view',args:{}});player=!pa.error&&pa.data?.linked===true;if(!isAdmin&&!referee&&!captain&&!player)throw Error('این حساب هنوز به پرونده بازیکن متصل نشده است. ابتدا از حساب اختصاصی بازیکن استفاده کنید.');}
  return {admin:isAdmin,captain,referee,player,market:r.data};
 }
 async function requestRecovery(auth,email){if(!emailOK(email))throw Error('ایمیل معتبر وارد کنید.');const r=await auth.resetPasswordForEmail(email.trim(),{redirectTo:authLanding});if(r.error)throw Error(authErrorText(r.error));return true}

@@ -53,7 +53,7 @@ jobs:
           const f=vm.runInNewContext('('+html.slice(start,end)+')');
           const user={id:'synthetic',email_confirmed_at:'test',app_metadata:{}};
           const api={auth:{getUser:async()=>({data:{user}})},rpc:async name=>({data:name==='league_market_view'?{admin:false,captain_team:'A'}:name==='league_ops_role'?{referee:true}:{linked:true}})};
-          (async()=>{const r=await f(api,{user});assert.equal(r.captain,'A');assert.equal(r.referee,true);assert.equal(r.player,true);console.log('PASS: captain + referee + player authorization');})().catch(e=>{console.error(e);process.exitCode=1});
+          (async()=>{const r=await f(api,{user});assert.equal(r.captain,'A');assert.equal(r.referee,true);assert.equal(r.player,true);user.app_metadata.league_admin=true;const original=api.rpc;api.rpc=async name=>name==='league_market_view'?{data:{admin:true,captain_team:'A'}}:original(name);const four=await f(api,{user});assert.equal(four.admin,true);assert.equal(four.captain,'A');assert.equal(four.referee,true);assert.equal(four.player,true);console.log('PASS: manager + captain + referee + player authorization');})().catch(e=>{console.error(e);process.exitCode=1});
           JS
   browser:
     strategy:
