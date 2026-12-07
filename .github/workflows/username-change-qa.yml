@@ -33,6 +33,7 @@ jobs:
           . "$RUNNER_TEMP/username-qa.env"
           set +a
           cd "$GITHUB_WORKSPACE"
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/functions/player-username-change/occupancy.sql
           QA_URL="$API_URL" QA_ANON="$ANON_KEY" QA_SERVICE="$SERVICE_ROLE_KEY" node tests/username-change-auth.mjs
       - if: always()
         run: |
