@@ -4,7 +4,7 @@ const types={'.html':'text/html; charset=utf-8','.js':'application/javascript','
 let state='none',note='',decision='',appeal=null;
 const mockSDK=`window.supabase={createClient:()=>({auth:{getUser:async()=>({data:{user:{id:window.location.search.includes('manager')?'manager':'captain',email:'synthetic@example.invalid',app_metadata:{}}}}),onAuthStateChange:()=>({}),signOut:async()=>({})},rpc:async(name,p)=>window.__testRPC(name,p)})};`;
 async function mockRPC(manager,name,p){
- if(name==='league_player_account_v1')return {data:manager?{admin:true,linked:false,requests:[]}:{linked:true,admin:false,captain_team:'A',profile:{name:'بازیکن آزمایشی',team:'A',goals:0,cups:0},fixtures:[],contracts:[],requests:[],teams:['A','B','C']}};
+ if(name==='league_player_account_v1')return {data:manager?{admin:true,linked:false,requests:[]}:{linked:true,admin:true,captain_team:'A',profile:{name:'بازیکن آزمایشی',team:'A',goals:0,cups:0},fixtures:[],contracts:[],requests:[],teams:['A','B','C']}};
  if(name==='league_player_enroll_admin')return {data:{players:[],can_issue:false,reviewer_configured:true}};
  if(name==='league_referee_appeal_v1'&&!manager){if(p.op==='submit')appeal={fixture_id:'past',fixture_label:'A – B',category:p.args.category,body:p.args.body,status:'pending'};return {data:{items:appeal?[appeal]:[],fixtures:appeal?[]:[{id:'past',home:'A',away:'B',date:'2026-12-01'}],cards:[{fixture_label:'A – B',yellow:1,red:false}]}}}
  if(name!=='league_referee_application_v1')return {error:{message:'unmocked'}};
@@ -36,6 +36,7 @@ async function mockRPC(manager,name,p){
   await p.locator('[data-role=player]').waitFor();
   assert.equal(await p.locator('body').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(11, 18, 32)');
   assert.equal(await p.locator('[data-role=player]').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(131, 186, 255)');
+  assert.equal(await p.locator('[data-role=admin]').count(),1);
   await p.locator('[data-role=referee]').click();
   await p.locator('#refApply').waitFor();
   assert.equal(await p.locator('#refApply button').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(131, 186, 255)');

@@ -61,7 +61,7 @@ begin
  elsif op='list' then
   if not coalesce(a.admin,false) then raise exception 'manager required' using errcode='42501';end if;
   return jsonb_build_object('items',coalesce((select jsonb_agg(jsonb_build_object(
-   'id',q.user_id,'name',coalesce(snap->'profiles'->q.player_id->>'name',p->>'name','بازیکن'),
+   'id',q.user_id,'self',q.user_id=who,'name',coalesce(snap->'profiles'->q.player_id->>'name',p->>'name','بازیکن'),
    'team',league_ops.player_team(snap,q.player_id),'status',q.status,'note',q.note,'letter',q.letter,'decision',q.decision,
    'can_approve',q.status='pending' and q.user_id<>who and league_ops.player_team(snap,q.player_id) is not null
     and exists(select 1 from league_player_v1.bindings b join auth.users u on u.id=b.uid where b.uid=q.user_id and b.player_id=q.player_id and u.email_confirmed_at is not null and u.deleted_at is null and (u.banned_until is null or u.banned_until<=now()) )

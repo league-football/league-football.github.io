@@ -120,13 +120,14 @@ select public.test_login(6,true);
 select public.test_ok(public.league_referee_application_v1('approve','{"id":"00000000-0000-0000-0000-000000000001","consent":true}')->>'status'='approved','second manager approves');
 select public.test_login(1,true);
 select public.test_ok((public.league_ops_role()->>'admin')::boolean and (public.league_ops_role()->>'referee')::boolean and public.league_ops_role()->>'captain_team'='A','all four roles preserved');
-select public.test_denied('select public.league_ops_action(''assign_referee'',''{"fixture_id":"neutral","referee_id":"00000000-0000-0000-0000-000000000001"}'')','manager referee cannot self assign');
 select public.test_login(6,true);
 select public.test_denied('select public.league_ops_action(''assign_referee'',''{"fixture_id":"own","referee_id":"00000000-0000-0000-0000-000000000001"}'')','manager referee own team blocked');
 reset role;
 -- Use a new neutral match, since the original fixture has a pending historical report.
 update league_private.snapshot set state=jsonb_set(state,'{league,weeklyFixtures}',state#>'{league,weeklyFixtures}'||jsonb_build_array(jsonb_build_object('id','neutral2','home','B','away','C','date',(current_date-1)::text,'slot','4','status','scheduled'))) where id=1;
 set role authenticated;
+select public.test_login(1,true);
+select public.test_denied('select public.league_ops_action(''assign_referee'',''{"fixture_id":"neutral2","referee_id":"00000000-0000-0000-0000-000000000001"}'')','manager referee cannot self assign');
 select public.test_login(6,true);
 select public.test_ok(exists(select 1 from jsonb_array_elements(public.league_ops_action('assign_referee','{"fixture_id":"neutral2","referee_id":"00000000-0000-0000-0000-000000000001"}')->'assignments') x where x->>'fixture_id'='neutral2'),'second manager assigns neutral game');
 select public.test_login(1,true);
