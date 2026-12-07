@@ -78,8 +78,7 @@ const hubs=[
  ["قوانین مسابقات","rules/games","file","قوانین بازی و داوری"],
  ["قوانین نقل‌وانتقالات","rules/transfers","file","قوانین مصوب نقل‌وانتقالات"],
  ["تاریخچه لیگ","/archive-1405/","history","آرشیو تاریخی مستقل لیگ"],
- ["مسئولان رسمی","support/official","shield","شرح وظایف رسمی و راه‌های ارتباطی مجاز"],
- ["پشتیبانی","support","help","کانال‌های ارتباطی و پشتیبانی"],
+ ["پشتیبانی و ارتباطات","support","help","مسئولان رسمی، شرح وظایف، راه‌های ارتباطی و کانال‌های اطلاع‌رسانی"],
  ["درخواست بررسی","review","file","ثبت و پیگیری طبق دسترسی حساب"]
  ]},
  {id:"accountCenter",title:"حساب کاربری",icon:"user",desc:"دسترسی به حساب اختصاصی، اعلان‌ها و تنظیمات دستگاه.",tone:"info",metrics:[],cards:[
@@ -100,8 +99,7 @@ const detailRoute={
  "table/scorers":["#scorerTable","جدول آقای گلی"],
  "table/ranks":["#rankHistoryPanel","تاریخچه رتبه‌بندی"],
  "rules/games":["#gameRules","قوانین مسابقات"],
- "rules/transfers":["#transferRules","قوانین نقل‌وانتقالات"],
- "support/official":["#supportPage > .card","مسئولان رسمی"]
+ "rules/transfers":["#transferRules","قوانین نقل‌وانتقالات"]
 };
 const metricNames={teams:"تیم‌های فعال",players:"بازیکنان فعال",played:"بازی‌های برگزارشده",scheduled:"مسابقات برنامه‌ریزی‌شده",goals:"گل‌های ثبت‌شده",listings:"موارد فروش قابل مشاهده",loans:"قرضی‌های فعال",news:"خبرهای منتشرشده"};
 const href=r=>r.startsWith("/")?r:"#"+r;
