@@ -11,22 +11,28 @@
   "theme_color": "#0b1720",
   "icons": [
     {
-      "src": "league-icon-v2.webp",
+      "src": "league-icon-blue.webp",
       "sizes": "512x512",
       "type": "image/webp",
       "purpose": "any"
     },
     {
-      "src": "league-app-icon-192.svg?v=2",
+      "src": "league-app-icon-192.svg?v=3",
       "sizes": "192x192",
       "type": "image/svg+xml",
       "purpose": "any"
     },
     {
-      "src": "league-app-icon.svg?v=2",
+      "src": "league-app-icon.svg?v=3",
       "sizes": "512x512",
       "type": "image/svg+xml",
       "purpose": "any"
+    },
+    {
+      "src": "league-app-icon-maskable.svg?v=3",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
     }
   ]
 }
