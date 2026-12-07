@@ -97,20 +97,20 @@ revoke all on function league_ops.require_referee_application() from public,anon
 drop trigger if exists require_referee_application on league_ops.referees;
 create trigger require_referee_application before insert on league_ops.referees for each row execute function league_ops.require_referee_application();
 create or replace function league_ops.referee_fixture_allowed(ref_id uuid, m jsonb, snap jsonb)
-returns boolean language sql stable security definer set search_path=pg_catalog,league_ops as $
+returns boolean language sql stable security definer set search_path=pg_catalog,league_ops as $$
  select m is not null and coalesce(m->>'home','')<>'' and coalesce(m->>'away','')<>'' 
  and not exists(select 1 from league_market.captain_accounts c where c.user_id=ref_id and c.team in (m->>'home',m->>'away'))
  and not exists(select 1 from league_player_v1.bindings b where b.uid=ref_id and (league_ops.player_team(snap,b.player_id) is null or league_ops.player_team(snap,b.player_id) in (m->>'home',m->>'away')))
-$;
+$$;
 revoke all on function league_ops.referee_fixture_allowed(uuid,jsonb,jsonb) from public,anon,authenticated;
-create or replace function league_ops.guard_referee_team_conflict() returns trigger language plpgsql security definer set search_path=pg_catalog,league_ops as $
+create or replace function league_ops.guard_referee_team_conflict() returns trigger language plpgsql security definer set search_path=pg_catalog,league_ops as $$
 declare snap jsonb; m jsonb;
 begin
  select state into snap from league_private.snapshot where id=1;
  select value into m from jsonb_array_elements(league_ops.arr(snap#>'{league,weeklyFixtures}')) where value->>'id'=new.fixture_id limit 1;
  if not league_ops.referee_fixture_allowed(new.referee,m,snap) then raise exception 'داوری مسابقه تیم خودتان مجاز نیست.' using errcode='42501';end if;
  return new;
-end $;
+end $$;
 revoke all on function league_ops.guard_referee_team_conflict() from public,anon,authenticated;
 drop trigger if exists guard_referee_team_conflict on league_ops.assignments;
 create trigger guard_referee_team_conflict before insert or update of referee,fixture_id on league_ops.assignments for each row execute function league_ops.guard_referee_team_conflict();
