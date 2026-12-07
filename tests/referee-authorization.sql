@@ -40,8 +40,12 @@ select public.test_ok(jsonb_array_length(public.league_ops_action('attendance','
 reset role;
 
 -- Discipline and appeals with a completed neutral fixture, synthetic identities only.
+create function public.test_invalid(q text,label text) returns void language plpgsql as $$begin begin execute q; exception when raise_exception then raise notice 'PASS: %',label;return;end;raise exception 'FAIL: %',label;end$$;
 set role authenticated;
 select public.test_login(3);
+select public.test_invalid('select public.league_ops_action(''submit_report'',''{"fixture_id":"neutral","home_score":2,"away_score":1,"cards":[{"player_id":"p3","yellow":1,"red":false}]}'')','out-of-match card rejected');
+select public.test_invalid('select public.league_ops_action(''submit_report'',''{"fixture_id":"neutral","home_score":2,"away_score":1,"cards":[{"player_id":"p2","yellow":2,"red":true}]}'')','invalid card combination rejected');
+select public.test_invalid('select public.league_ops_action(''submit_report'',''{"fixture_id":"neutral","home_score":2,"away_score":1,"cards":[{"player_id":"p2","yellow":1,"red":false},{"player_id":"p2","yellow":1,"red":false}]}'')','duplicate card player rejected');
 select public.test_ok(jsonb_array_length(public.league_ops_action('submit_report','{"fixture_id":"neutral","home_score":2,"away_score":1,"body":"Synthetic report","cards":[{"player_id":"p2","yellow":2,"red":false},{"player_id":"p4","yellow":0,"red":true}]}')->'reports'->0->'cards')=2,'structured cards accepted');
 reset role;
 select public.test_ok((select jsonb_array_length(cards)=2 from league_ops.reports where fixture_id='neutral'),'structured cards persisted');

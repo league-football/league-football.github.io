@@ -106,7 +106,7 @@ drop trigger if exists require_referee_application on league_ops.referees;
 create trigger require_referee_application before insert or update of active on league_ops.referees for each row execute function league_ops.require_referee_application();
 create or replace function league_ops.referee_fixture_allowed(ref_id uuid, m jsonb, snap jsonb)
 returns boolean language sql stable security definer set search_path=pg_catalog,league_ops as $$
- select exists(select 1 from league_ops.referees r where r.user_id=ref_id and r.active) and m is not null and coalesce(m->>'home','')<>'' and coalesce(m->>'away','')<>'' 
+ select exists(select 1 from league_ops.referees r join auth.users u on u.id=r.user_id where r.user_id=ref_id and r.active and u.deleted_at is null and u.email_confirmed_at is not null and (u.banned_until is null or u.banned_until<=now())) and m is not null and coalesce(m->>'home','')<>'' and coalesce(m->>'away','')<>'' 
  and not exists(select 1 from league_market.captain_accounts c where c.user_id=ref_id and c.team in (m->>'home',m->>'away'))
  and not exists(select 1 from league_player_v1.bindings b where b.uid=ref_id and (league_ops.player_team(snap,b.player_id) is null or league_ops.player_team(snap,b.player_id) in (m->>'home',m->>'away')))
 $$;
@@ -189,7 +189,7 @@ returns jsonb language sql stable security definer set search_path=pg_catalog,le
  'category',q.category,'status',q.status,'team',case when is_admin then q.team else null end,
  'body',case when is_admin or q.owner=who then q.body else null end,
  'referee_response',q.referee_response,'decision',case when is_admin or q.owner=who then q.decision else null end,
- 'can_reply',not is_admin and is_referee and q.status in ('pending','reviewing') and league_ops.appeal_referee_allowed(who,q.fixture_id,snap),
+ 'can_reply',not is_admin and is_referee and q.owner<>who and q.status in ('pending','reviewing') and league_ops.appeal_referee_allowed(who,q.fixture_id,snap),
  'updated_at',q.updated_at) order by q.updated_at desc),'[]'::jsonb)
  from league_ops.referee_appeals q where is_admin or (is_referee and league_ops.appeal_referee_allowed(who,q.fixture_id,snap))
 $$;
