@@ -1,0 +1,40 @@
+name: Verified username change QA
+on:
+  push:
+    branches: ['feature/verified-username-change','release/username-change-final']
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node tests/username-change-unit.mjs
+      - run: node --check account/app.js
+  isolated-auth:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Start isolated local Auth
+        run: |
+          mkdir -p "$RUNNER_TEMP/username-qa"
+          cd "$RUNNER_TEMP/username-qa"
+          supabase init
+          supabase start -x studio,imgproxy,inbucket,storage-api,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta
+      - name: Test real local Auth identity and unique constraint
+        run: |
+          npm install --no-save --no-package-lock @supabase/supabase-js@2.49.4
+          cd "$RUNNER_TEMP/username-qa"
+          supabase status -o env > "$RUNNER_TEMP/username-qa.env"
+          set -a
+          . "$RUNNER_TEMP/username-qa.env"
+          set +a
+          cd "$GITHUB_WORKSPACE"
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/functions/player-username-change/occupancy.sql
+          QA_URL="$API_URL" QA_ANON="$ANON_KEY" QA_SERVICE="$SERVICE_ROLE_KEY" node tests/username-change-auth.mjs
+      - if: always()
+        run: |
+          cd "$RUNNER_TEMP/username-qa" && supabase stop --no-backup
