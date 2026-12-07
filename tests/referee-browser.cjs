@@ -10,7 +10,8 @@ async function mockRPC(manager,name,p){
  if(name!=='league_referee_application_v1')return {error:{message:'unmocked'}};
  const op=p.op,args=p.args||{};
  if(op==='mine')return {data:{status:state,decision,referee:state==='approved',registered:state==='approved',eligible:true,captain:true}};
- if(op==='apply'&&!manager&&args.consent){state='pending';note=args.note;decision='';return {data:{status:state}}}
+ if(op==='preview'&&!manager)return {data:{letter:'نامه رسمی · بازیکن آزمایشی · A · '+args.note}};
+ if(op==='apply'&&!manager&&args.consent&&args.confirmed_letter==='نامه رسمی · بازیکن آزمایشی · A · '+args.note){state='pending';note=args.note;decision='';return {data:{status:state}}}
  if(op==='withdraw'&&!manager&&state==='pending'){state='withdrawn';return {data:{status:state}}}
  if(op==='list'&&manager)return {data:{items:['none','withdrawn'].includes(state)?[]:[{id:'00000000-0000-0000-0000-000000000003',name:'بازیکن آزمایشی',team:'A',status:state,note,decision,can_approve:state==='pending'}]}};
  if(op==='approve'&&manager&&args.consent&&state==='pending'){state='approved';return {data:{status:state}}}
@@ -37,6 +38,8 @@ async function mockRPC(manager,name,p){
   await p.locator('#refApply textarea').fill('آزمایش درخواست');
   await p.locator('#refApply input[type=checkbox]').check();
   await p.locator('#refApply button').click();
+  await p.locator('#refLetter').waitFor();assert.equal(state,'none');assert.ok((await p.locator('#refLetter').textContent()).includes('آزمایش درخواست'));
+  await p.locator('#refSend').click();
   await p.locator('#withdrawRef').waitFor();
   assert.equal(state,'pending');
   await admin.goto(origin+'/account/?manager=1');await admin.locator('[data-ref-approve]').waitFor();
