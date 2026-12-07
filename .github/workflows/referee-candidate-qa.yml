@@ -55,3 +55,19 @@ jobs:
           const api={auth:{getUser:async()=>({data:{user}})},rpc:async name=>({data:name==='league_market_view'?{admin:false,captain_team:'A'}:name==='league_ops_role'?{referee:true}:{linked:true}})};
           (async()=>{const r=await f(api,{user});assert.equal(r.captain,'A');assert.equal(r.referee,true);assert.equal(r.player,true);console.log('PASS: captain + referee + player authorization');})().catch(e=>{console.error(e);process.exitCode=1});
           JS
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright@1.57.0
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - env:
+          BROWSER: ${{ matrix.browser }}
+        run: node tests/referee-browser.cjs

@@ -93,7 +93,7 @@ const CONFIG={"url":"https://tzcmwolpvoygelavuxwz.supabase.co","anonKey":"sb_pub
  async function refRequest(op,args={}){const r=await api.rpc('league_referee_application_v1',{op,args});if(r.error)throw r.error;return r.data}
  async function refPanel(target,manager=false){
  const stamp=epoch,owner=activeUser,live=()=>stamp===epoch&&activeUser===owner&&root.contains(target);
- target.textContent='دریافت وضعیت داوری…';
+ target.classList.add('referee-card');target.setAttribute('aria-label',manager?'مدیریت درخواست‌های داوری':'مرکز داوری بازیکن');target.textContent='دریافت وضعیت داوری…';
  let d;try{d=await refRequest(manager?'list':'mine')}catch(e){if(live())target.textContent='دریافت بخش داوری فعلاً ممکن نیست؛ تازه‌سازی کنید.';return}
  if(!live())return;
  const st={none:'ثبت نشده',pending:'در انتظار بررسی مدیر',approved:'تأیید شده',rejected:'رد شده',withdrawn:'انصراف داده شده',revoked:'دسترسی داوری غیرفعال شده'};
