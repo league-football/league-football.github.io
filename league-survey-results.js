@@ -3,16 +3,12 @@
 
 const fa=x=>Number(x).toLocaleString('fa-IR');
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function validName(x){if(typeof x!=='string'||x.trim().length>100)return false;const p=x.trim().split(/\s+/u);return p.length>=2&&p.every(s=>/\p{L}/u.test(s)&&/^[\p{L}\u200c'-]+$/u.test(s))}
-function validAnswer(q,v){return q.type==='name'?validName(v):v===undefined|| (q.type==='text'?typeof v==='string'&&v.length<=600:Number.isInteger(v)&&v>=0&&v<q.options.length)}
-function payload(a){const out={};for(const q of Q){const v=a[q.id];if(!validAnswer(q,v))throw Error('invalid');if(v!==undefined&&v!=='')out[q.id]=typeof v==='string'?v.trim():v;}return out}
 const positive=r=>r&&!r.suppressed&&Number.isFinite(r.satisfaction)?r.satisfaction:null;
-function sample(){const questions={};for(const q of Q){if(q.type==='rating'){const i=Number(q.id.slice(1)),counts=[i%3,2,i%4+1,4,5+i%4,1],valid=counts.slice(0,5).reduce((a,b)=>a+b,0),answered=valid+counts[5];questions[q.id]={counts,valid,answered,positive:counts[3]+counts[4],unknown:1,skipped:20-answered,satisfaction:Math.round((counts[3]+counts[4])*1000/valid)/10};}else if(q.type==='choice'){const counts=q.id==='q24'?[7,6,3,2]:q.id==='q30'?[10,4,2,2]:[4,3,2,3,3,1,1,1];questions[q.id]={counts,answered:18,skipped:2}}}return {status:'ready',total:20,questions,suggestions:['نمونهٔ مصنوعی: برنامه بازی‌ها زودتر اعلام شود.','نمونهٔ مصنوعی: آمار سایت با سرعت بیشتری به‌روز شود.'],demo:true}}
 function questionBars(q,r){if(!r||r.suppressed||!Array.isArray(r.counts))return '<p class="sv-muted">پاسخ معتبر کافی برای نمایش وجود ندارد.</p>';const denom=q.type==='rating'?Number(r.valid):Number(r.answered);return '<div class="sv-bars">'+q.options.map((o,i)=>{const val=Number(r.counts[i])||0,d=q.type==='rating'&&i===5?Number(r.answered):denom,p=d>0?Math.round(val*1000/d)/10:0;return '<div class="sv-bar-row"><span>'+esc(o)+'</span><span class="sv-bar-track"><span style="width:'+Math.max(0,Math.min(100,p))+'%"></span></span><b>'+fa(val)+' · '+fa(p)+'٪</b></div>'}).join('')+'</div><p class="sv-muted">رد سؤال: '+fa(r.skipped||0)+(q.type==='rating'?' · عدم اطلاع: '+fa(r.unknown||0)+' · معتبر: '+fa(r.valid||0):'')+'</p>'}
 function renderDashboard(host,report,view='overview'){
  const ready=report?.status==='ready'&&Number(report.total)>=5&&report.questions&&typeof report.questions==='object';
  const views=[['overview','نمای کلی'],['groups','بخش‌های لیگ'],['questions','تک‌تک سؤال‌ها'],['referee','علاقه به داوری'],['suggestions','پیشنهادها']];
- host.innerHTML='<div class="sv-dashboard">'+(report?.demo?'<p class="sv-demo">داده کاملاً مصنوعی؛ نتیجه واقعی نظرسنجی نیست.</p>':'<p class="sv-muted">گزارش تجمیعیِ بازبینی‌شده مدرسه؛ بدون نام، پاسخ فردی یا فیلتر تیمی.</p>')+'<div class="sv-tabs">'+views.map(([k,t])=>'<button type="button" class="soft-btn '+(view===k?'selected':'')+'" data-sv-view="'+k+'">'+t+'</button>').join('')+'</div><div class="sv-result"></div></div>';
+ host.innerHTML='<div class="sv-dashboard">'+'<p class="sv-muted">آمار نهایی آرشیوشده؛ بدون نام، پاسخ فردی یا فیلتر تیمی.</p>'+'<div class="sv-tabs">'+views.map(([k,t])=>'<button type="button" class="soft-btn '+(view===k?'selected':'')+'" data-sv-view="'+k+'">'+t+'</button>').join('')+'</div><div class="sv-result"></div></div>';
  const root=host.querySelector('.sv-result');
  if(!ready){root.innerHTML='<div class="sv-empty"><b>هنوز گزارش قابل نمایش منتشر نشده است.</b><p>نتایج تجمیعی پس از بازبینی و حداقل تعداد پاسخ معتبر نمایش داده می‌شوند. پاسخ‌های فردی در بخش جداگانه و محدود به دو مدیر تعیین‌شده است.</p></div>';return}
  const qrs=report.questions,ratings=Q.filter(q=>q.type==='rating'),overall=positive(qrs.q02);
@@ -27,5 +23,5 @@ function renderDashboard(host,report,view='overview'){
  else root.innerHTML='<h3>پیشنهادهای بازبینی‌شده</h3>'+qcard(Q[30])+(Array.isArray(report.suggestions)&&report.suggestions.length?'<div class="sv-suggestions">'+report.suggestions.map(x=>'<div class="sv-card">'+esc(x)+'</div>').join('')+'</div>':'<p class="sv-muted">پیشنهاد بازبینی‌شده‌ای برای نمایش منتشر نشده است.</p>')+'<p class="sv-muted">متن خام و نام پاسخ‌دهندگان در این پنل نمایش داده نمی‌شود.</p>';
 }
 function bindDashboard(host,report,view='overview'){renderDashboard(host,report,view);host.querySelectorAll('[data-sv-view]').forEach(b=>b.onclick=()=>bindDashboard(host,report,b.dataset.svView))}
-g.LeagueSurvey={questions:Q,validName,validAnswer,payload,sample,bindDashboard,esc,fa};
+g.LeagueSurvey={questions:Q,bindDashboard,esc,fa};
 })(window);
