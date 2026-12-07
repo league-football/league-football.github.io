@@ -19,7 +19,9 @@ Deno.serve(async req=>{
  getUser:t=>db.auth.getUser(t),
  view:t=>createClient(url,anon,{auth,global:{headers:{Authorization:"Bearer "+t}}}).rpc("league_player_account_v1",{op:"view",args:{}}),
  verifyPassword:(email,password)=>createClient(url,anon,{auth}).auth.signInWithPassword({email,password}),
- update:(id,attrs)=>db.auth.admin.updateUserById(id,attrs)
+ update:(id,attrs)=>db.auth.admin.updateUserById(id,attrs),
+ getCurrent:id=>db.auth.admin.getUserById(id),
+ isTaken:(email,id)=>db.rpc('league_username_taken_v1',{email_arg:email,owner_arg:id})
  });
  return send(result.status,result.body);
  }catch{return send(503,{error:"uncertain"})}
