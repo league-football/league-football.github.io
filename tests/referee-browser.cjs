@@ -32,8 +32,14 @@ async function mockRPC(manager,name,p){
     if(!f.startsWith(root+path.sep)||!fs.existsSync(f)||!fs.statSync(f).isFile())return r.abort();
     return r.fulfill({body:fs.readFileSync(f),contentType:types[path.extname(f)]||'application/octet-stream'});});
   }
-  await p.goto(origin+'/account/');await p.locator('[data-role=referee]').click();
+  await p.goto(origin+'/account/');
+  await p.locator('[data-role=player]').waitFor();
+  assert.equal(await p.locator('body').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(11, 18, 32)');
+  assert.equal(await p.locator('[data-role=player]').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(131, 186, 255)');
+  await p.locator('[data-role=referee]').click();
   await p.locator('#refApply').waitFor();
+  assert.equal(await p.locator('#refApply button').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(131, 186, 255)');
+  assert.equal(await p.locator('#matchAppeal button').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(131, 186, 255)');
   await p.locator('#matchAppeal').waitFor();await p.locator('#matchAppeal select[name=category]').selectOption('card');await p.locator('#matchAppeal textarea').fill('اعتراض آزمایشی به کارت');await p.locator('#matchAppeal button').click();await p.getByText('کارت و اخطار · اعتراض آزمایشی به کارت',{exact:true}).waitFor();assert.equal(appeal.category,'card');
   await p.locator('#refApply textarea').fill('آزمایش درخواست');
   await p.locator('#refApply input[type=checkbox]').check();
