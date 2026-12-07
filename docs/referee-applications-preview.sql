@@ -3,7 +3,8 @@ begin;
 alter table league_ops.referees add column if not exists active boolean not null default true;
 create table if not exists league_ops.referee_applications(
  user_id uuid primary key references auth.users(id) on delete cascade,
- player_id text not null unique,
+ player_id text unique,
+ applicant_name text check(char_length(applicant_name) between 2 and 60),
  note text not null default '' check(char_length(note)<=250),
  letter text not null default '' check(char_length(letter)<=1500),
  status text not null default 'pending' check(status in ('pending','approved','rejected','withdrawn','revoked')),
@@ -12,12 +13,14 @@ create table if not exists league_ops.referee_applications(
  created_at timestamptz not null default now(),updated_at timestamptz not null default now()
 );
 alter table league_ops.referee_applications add column if not exists letter text not null default '' check(char_length(letter)<=1500);
+alter table league_ops.referee_applications alter column player_id drop not null;
+alter table league_ops.referee_applications add column if not exists applicant_name text check(char_length(applicant_name) between 2 and 60);
 alter table league_ops.referee_applications enable row level security;
 revoke all on league_ops.referee_applications from public,anon,authenticated;
 create or replace function league_ops.referee_application(op text,args jsonb)
 returns jsonb language plpgsql security definer set search_path=pg_catalog,league_ops as $$
 declare who uuid:=league_player_v1.active_uid(); a record; pid text; snap jsonb; my_team text;
- target uuid; app league_ops.referee_applications%rowtype; input_note text; nm text; registered boolean; official_letter text;
+ target uuid; app league_ops.referee_applications%rowtype; input_note text; nm text; registered boolean; official_letter text; eligible boolean; target_admin boolean;
 begin
  if who is null then raise exception 'authentication required' using errcode='42501';end if;
  select * into a from league_ops.role_info();
@@ -26,45 +29,49 @@ begin
  select b.player_id into pid from league_player_v1.bindings b where b.uid=who;
  select state into snap from league_private.snapshot where id=1;
  my_team:=league_ops.player_team(snap,pid);
+ eligible:=coalesce(a.admin,false) or (pid is not null and my_team is not null);
  select exists(select 1 from league_ops.referees r where r.user_id=who and r.active) into registered;
  if op in ('preview','apply') then
-  if pid is null or my_team is null or registered then raise exception 'eligible player required' using errcode='42501';end if;
+  if not eligible or registered then raise exception 'eligible player required' using errcode='42501';end if;
   input_note:=btrim(coalesce(args->>'note',''));
   if char_length(input_note)>250 then raise exception 'invalid note';end if;
   select coalesce(snap->'profiles'->pid->>'name',x->>'name') into nm from jsonb_array_elements(league_ops.arr(snap#>'{league,players}')) x where x->>'id'=pid limit 1;
+  if pid is null and a.admin then nm:=btrim(coalesce(args->>'name',''));end if;
   if char_length(coalesce(nm,'')) not between 2 and 60 then raise exception 'invalid name';end if;
-  official_letter:='موضوع: درخواست عضویت در تیم داوران لیگ فوتبال'||E'\n\n'||'مسئول محترم لیگ فوتبال مدرسه،'||E'\n'||'با سلام و احترام،'||E'\n'||'اینجانب '||nm||'، بازیکن تیم '||my_team||'، درخواست عضویت داوطلبانه در تیم داوران لیگ فوتبال را دارم. در صورت پذیرش، متعهد می‌شوم قوانین مسابقات، اصول بی‌طرفی و احترام به بازیکنان را رعایت کنم و از داوری مسابقات تیم خود خودداری نمایم.'||case when input_note<>'' then E'\n'||'دلیل علاقه به داوری: '||input_note else '' end||E'\n'||'خواهشمندم درخواست اینجانب را بررسی فرمایید.'||E'\n\n'||'با احترام،'||E'\n'||nm;
+  official_letter:='موضوع: درخواست عضویت در تیم داوران لیگ فوتبال'||E'\n\n'||'مسئول محترم لیگ فوتبال مدرسه،'||E'\n'||'با سلام و احترام،'||E'\n'||'اینجانب '||nm||case when my_team is not null then '، بازیکن تیم '||my_team else '، مدیر لیگ فوتبال' end||'، درخواست عضویت داوطلبانه در تیم داوران لیگ فوتبال را دارم. در صورت پذیرش، متعهد می‌شوم قوانین مسابقات، اصول بی‌طرفی و احترام به بازیکنان را رعایت کنم و از داوری مسابقات تیم خود خودداری نمایم.'||case when input_note<>'' then E'\n'||'دلیل علاقه به داوری: '||input_note else '' end||E'\n'||'خواهشمندم درخواست اینجانب را بررسی فرمایید.'||E'\n\n'||'با احترام،'||E'\n'||nm;
   if op='preview' then return jsonb_build_object('letter',official_letter);end if;
  end if;
  if op='mine' then
-  if pid is null then raise exception 'verified player required' using errcode='42501';end if;
+  if not eligible then raise exception 'verified player required' using errcode='42501';end if;
   select * into app from league_ops.referee_applications q where q.user_id=who;
-  return jsonb_build_object('status',coalesce(app.status,'none'),'decision',app.decision,'letter',app.letter,'referee',a.referee,'registered',registered,'eligible',my_team is not null,'captain',a.captain_team is not null);
+  return jsonb_build_object('status',coalesce(app.status,'none'),'decision',app.decision,'letter',app.letter,'referee',a.referee,'registered',registered,'eligible',eligible,'needs_name',pid is null and a.admin,'captain',a.captain_team is not null);
  elsif op='apply' then
-  if pid is null or my_team is null or registered then raise exception 'eligible player required' using errcode='42501';end if;
+  if not eligible or registered then raise exception 'eligible player required' using errcode='42501';end if;
   if args->'consent' is distinct from 'true'::jsonb then raise exception 'consent required';end if;
   input_note:=btrim(coalesce(args->>'note',''));
   if char_length(input_note)>250 then raise exception 'invalid note';end if;
   if args->>'confirmed_letter' is distinct from official_letter then raise exception 'confirm preview';end if;
-  insert into league_ops.referee_applications(user_id,player_id,note,letter) values(who,pid,input_note,official_letter) on conflict(user_id) do nothing;
+  insert into league_ops.referee_applications(user_id,player_id,applicant_name,note,letter) values(who,pid,nm,input_note,official_letter) on conflict(user_id) do nothing;
   select * into app from league_ops.referee_applications q where q.user_id=who for update;
   if app.player_id is distinct from pid then raise exception 'binding changed' using errcode='42501';end if;
   if app.status in ('withdrawn','rejected','revoked') then
    if app.updated_at>now()-interval '24 hours' then raise exception 'retry after 24 hours';end if;
-   update league_ops.referee_applications q set status='pending',note=input_note,letter=official_letter,decision=null,reviewed_by=null,updated_at=now() where q.user_id=who;
+   update league_ops.referee_applications q set status='pending',applicant_name=nm,note=input_note,letter=official_letter,decision=null,reviewed_by=null,updated_at=now() where q.user_id=who;
   elsif app.status<>'pending' then raise exception 'already approved';end if;
   return jsonb_build_object('status','pending');
  elsif op='withdraw' then
-  update league_ops.referee_applications q set status='withdrawn',updated_at=now() where q.user_id=who and q.player_id=pid and q.status='pending';
+  update league_ops.referee_applications q set status='withdrawn',updated_at=now() where q.user_id=who and q.player_id is not distinct from pid and q.status='pending';
   if not found then raise exception 'no pending application';end if;
   return jsonb_build_object('status','withdrawn');
  elsif op='list' then
   if not coalesce(a.admin,false) then raise exception 'manager required' using errcode='42501';end if;
   return jsonb_build_object('items',coalesce((select jsonb_agg(jsonb_build_object(
-   'id',q.user_id,'self',q.user_id=who,'name',coalesce(snap->'profiles'->q.player_id->>'name',p->>'name','بازیکن'),
+   'id',q.user_id,'self',q.user_id=who,'name',coalesce(snap->'profiles'->q.player_id->>'name',p->>'name',q.applicant_name,'بازیکن'),
    'team',league_ops.player_team(snap,q.player_id),'status',q.status,'note',q.note,'letter',q.letter,'decision',q.decision,
-   'can_approve',q.status='pending' and q.user_id<>who and league_ops.player_team(snap,q.player_id) is not null
-    and exists(select 1 from league_player_v1.bindings b join auth.users u on u.id=b.uid where b.uid=q.user_id and b.player_id=q.player_id and u.email_confirmed_at is not null and u.deleted_at is null and (u.banned_until is null or u.banned_until<=now()) )
+   'can_approve',q.status='pending' and q.user_id<>who
+    and exists(select 1 from auth.users u where u.id=q.user_id and u.email_confirmed_at is not null and u.deleted_at is null and (u.banned_until is null or u.banned_until<=now()) and
+      ((q.player_id is null and u.raw_app_meta_data->>'league_admin'='true' and q.applicant_name is not null and not exists(select 1 from league_player_v1.bindings b where b.uid=u.id)) or
+       (q.player_id is not null and exists(select 1 from league_player_v1.bindings b where b.uid=u.id and b.player_id=q.player_id) and (u.raw_app_meta_data->>'league_admin'='true' or league_ops.player_team(snap,q.player_id) is not null))))
 )
    order by q.updated_at desc) from league_ops.referee_applications q
    left join lateral (select x from jsonb_array_elements(league_ops.arr(snap#>'{league,players}')) x where x->>'id'=q.player_id limit 1) player(p) on true
@@ -90,9 +97,16 @@ begin
    return jsonb_build_object('status','rejected');
   end if;
   if args->'consent' is distinct from 'true'::jsonb then raise exception 'manager confirmation required';end if;
-  if not exists(select 1 from league_player_v1.bindings b join auth.users u on u.id=b.uid where b.uid=target and b.player_id=app.player_id and u.email_confirmed_at is not null and u.deleted_at is null and (u.banned_until is null or u.banned_until<=now()) ) then raise exception 'verified player required';end if;
-  if league_ops.player_team(snap,app.player_id) is null then raise exception 'active team required';end if;
-  select coalesce(snap->'profiles'->app.player_id->>'name',x->>'name') into nm from jsonb_array_elements(league_ops.arr(snap#>'{league,players}')) x where x->>'id'=app.player_id limit 1;
+  select coalesce(u.raw_app_meta_data->>'league_admin','false')='true' into target_admin from auth.users u where u.id=target and u.email_confirmed_at is not null and u.deleted_at is null and (u.banned_until is null or u.banned_until<=now());
+  if not found then raise exception 'verified account required';end if;
+  if app.player_id is null then
+   if not target_admin or exists(select 1 from league_player_v1.bindings b where b.uid=target) then raise exception 'verified manager required' using errcode='42501';end if;
+   nm:=app.applicant_name;
+  else
+   if not exists(select 1 from league_player_v1.bindings b where b.uid=target and b.player_id=app.player_id) then raise exception 'verified player required';end if;
+   if not target_admin and league_ops.player_team(snap,app.player_id) is null then raise exception 'active team required';end if;
+   select coalesce(snap->'profiles'->app.player_id->>'name',x->>'name') into nm from jsonb_array_elements(league_ops.arr(snap#>'{league,players}')) x where x->>'id'=app.player_id limit 1;
+  end if;
   if char_length(coalesce(nm,'')) not between 2 and 60 then raise exception 'invalid name';end if;
   update league_ops.referee_applications q set status='approved',decision=null,reviewed_by=who,updated_at=now() where q.user_id=target;
   insert into league_ops.referees(user_id,label,active) values(target,nm,true) on conflict(user_id) do update set label=excluded.label,active=true;

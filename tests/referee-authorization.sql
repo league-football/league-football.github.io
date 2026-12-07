@@ -135,3 +135,29 @@ select public.test_ok(exists(select 1 from jsonb_array_elements(public.league_op
 select public.test_ok(exists(select 1 from jsonb_array_elements(public.league_ops_action('submit_report','{"fixture_id":"neutral2","home_score":1,"away_score":0,"body":"Synthetic report"}')->'reports') x where x->>'fixture_id'='neutral2' and (x->>'mine')::boolean and not (x->>'can_decide')::boolean),'manager referee submits but cannot decide own report');
 select public.test_denied(format('select public.league_ops_action(''decide_report'',%L)',jsonb_build_object('report_id',(select x->>'id' from jsonb_array_elements(public.league_ops_view()->'reports') x where x->>'fixture_id'='neutral2'),'decision','approved','reason','Synthetic decision')::text),'manager referee own report approval denied');
 reset role;
+
+-- Standalone manager exception; an unlinked captain is still ineligible.
+insert into league_market.captain_accounts values('00000000-0000-0000-0000-000000000005','C');
+set role authenticated;
+select public.test_login(5);
+select public.test_denied('select public.league_referee_application_v1(''preview'',''{"name":"Unlinked Captain"}'')','unlinked captain cannot apply');
+select public.test_login(6,false);
+select public.test_denied('select public.league_referee_application_v1(''preview'',''{"name":"Test Manager"}'')','manager role requires verified JWT claim');
+select public.test_login(6,true);
+select public.test_ok((public.league_referee_application_v1('mine','{}')->>'eligible')::boolean and (public.league_referee_application_v1('mine','{}')->>'needs_name')::boolean,'standalone manager eligible');
+select public.test_ok(public.league_referee_application_v1('preview','{"name":"Test Manager","note":"Reason"}')->>'letter' like '%Test Manager%Reason%','standalone manager letter');
+select public.test_ok(public.league_referee_application_v1('apply',jsonb_build_object('name','Test Manager','consent',true,'confirmed_letter',public.league_referee_application_v1('preview','{"name":"Test Manager"}')->>'letter'))->>'status'='pending','standalone manager applies');
+select public.test_ok(public.league_referee_application_v1('withdraw','{}')->>'status'='withdrawn','standalone manager can withdraw');
+reset role;
+update league_ops.referee_applications set updated_at=now()-interval '25 hours' where user_id='00000000-0000-0000-0000-000000000006';
+set role authenticated;
+select public.test_login(6,true);
+select public.test_ok(public.league_referee_application_v1('apply',jsonb_build_object('name','Test Manager','consent',true,'confirmed_letter',public.league_referee_application_v1('preview','{"name":"Test Manager"}')->>'letter'))->>'status'='pending','standalone manager reapplies');
+select public.test_denied('select public.league_referee_application_v1(''approve'',''{"id":"00000000-0000-0000-0000-000000000006","consent":true}'')','standalone manager cannot approve self');
+select public.test_login(1,true);
+select public.test_ok(exists(select 1 from jsonb_array_elements(public.league_referee_application_v1('list','{}')->'items') x where x->>'id'='00000000-0000-0000-0000-000000000006' and (x->>'can_approve')::boolean and x->>'name'='Test Manager'),'standalone manager visible to other manager');
+select public.test_ok(public.league_referee_application_v1('approve','{"id":"00000000-0000-0000-0000-000000000006","consent":true}')->>'status'='approved','other manager approves standalone manager');
+select public.test_login(6,true);
+select public.test_ok((public.league_ops_role()->>'admin')::boolean and (public.league_ops_role()->>'referee')::boolean,'standalone manager has both roles');
+reset role;
+select public.test_ok((select player_id is null from league_ops.referee_applications where user_id='00000000-0000-0000-0000-000000000006'),'no fake player record created');
