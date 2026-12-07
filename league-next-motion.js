@@ -45,7 +45,9 @@ carousel:[key("translateX(24px)",.65),key("none")],
 player:[key("perspective(1100px) rotateY(-38deg) scale(.9)",.25),key("none")],
 draw:[key("translateY(16px) rotateX(-20deg)",.15),key("translateY(-2px)",1,{offset:.7}),key("none")]
 };
-const durations={duo:1050,zoom:850,axis:700,fade:680,depth:820,iris:760,wipe:760,flip:800,split:850,morph:800,sheet:780,island:650,toast:620,stack:670,stagger:520,drag:540,magnet:380,toggle:450,tabs:480,bounce:370,ripple:620,heart:620,shake:420,pulse:700,shimmer:1300,spinner:1000,progress:950,check:650,path:700,goal:1050,trophy:900,score:740,title:650,carousel:600,player:830,draw:850};
+const durations={"duo":850,"zoom":380,"axis":260,"fade":230,"depth":420,"iris":460,"wipe":340,"flip":520,"split":440,"morph":450,"sheet":380,"island":340,"toast":220,"stack":320,"stagger":220,"drag":180,"magnet":160,"toggle":190,"tabs":210,"bounce":180,"ripple":320,"heart":420,"shake":250,"pulse":420,"shimmer":1300,"spinner":1000,"progress":650,"check":460,"path":380,"goal":720,"trophy":760,"score":400,"title":280,"carousel":420,"player":460,"draw":560,"confetti":850};
+// Choose a duration by effect; slightly shorten complex effects on touch devices.
+function motionDuration(name){const base=durations[name]||260;return Math.round(base*(mobile.matches&&base>=340&&base<1000?.85:1));}
 const sourceNames={zoom:"zoomcard",axis:"axisnew",fade:"fadenew",depth:"depth",iris:"iris",wipe:"wipe",flip:"flip",sheet:"sheet",toast:"toast",stack:"stack",stagger:"slideup",bounce:"bounce",ripple:"ripple",heart:"heart",shake:"shake",pulse:"pulse",shimmer:"shine",spinner:"spin",progress:"barfill",check:"check",path:"path",goal:"ball",trophy:"trophy",score:"tick",title:"reveal",carousel:"scrollstrip",player:"spin3d",draw:"tick"};
 const originalFrames=new Map();
 function sourceFrames(name){
@@ -53,8 +55,8 @@ function sourceFrames(name){
  for(const sheet of document.styleSheets){let rules;try{rules=sheet.cssRules}catch{continue}for(const r of rules){if(r.type!==7||r.name!=="v7-"+name)continue;let frames=[];for(const k of r.cssRules){const obj={};for(const prop of Array.from(k.style)){const key=prop.replace(/-([a-z])/g,(_,x)=>x.toUpperCase());obj[key]=k.style.getPropertyValue(prop)}for(const part of k.keyText.split(",")){const p=part.trim();frames.push({...obj,offset:p==="from"?0:p==="to"?1:parseFloat(p)/100})}}frames.sort((a,b)=>a.offset-b.offset);originalFrames.set(name,frames);return frames}}
  return null;
 }
-function play(el,name,delay=0,frames=E[name],duration=220){
- duration=Math.min(250,Math.max(150,duration));delay=Math.min(25,Math.max(0,delay));
+function play(el,name,delay=0,frames=E[name],duration=motionDuration(name)){
+ duration=motionDuration(name);delay=Math.min(70,Math.max(0,delay));
  const source=sourceNames[name];if(frames===E[name]&&source)frames=sourceFrames(source)||frames;
  // WebKit can fail to interpolate a clip-only animation. Keep the reveal, with a
  // small compositor-driven translation and opacity change as a cross-browser fallback.
@@ -123,7 +125,7 @@ function moveWeekly(step,gesture=false){
   const angle=step>0?-148:148;
   // A single short compositor hinge. Explicit frame timing avoids the short 3D
   // WebKit animation interpolation issue; the destination card is immediately usable.
-  const duration=230;scene.dataset.motionDuration=String(duration);let frame=0,start=null;
+  const duration=motionDuration('duo');scene.dataset.motionDuration=String(duration);let frame=0,start=null;
   flap.style.transform="rotateY(0deg)";flap.style.opacity="1";
   const deadline=setTimeout(()=>remove(scene),duration+150);
   disposers.set(scene,()=>{clearTimeout(deadline);cancelAnimationFrame(frame)});
@@ -201,7 +203,7 @@ function status(el){if(!el?.isConnected)return;const t=el.textContent.trim();if(
 const tabSel="[data-market-tab],[data-stats-tab],[data-admin-tab],[role=tab],[data-role]";
 function tabEffect(el){const group=el.parentElement;if(!group)return;const next=all(tabSel,group).find(b=>b.classList.contains("selected")||b.getAttribute("aria-selected")==="true"||b.getAttribute("aria-pressed")==="true")||el;if(!onscreen(next))return;
  const r=next.getBoundingClientRect();for(const n of all(".lm-v7-tab"))remove(n);const mark=temp("i","lm-v7-tab");Object.assign(mark.style,{position:"fixed",zIndex:"9999",top:r.top+"px",left:r.left+"px",width:r.width+"px",height:r.height+"px",background:"#a5f8c955",border:"1px solid #a5f8c9",borderRadius:"10px"});const dx=lastTab?lastTab.left-r.left:0;
- if(typeof mark.animate!=="function"){remove(mark);return}const a=mark.animate([{transform:"translateX("+dx+"px)",width:(lastTab?.width||r.width)+"px"},{transform:"translateX(0)",width:r.width+"px"}],{duration:220,easing:"cubic-bezier(.2,1.4,.4,1)",fill:"both"});a.id="v7-tabs";disposers.set(mark,()=>a.cancel());cleanup(mark,a);
+ if(typeof mark.animate!=="function"){remove(mark);return}const a=mark.animate([{transform:"translateX("+dx+"px)",width:(lastTab?.width||r.width)+"px"},{transform:"translateX(0)",width:r.width+"px"}],{duration:motionDuration('tabs'),easing:"cubic-bezier(.2,1.4,.4,1)",fill:"both"});a.id="v7-tabs";disposers.set(mark,()=>a.cancel());cleanup(mark,a);
 }
 document.addEventListener("pointerdown",e=>{if(e.button!==0||reduced())return;lastPoint={x:e.clientX,y:e.clientY,time:performance.now(),control:e.target.closest("button,a.soft-btn,a.primary-action")};const b=lastPoint.control;if(b&&!b.disabled&&visible(b)){if(b.matches(tabSel)){const prior=all(tabSel,b.parentElement).find(x=>x.classList.contains("selected")||x.getAttribute("aria-selected")==="true"||x.getAttribute("aria-pressed")==="true");lastTab=(prior||b).getBoundingClientRect()}play(b,"bounce");const r=temp("i","lm-v7-ripple");Object.assign(r.style,{left:(e.clientX-45)+"px",top:(e.clientY-45)+"px",color:getComputedStyle(b).color});cleanup(r,play(r,"ripple"))}const cr=e.target.closest("#nextMatches.lm-carousel");if(cr&&e.pointerType==="mouse"&&!e.target.closest("button,a,input,select,textarea"))drag={el:cr,x:e.clientX,y:e.clientY,id:e.pointerId,left:cr.scrollLeft,mouse:e.pointerType==="mouse",moved:false,card:e.target.closest(".pro-match")};},true);
 document.addEventListener("pointermove",e=>{
@@ -236,5 +238,5 @@ const changed=()=>{updateWeeklyNotice();if(reduced()){if(viewObserver)viewObserv
 const onMotionChange=()=>{changed();updateWeeklyNotice();if(!reduced()){observed=new WeakSet();viewSeen=new WeakSet();observeView(q(".page.active"))}};if(media.addEventListener)media.addEventListener("change",onMotionChange);if(media.addListener)media.addListener(onMotionChange);
 let motionGuard=null;function guardMotion(){if(motionGuard!==null)return;motionGuard=setInterval(()=>{changed();if(!running.size&&!ephemeral.size){clearInterval(motionGuard);motionGuard=null}},100)}
 document.addEventListener("visibilitychange",changed);window.addEventListener("focus",changed);
-window.LeagueMotion=Object.freeze({route,capture,version:"next-preview-1",catalog:Object.freeze(Object.keys(E)),diagnostics:()=>({version:"next-preview-1",reducedMotion:reduced(),waapi:typeof Element.prototype.animate==="function",route:lastRoute,weeklyIndex,weeklyChanges,running:running.size,overlays:ephemeral.size})});
+window.LeagueMotion=Object.freeze({route,capture,version:"next-adaptive-2",catalog:Object.freeze(Object.keys(E)),timing: name=>motionDuration(name),diagnostics:()=>({version:"next-adaptive-2",reducedMotion:reduced(),waapi:typeof Element.prototype.animate==="function",route:lastRoute,weeklyIndex,weeklyChanges,running:running.size,overlays:ephemeral.size})});
 })();
