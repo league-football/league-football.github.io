@@ -51,3 +51,16 @@ select public.test_ok((select count(*)=1 from league_market.captain_accounts),'c
 select public.test_ok(not has_table_privilege('authenticated','league_ops.referee_applications','SELECT'),'private application table not exposed');
 select public.test_ok(not has_function_privilege('anon','public.league_referee_application_v1(text,jsonb)','EXECUTE'),'anonymous function grant denied');
 select public.test_ok((select relrowsecurity from pg_class where oid='league_ops.referee_applications'::regclass),'RLS enabled');
+
+-- Role revocation preserves all prior data, but stops access immediately.
+set role authenticated;
+select public.test_login(1,true);
+select public.test_ok(public.league_referee_application_v1('revoke','{"id":"00000000-0000-0000-0000-000000000003","decision":"Synthetic revocation"}')->>'status'='revoked','manager can revoke only referee role');
+select public.test_login(3);
+select public.test_ok(public.league_ops_role()->>'captain_team'='A' and not (public.league_ops_role()->>'referee')::boolean,'revocation preserves captain role');
+select public.test_ok(public.league_referee_application_v1('mine','{}')->>'status'='revoked','player sees revoked status');
+select public.test_denied('select public.league_ops_action(''submit_report'',''{"fixture_id":"neutral","home_score":1,"away_score":1}'')','revoked referee cannot report');
+reset role;
+select public.test_ok((select count(*)=1 from league_ops.reports),'prior report preserved after revocation');
+select public.test_ok((select count(*)=3 from league_player_v1.bindings),'player bindings still preserved');
+select public.test_ok((select count(*)=1 from league_ops.referees where not active),'revoked identity retained for history');

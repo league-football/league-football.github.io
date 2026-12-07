@@ -477,7 +477,7 @@ function opsPitch(players,roster){const valid=players.filter(x=>x.role==='starte
 function opsAdminView(d,m){
  const refs=d.referees,assigned=d.assignments.find(x=>x.fixture_id===m?.id),available=refs.filter(r=>r.confirmed&&(!m||![m.home,m.away].some(t=>t===r.player_team||t===r.captain_team)));
  let out='<div class="rule-item"><h4>عضویت داوران</h4><p>بازیکنان از حساب تأییدشده خود درخواست می‌دهند.</p><a class="soft-btn" href="/account/">بررسی درخواست‌های داوری در پنل مدیر</a></div>';
- out+='<div class="list">'+refs.map(r=>'<div class="rule-item"><b>'+esc(r.label)+'</b><p class="muted">'+(r.confirmed?'ایمیل تأییدشده':'در انتظار تأیید ایمیل')+'</p></div>').join('')+'</div>';
+ out+='<div class="list">'+refs.map(r=>'<div class="rule-item"><b>'+esc(r.label)+'</b><p class="muted">'+(r.active===false?'نقش داوری غیرفعال':r.confirmed?'حساب تأییدشده':'حساب نیازمند بررسی')+'</p></div>').join('')+'</div>';
  if(!m)return out+'<p class="muted">مسابقه‌ای انتخاب نشده است.</p>';
  if(m.status==='scheduled'&&available.length)out+='<form class="review-decision" data-ops-form="assign_referee"><input name="fixture_id" type="hidden" value="'+esc(m.id)+'"><label>داور مسابقه<select name="referee_id">'+exOptions(available.map(r=>[r.id,r.label]),assigned?.referee||'')+'</select></label><button type="submit" class="soft-btn">تخصیص داور</button></form>';
  const roster=d.players.filter(p=>[m.home,m.away].includes(p.team));
