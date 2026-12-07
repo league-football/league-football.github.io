@@ -1,0 +1,73 @@
+name: Generate lossless blue league assets
+on:
+  push:
+    branches:
+      - fix/blue-brand-lossless
+    paths:
+      - '.github/workflows/blue-brand-lossless.yml'
+permissions:
+  contents: write
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow==11.3.0
+      - name: Recolor original lossless asset and verify exact pixel roundtrip
+        shell: bash
+        run: |
+          git show f1b3566fedaa1b9dab65f6a566a863630aedf8c1:league-icon-v2.webp > /tmp/league-original.webp
+          python - <<'PY'
+          from pathlib import Path
+          from PIL import Image
+          import colorsys, io, hashlib, base64
+          raw=Path('/tmp/league-original.webp').read_bytes()
+          assert hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()=='8ef00585c754d3ec7ddb769de02edc75063d6b7c'
+          src=Image.open(io.BytesIO(raw)).convert('RGB')
+          assert src.size==(512,512)
+          def smooth(a,b,x):
+              t=max(0.0,min(1.0,(x-a)/(b-a)))
+              return t*t*(3-2*t)
+          out=[]
+          for r,g,b in src.getdata():
+              h,s,v=colorsys.rgb_to_hsv(r/255,g/255,b/255)
+              mask=smooth(35/255,44/255,h)*(1-smooth(88/255,105/255,h))*smooth(0.10,0.40,s)*smooth(0.02,0.08,v)
+              if mask==0:
+                  out.append((r,g,b)); continue
+              blue_h=(162+(h*255-60)*0.20)/255
+              rgb=colorsys.hsv_to_rgb(blue_h,s,v)
+              out.append(tuple(round((1-mask)*old+mask*new*255) for old,new in zip((r,g,b),rgb)))
+          im=Image.new('RGB',src.size); im.putdata(out)
+          im.save('league-icon-blue-hq.webp','WEBP',lossless=True,method=6,exact=True)
+          p=Path('league-icon-blue-hq.webp')
+          assert p.stat().st_size>100000
+          assert Image.open(p).convert('RGB').tobytes()==im.tobytes()
+          assert sum(a!=b for a,b in zip(src.getdata(),im.getdata()))>20000
+          for size in (32,180,192,512):
+              dest=Path(f'league-icon-blue-{size}-hq.png')
+              resized=im.resize((size,size),Image.Resampling.LANCZOS)
+              resized.save(dest,optimize=True)
+              assert Image.open(dest).convert('RGB').tobytes()==resized.tobytes()
+          mask=Image.new('RGB',(512,512),'#171717')
+          mask.paste(im.resize((360,360),Image.Resampling.LANCZOS),(76,76))
+          mask.save('league-icon-blue-maskable-hq.png',optimize=True)
+          for name in ['league-icon-blue.webp','league-icon-v2.webp','league-icon.webp']:
+              Path(name).write_bytes(p.read_bytes())
+          Path('league-icon-blue-32.png').write_bytes(Path('league-icon-blue-32-hq.png').read_bytes())
+          for name,size,source in [('league-app-icon.svg',512,'league-icon-blue-512-hq.png'),('league-app-icon-192.svg',192,'league-icon-blue-192-hq.png'),('league-app-icon-maskable.svg',512,'league-icon-blue-maskable-hq.png')]:
+              payload=base64.b64encode(Path(source).read_bytes()).decode('ascii')
+              Path(name).write_text(f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="0 0 {size} {size}"><image width="{size}" height="{size}" href="data:image/png;base64,{payload}"/></svg>',encoding='utf-8')
+          print('512x512 lossless WebP:',p.stat().st_size,'bytes; pixel roundtrip verified')
+          PY
+      - name: Commit only image assets to the isolated branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add league-icon-blue-hq.webp league-icon-blue-*-hq.png league-icon-blue.webp league-icon-v2.webp league-icon.webp league-icon-blue-32.png league-app-icon.svg league-app-icon-192.svg league-app-icon-maskable.svg
+          git commit -m "Generate verified lossless royal blue image assets"
+          git push origin HEAD:refs/heads/fix/blue-brand-lossless
