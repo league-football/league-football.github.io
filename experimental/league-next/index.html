@@ -1353,7 +1353,6 @@ function assign(o,path,v){const keys=path.split('.');const k=keys.pop();keys.red
 
 const adminSections=[
  ['home','layout-dashboard','نمای کلی','دسترسی سریع به ابزارهای مدیریت'],
- ['survey','survey','نتایج نظرسنجی','درصد رضایت، نمودارها، پیشنهادها و علاقه به داوری'],
  ['matches','calendar','مسابقات و قرعه‌کشی','ثبت بازی، نتیجه، گل‌زن‌ها و برنامه هفتگی'],
  ['teams','shield','تیم‌ها و جدول','پرونده تیم، امتیاز، بودجه و جام‌ها'],
  ['players','users','بازیکنان','پرونده و وضعیت بازیکنان'],
@@ -1362,7 +1361,7 @@ const adminSections=[
  ['support','headphones','پشتیبانی و کانال‌ها','اطلاعات ارتباطی و کانال‌ها'],
  ['settings','settings','تنظیمات و پشتیبان','انتشار عمومی و فایل پشتیبان']
 ];
-const adminIcons={survey:'▥', 'layout-dashboard':'▦',calendar:'▣',shield:'🛡',users:'👥',repeat:'⇄',newspaper:'▤',headphones:'☎',settings:'⚙' };
+const adminIcons={'layout-dashboard':'▦',calendar:'▣',shield:'🛡',users:'👥',repeat:'⇄',newspaper:'▤',headphones:'☎',settings:'⚙' };
 let adminSection='home';
 function adminCollectionSection(path){if(path==='news')return 'news';if(path==='draws'||path==='league.resultsHistory'||path==='league.schedule8Azar')return 'matches';if(path==='support'||path==='channels')return 'support';if(path==='league.statuses')return 'players';if(path==='league.captains')return 'teams';return 'transfers'}
 function activateAdminSection(key){
@@ -1373,10 +1372,6 @@ function activateAdminSection(key){
  ed.querySelectorAll('[data-admin-tab]').forEach(b=>{const on=b.dataset.adminTab===key;b.classList.toggle('selected',on);b.setAttribute('aria-pressed',String(on))});
 }
 
-let svAdminRun=0;
-
-let svIndividualClear=null;
-function mountSurveyAdmin(pane){pane.textContent='نتایج نظرسنجی فقط در پنل مدیریت سایت اصلی در دسترس است.';}
 function organizeAdminEditor(){
  const ed=$('#adminEditor');if(!ed||!admin)return;
  const shell=document.createElement('div');shell.className='admin-workspace';
@@ -1385,9 +1380,8 @@ function organizeAdminEditor(){
  const content=document.createElement('div');content.className='admin-section-content';
  const panes={};
  for(const [key,icon,label,desc] of adminSections){const pane=document.createElement('section');pane.dataset.adminPanel=key;pane.className='admin-section-pane';pane.hidden=true;pane.innerHTML='<header class="admin-section-heading"><h3>'+label+'</h3><p class="muted">'+desc+'</p></header>';content.append(pane);panes[key]=pane}
- mountSurveyAdmin(panes.survey);
  const quick=document.createElement('div');quick.className='admin-overview';quick.innerHTML='<div class="admin-overview-stat"><small>تیم‌های فعال</small><strong>'+toFaDigits(league.teams.length)+'</strong></div><div class="admin-overview-stat"><small>بازیکنان</small><strong>'+toFaDigits(league.players.length)+'</strong></div><div class="admin-overview-stat"><small>بازی‌های ثبت‌شده</small><strong>'+toFaDigits(fixtures().length)+'</strong></div>';panes.home.append(quick);
- const links=document.createElement('div');links.className='admin-quick-grid';links.innerHTML='<button type="button" class="primary-action" data-admin-go="matches">ثبت مسابقه و نتیجه</button><button type="button" class="soft-btn" data-admin-go="teams">ویرایش پرونده تیم‌ها</button><button type="button" class="soft-btn" data-admin-go="news">ثبت گزارش جدید</button><button type="button" class="soft-btn" data-admin-go="players">مدیریت بازیکنان</button>';panes.home.append(links);const surveyShortcut=document.createElement('button');surveyShortcut.type='button';surveyShortcut.className='primary-action';surveyShortcut.textContent='▥ نتایج نظرسنجی لیگ';surveyShortcut.onclick=()=>activateAdminSection('survey');panes.home.append(surveyShortcut);const marketShortcut=document.createElement('button');marketShortcut.type='button';marketShortcut.className='primary-action';marketShortcut.textContent='✉ مرکز معاملات و درخواست‌های خرید';marketShortcut.onclick=()=>navigate('market');panes.home.append(marketShortcut);panes.transfers.append(marketShortcut.cloneNode(true));panes.transfers.lastChild.onclick=()=>navigate('market');
+ const links=document.createElement('div');links.className='admin-quick-grid';links.innerHTML='<button type="button" class="primary-action" data-admin-go="matches">ثبت مسابقه و نتیجه</button><button type="button" class="soft-btn" data-admin-go="teams">ویرایش پرونده تیم‌ها</button><button type="button" class="soft-btn" data-admin-go="news">ثبت گزارش جدید</button><button type="button" class="soft-btn" data-admin-go="players">مدیریت بازیکنان</button>';panes.home.append(links);const marketShortcut=document.createElement('button');marketShortcut.type='button';marketShortcut.className='primary-action';marketShortcut.textContent='✉ مرکز معاملات و درخواست‌های خرید';marketShortcut.onclick=()=>navigate('market');panes.home.append(marketShortcut);panes.transfers.append(marketShortcut.cloneNode(true));panes.transfers.lastChild.onclick=()=>navigate('market');
  const teamLinks=document.createElement('div');teamLinks.className='admin-team-grid';teamLinks.innerHTML=league.teams.map(t=>'<button type="button" class="admin-team-link" data-admin-team="'+esc(t.name)+'"><b>تیم '+esc(t.name)+'</b><span>'+toFaDigits(t.points)+' امتیاز</span><small>✎ ویرایش پرونده</small></button>').join('');panes.teams.append(teamLinks);
  const matchLink=document.createElement('button');matchLink.type='button';matchLink.className='primary-action';matchLink.textContent='ثبت نتیجه و گل‌زن‌ها از صفحه مسابقات';matchLink.onclick=()=>navigate('matches');panes.matches.append(matchLink);
  panes.matches.append($('#weeklyMatchEditor'));panes.players.append($('#weeklyAwardsEditor'));panes.news.append($('#quickReportEditor'));
