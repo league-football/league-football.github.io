@@ -1,0 +1,57 @@
+name: Referee release candidate QA
+on:
+  push:
+    branches: ['feature/referee-applications']
+permissions:
+  contents: read
+jobs:
+  database:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: local_test_only
+          POSTGRES_DB: referee_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGPASSWORD: local_test_only
+      PGHOST: localhost
+      PGUSER: postgres
+      PGDATABASE: referee_test
+    steps:
+      - uses: actions/checkout@v4
+      - run: psql -v ON_ERROR_STOP=1 -f tests/referee-fixture.sql
+      - run: psql -v ON_ERROR_STOP=1 -f migrations/003-private-operations.sql
+      - run: psql -v ON_ERROR_STOP=1 -f docs/referee-applications-preview.sql
+      - run: psql -v ON_ERROR_STOP=1 -f tests/referee-authorization.sql
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check account/app.js && node --check league-next-expansion.js && node --check league-expansion.js
+      - run: |
+          node <<'JS'
+          const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+          const html=fs.readFileSync('index.html','utf8');
+          for(const m of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi))if(m[1].trim())new vm.Script(m[1]);
+          const p=fs.readFileSync('account/app.js','utf8');
+          assert.ok(p.includes('league_referee_application_v1'));
+          assert.ok(p.includes('refPanel(ref,true)'));
+          assert.ok(p.includes('href="/#operations"'));
+          const start=html.indexOf('async function authorizeSession('),end=html.indexOf('\n}',start)+2;
+          assert.ok(start>=0&&end>start);
+          const f=vm.runInNewContext('('+html.slice(start,end)+')');
+          const user={id:'synthetic',email_confirmed_at:'test',app_metadata:{}};
+          const api={auth:{getUser:async()=>({data:{user}})},rpc:async name=>({data:name==='league_market_view'?{admin:false,captain_team:'A'}:name==='league_ops_role'?{referee:true}:{linked:true}})};
+          (async()=>{const r=await f(api,{user});assert.equal(r.captain,'A');assert.equal(r.referee,true);assert.equal(r.player,true);console.log('PASS: captain + referee + player authorization');})().catch(e=>{console.error(e);process.exitCode=1});
+          JS
