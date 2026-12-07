@@ -186,9 +186,7 @@ begin
   end if;
  elsif action='submit_report' then
   if not a.referee or not exists(select 1 from league_ops.assignments j where j.fixture_id=fid and j.referee=a.uid) or not league_ops.referee_fixture_allowed(a.uid,m,s.state) or not league_ops.report_time(m) then raise exception 'داور این مسابقه یا زمان ثبت نتیجه معتبر نیست.' using errcode='42501';end if;
-  if coalesce(payload->>'home_score','')!~'^\d{1,2}
- or coalesce(payload->>'away_score','')!~'^\d{1,2}
- then raise exception 'نتیجه معتبر نیست.';end if;
+  if coalesce(payload->>'home_score','')!~'^\d{1,2}$' or coalesce(payload->>'away_score','')!~'^\d{1,2}$' then raise exception 'نتیجه معتبر نیست.';end if;
   h:=(payload->>'home_score')::int;aw:=(payload->>'away_score')::int;v:=btrim(coalesce(payload->>'body',''));if char_length(v)>1500 then raise exception 'گزارش طولانی است.';end if;
   if exists(select 1 from league_ops.reports r where r.fixture_id=fid and r.referee=a.uid and r.status<>'pending') then raise exception 'گزارش نهایی‌شده قابل بازنویسی نیست.';end if;
   insert into league_ops.reports(fixture_id,referee,fixture_snapshot,home_score,away_score,body) values(fid,a.uid,league_ops.fixture_key(m),h,aw,v) on conflict(fixture_id,referee) do update set fixture_snapshot=excluded.fixture_snapshot,home_score=excluded.home_score,away_score=excluded.away_score,body=excluded.body,updated_at=now();
