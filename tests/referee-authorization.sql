@@ -38,6 +38,39 @@ select public.test_ok(jsonb_array_length(public.league_ops_action('submit_report
 select public.test_denied('select public.league_ops_action(''decide_report'',''{}'')','referee cannot approve result');
 select public.test_ok(jsonb_array_length(public.league_ops_action('attendance','{"fixture_id":"future","player_id":"p3","status":"present"}')->'attendance')=1,'captain retains attendance permission');
 reset role;
+
+-- Discipline and appeals with a completed neutral fixture, synthetic identities only.
+set role authenticated;
+select public.test_login(3);
+select public.test_ok(jsonb_array_length(public.league_ops_action('submit_report','{"fixture_id":"neutral","home_score":2,"away_score":1,"body":"Synthetic report","cards":[{"player_id":"p2","yellow":2,"red":false},{"player_id":"p4","yellow":0,"red":true}]}')->'reports'->0->'cards')=2,'structured cards accepted');
+reset role;
+select public.test_ok((select jsonb_array_length(cards)=2 from league_ops.reports where fixture_id='neutral'),'structured cards persisted');
+-- Test an approved match without consuming the original pending report used in transfer tests.
+insert into league_private.snapshot(id,state,revision) select 2,state,revision from league_private.snapshot where id=1;
+update league_private.snapshot set state=jsonb_set(state,'{league,weeklyFixtures,1,status}','"played"') where id=1;
+update league_ops.reports set status='approved' where fixture_id='neutral';
+set role authenticated;
+select public.test_login(2);
+select public.test_ok(jsonb_array_length(public.league_referee_appeal_v1('mine','{}')->'cards')=1,'player sees only own approved cards');
+select public.test_ok(jsonb_array_length(public.league_referee_appeal_v1('submit','{"fixture_id":"neutral","category":"card","body":"Synthetic card appeal"}')->'items')=1,'player files own match appeal');
+select public.test_ok(jsonb_array_length(public.league_referee_appeal_v1('submit','{"fixture_id":"neutral","category":"card","body":"Duplicate appeal"}')->'items')=1,'duplicate appeal idempotent');
+select public.test_login(4);
+select public.test_ok(jsonb_array_length(public.league_referee_appeal_v1('mine','{}')->'items')=0,'other player cannot see appeal');
+select public.test_login(3);
+select public.test_ok((public.league_ops_view()->'appeals'->0->>'body') is null,'referee cannot see private appeal body');
+select public.test_ok((public.league_ops_action('reply_appeal',jsonb_build_object('appeal_id',public.league_ops_view()->'appeals'->0->>'id','response','Synthetic response'))->'appeals'->0->>'status')='reviewing','assigned referee responds');
+select public.test_denied(format('select public.league_ops_action(''decide_appeal'',%L)',jsonb_build_object('appeal_id',public.league_ops_view()->'appeals'->0->>'id','status','approved','response','Synthetic decision')::text),'referee cannot decide appeal');
+select public.test_login(1,true);
+select public.test_ok((public.league_ops_action('decide_appeal',jsonb_build_object('appeal_id',public.league_ops_view()->'appeals'->0->>'id','status','approved','response','Synthetic decision'))->'appeals'->0->>'status')='approved','manager decides appeal');
+select public.test_login(2);
+select public.test_ok(public.league_referee_appeal_v1('mine','{}')->'items'->0->>'status'='approved','player receives decision');
+reset role;
+update league_private.snapshot s set state=b.state,revision=b.revision from league_private.snapshot b where s.id=1 and b.id=2;
+delete from league_private.snapshot where id=2;
+update league_ops.reports set status='pending' where fixture_id='neutral';
+select public.test_ok(not has_table_privilege('authenticated','league_ops.referee_appeals','SELECT'),'appeal table private');
+select public.test_ok(not has_function_privilege('anon','public.league_referee_appeal_v1(text,jsonb)','EXECUTE'),'anonymous appeal denied');
+
 -- Transfer creates a conflict after assignment; report approval must fail and assignment disappear from referee view.
 update league_private.snapshot set state=jsonb_set(state,'{league,players,1,team}','"B"');
 set role authenticated;
