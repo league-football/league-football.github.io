@@ -19,5 +19,13 @@ for(const bad of ['admin','ADMIN','support','p-abcdef0123456789','ab','a'.repeat
 }
 assert.equal((await renameUsername({username:'valid_user',password},'',deps())).status,400);
 assert.equal((await renameUsername({username:'valid_user',password:'x'.repeat(73)},'token',deps())).status,400);
+for(let i=0;i<1000;i++){
+ const body={username:'collision_'+i,password},email=body.username+suffix;
+ const opaque=async()=>({error:{code:'unexpected_failure'}});
+ const same=async()=>({data:{user}});
+ assert.equal((await renameUsername(body,'synthetic-token',deps({update:opaque,getCurrent:same,isTaken:async()=>({data:true})}))).status,409);
+ assert.equal((await renameUsername(body,'synthetic-token',deps({update:opaque,getCurrent:same,isTaken:async()=>({data:false})}))).status,503);
+ assert.equal((await renameUsername(body,'synthetic-token',deps({update:opaque,getCurrent:async()=>({data:{user:{...user,email}}})}))).status,200);
+}
 assert.equal(updateCalls,1000);
 console.log('PASS 7000+ deterministic username validation, authorization, reauthentication and collision simulations');
