@@ -21,7 +21,21 @@ export async function renameUsername(body,token,deps){
  if(email===u.email)return {status:200,body:{ok:true,username:name}};
  // No read-before-write uniqueness check; GoTrue's unique constraint resolves concurrent claims.
  const updated=await deps.update(u.id,{email,email_confirm:true});
- if(updated?.error){const code=updated.error.code||'';return {status:code==='email_exists'||code==='user_already_exists'?409:503,body:{error:code==='email_exists'||code==='user_already_exists'?'taken':'unavailable'}}}
+ if(updated?.error){
+  const code=updated.error.code||'';
+  if(code==='email_exists'||code==='user_already_exists')return {status:409,body:{error:'taken'}};
+  // A concurrent unique-index violation may be returned as an opaque 500.
+  // Inspect the authenticated owner's state and target occupancy without retrying a mutation.
+  try{
+   const current=await deps.getCurrent(u.id);
+   if(current?.data?.user?.id===u.id&&current.data.user.email===email)return {status:200,body:{ok:true,username:name}};
+   if(current?.data?.user?.id===u.id&&current.data.user.email===u.email){
+    const conflict=await deps.isTaken(email,u.id);
+    if(conflict?.data===true&&!conflict.error)return {status:409,body:{error:'taken'}};
+   }
+  }catch{}
+  return {status:503,body:{error:'uncertain'}};
+ }
  if(updated?.data?.user?.id!==u.id||updated?.data?.user?.email!==email)return {status:503,body:{error:'uncertain'}};
  return {status:200,body:{ok:true,username:name}};
 }
