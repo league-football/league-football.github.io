@@ -292,3 +292,9 @@ html[data-league-next][data-theme=light] :where(.primary-action,.sv-primary,.but
  html[data-league-next=main] #tablePage>#tableScorerCard{order:-2}
  html[data-league-next=main] #tablePage>#tableRankCard{order:-1}
 }
+
+.ln-release-section{border-top:1px solid var(--ln-line);margin-top:16px;padding-top:14px;min-width:0}
+#lnReleaseSummary,#lnReleaseHistory{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+#lnReleaseSummary .notice-entry,#lnReleaseHistory .notice-entry{margin:0;min-width:0;overflow-wrap:anywhere;align-items:start}
+.ln-release-entry span{min-width:0}.ln-release-entry span>small:first-child{color:var(--ln-success)!important}
+@media(min-width:1101px){#lnReleaseSummary,#lnReleaseHistory{grid-template-columns:repeat(3,minmax(0,1fr))}}
