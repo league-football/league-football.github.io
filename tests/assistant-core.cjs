@@ -1,5 +1,5 @@
 const assert=require("node:assert/strict");const {sanitize,solve}=require("../experimental/league-next/assistant/core.cjs");
-const d=sanitize({revision:9,state:{league:{players:[{id:"p1",name:"بازیکن نمونه",team:"A"},{id:"p2",name:"بازیکن دوم",team:"B"}],teams:[{name:"A",points:12,budget:"۲ میلیون"},{name:"B",points:14,budget:"۱۰ میلیون"}],weeklyFixtures:[{date:"2026-12-07",slot:1,status:"played",home:"A",away:"B",homeScore:1,awayScore:0,scorers:[{playerId:"p1",side:"home"}]}]},profiles:{p1:{goals:4,position:"مهاجم",price:5},p2:{goals:2,position:"مدافع",price:3}}}});
+const d=sanitize({revision:9,state:{league:{players:[{id:"p1",name:"بازیکن نمونه",team:"A"},{id:"p2",name:"بازیکن دوم",team:"B"}],teams:[{name:"A",points:12,budget:"۲ میلیون"},{name:"B",points:14,budget:"۱۰ میلیون"}],weeklyFixtures:[{date:"2026-12-07",slot:2,status:"played",home:"A",away:"B",homeScore:1,awayScore:0,scorers:[{playerId:"p1",side:"home"}]}]},profiles:{p1:{goals:4,position:"مهاجم",price:5},p2:{goals:2,position:"مدافع",price:3}}}});
 assert.equal(d.players[0].goals,5);
 const q=(s,ctx={},team="")=>solve(s,d,[],ctx,"auto",team,new Date("2026-12-08T10:00:00Z"))[0];
 assert.match(q("بهترین گل زن لیگ"),/بازیکن نمونه — ۵ گل/);
@@ -14,4 +14,16 @@ assert.match(q("عضویت داوری"),/مدیر بدون پرونده/);
 const c={};q("بازیکن نمونه",c);assert.match(q("قیمتش",c),/بازیکن نمونه/);
 assert.match(q("جدول بودجه"),/تیم B — ۱۰/);
 assert.match(solve("بودجه تاریخی",d,[{id:"budgets",title:"بودجه تاریخی",rows:["آبان | ۱۰"],paras:[]}])[0],/آبان/);
-console.log("13 synthetic checks passed");
+
+assert.match(q("مقایسه بازیکن نمونه و بازیکن دوم"),/بازیکن نمونه[\s\S]*بازیکن دوم/);
+assert.match(q("چند مسابقه"),/بازی‌های دارای نتیجه: ۱/);
+assert.match(q("تیم A چند برد"),/برد: ۱/);
+assert.match(q("کد ملی بازیکن نمونه"),/خصوصی/);
+assert.match(q("سوال نامرتبط بدون منبع"),/پاسخ دقیق/);
+assert.equal(sanitize({state:{league:{weeklyFixtures:[{date:"2026-02-31",slot:2,home:"A",away:"B"},{date:"2026-12-07",slot:1,home:"A",away:"B"}]}}}).fixtures.length,0);
+const e=sanitize({state:{league:{meta:{championTarget:100},gameRules:["مدت بازی ۱۰ دقیقه است"],transferRules:["قرارداد باید رسمی باشد"]},news:[{title:"خبر نمونه",date:"2026-12-07"}],draws:[{title:"قرعه نمونه",date:"2026-12-07",text:"A مقابل B"}]}});
+assert.match(solve("مدت بازی چقدر است",e)[0],/۱۰ دقیقه/);
+assert.match(solve("برای قهرمانی چند امتیاز",e)[0],/۱۰۰/);
+assert.match(solve("اخبار",e)[0],/خبر نمونه/);
+assert.match(solve("قرعه کشی",e)[0],/قرعه نمونه/);
+console.log("23 synthetic checks passed");

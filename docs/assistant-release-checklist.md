@@ -1,0 +1,3 @@
+# Assistant candidate — NOT approved for publication
+
+This branch is experimental only. Deterministic analysis is read-only and uses public sporting data. Unit/browser QA uses synthetic records. Do not send student profiles or conversations to external AI providers without school/adult data-protection review. A real language model, secure server-side credential provisioning, model-specific evaluations, request quotas, moderation, and reviewed feedback improvement are release blockers. Local ratings are not training. Historical coverage and assist statistics must be checked before promising all-time rankings. Never publish API keys or connect to private survey/account tables. The current published site stays unchanged until explicit approval.
