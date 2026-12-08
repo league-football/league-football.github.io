@@ -11,19 +11,19 @@
   "theme_color": "#0b1720",
   "icons": [
     {
-      "src": "league-icon-blue-192-large.png",
+      "src": "/league-icon-blue-192-dock.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "league-icon-blue-512-large.png",
+      "src": "/league-icon-blue-512-dock.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "league-icon-blue-maskable-large.png",
+      "src": "/league-icon-blue-512-dock.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
