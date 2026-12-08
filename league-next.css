@@ -253,3 +253,42 @@ html[data-league-next][data-theme=light] :where(.primary-action,.sv-primary,.but
  html[data-league-next=main] #dashboardInfoGrid.ln-weekly-relocated{grid-template-columns:minmax(0,1fr)}
  html[data-league-next=main] #dashboardInfoGrid.ln-weekly-relocated #captainsList{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+
+/* Desktop dashboard: one live instance of every section, with the mobile order preserved. */
+.ln-desktop-only{display:none!important}
+#dashboardRaceColumn{min-width:0}
+#lnNoticeSummary{min-width:0}
+#lnNoticeSummary .notice-entry{min-width:0;overflow-wrap:anywhere}
+#lnNoticeSummary .notice-entry b{line-height:1.55}
+@media(min-width:1101px){
+ html[data-league-next=main] #dashboardPage.ln-wide-dashboard>.ln-quick{order:0}
+ html[data-league-next=main] #dashboardPage.ln-wide-dashboard>#dashboardHero{order:1}
+ html[data-league-next=main] #dashboardPage.ln-wide-dashboard>#nextKickoffPanel{order:2}
+ html[data-league-next=main] #dashboardPage.ln-wide-dashboard>#dashboardSeasonCard{order:3}
+ html[data-league-next=main] #dashboardPage.ln-wide-dashboard>#dashboardHighlights{order:4}
+ html[data-league-next=main] #dashboardPage.ln-wide-dashboard>#dashboardInfoGrid{order:5}
+ html[data-league-next=main] #dashboardPage.ln-wide-dashboard>#dashboardBottomGrid{order:6;grid-template-columns:minmax(0,1fr)}
+ html[data-league-next=main] #dashboardPage.ln-wide-dashboard>#favoriteTeamPanel{order:7}
+ html[data-league-next=main] #dashboardPage.ln-wide-dashboard>#statsGrid{display:none!important}
+ html[data-league-next=main] #dashboardDesktopMetrics{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:0}
+ html[data-league-next=main] #dashboardDesktopMetrics>.badge{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;padding:9px 10px;font-size:12px}
+ html[data-league-next=main] #dashboardDesktopMetrics>.badge b{font-size:15px;color:var(--ln-accent)}
+ html[data-league-next=main] #dashboardRaceColumn{display:grid;align-content:start;gap:12px}
+ html[data-league-next=main] #dashboardBudgetCard{display:block!important;padding:14px}
+ html[data-league-next=main] #dashboardBudgetBars{display:grid;gap:10px}
+ html[data-league-next=main] .ln-budget-row{background:var(--ln-surface);border:1px solid var(--ln-line);border-radius:10px;padding:8px 10px}
+ html[data-league-next=main] .ln-budget-head{display:flex;align-items:center;justify-content:space-between;gap:5px;font-size:12px;margin-bottom:6px}
+ html[data-league-next=main] .ln-budget-head strong{color:var(--ln-accent)}
+ html[data-league-next=main] #dashboardBudgetBars .pro-track{margin:0;height:6px}
+ html[data-league-next=main] #dashboardSeasonCard #dashboardStats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ html[data-league-next=main] #dashboardSeasonCard .dashboard-stat-grid{grid-column:1/-1;grid-template-columns:repeat(4,minmax(0,1fr))}
+ html[data-league-next=main] #dashboardSeasonCard .dashboard-stat-block{margin:0;padding:12px;border:1px solid var(--ln-line);background:var(--ln-surface)!important}
+ html[data-league-next=main] #dashboardNotesCard>#lnDashboardNotices{margin-top:14px;padding:12px;border:1px solid var(--ln-line);box-shadow:none;background:var(--ln-surface)!important}
+ html[data-league-next=main] #dashboardNotesCard>#lnDashboardNotices>.section-title>h3{font-size:14px}
+ html[data-league-next=main] #dashboardNotesCard>#quickNotes{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ html[data-league-next=main] #lnNoticeSummary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ html[data-league-next=main] #lnNoticeSummary>.notice-entry{margin:0;align-items:start;padding:12px}
+ html[data-league-next=main] #tablePage>#tableStandingsCard{order:-3}
+ html[data-league-next=main] #tablePage>#tableScorerCard{order:-2}
+ html[data-league-next=main] #tablePage>#tableRankCard{order:-1}
+}

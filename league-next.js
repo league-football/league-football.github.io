@@ -135,16 +135,20 @@ function init(pages){
  q(".top-actions").insertAdjacentHTML("afterbegin",'<button class="soft-btn" type="button" data-page="accountCenter" aria-label="حساب کاربری">'+icon("user")+'</button>');
  const shortcut=q("#appSettingsShortcut");if(shortcut)shortcut.innerHTML=icon("settings");
  const dash=q("#dashboardPage");
- // Keep a single live match carousel; move the whole card, including its controls.
- const heroMain=q("#dashboardHeroMain"),weeklyCard=q("#dashboardWeeklyCard"),infoGrid=q("#dashboardInfoGrid");
- if(heroMain&&weeklyCard&&infoGrid&&window.matchMedia){
-  const wide=window.matchMedia("(min-width:1101px)");
-  const layoutWeekly=()=>{const target=wide.matches?heroMain:infoGrid;if(weeklyCard.parentElement!==target){if(wide.matches)target.append(weeklyCard);else target.prepend(weeklyCard)}infoGrid.classList.toggle("ln-weekly-relocated",wide.matches);};
-  layoutWeekly();if(wide.addEventListener)wide.addEventListener("change",layoutWeekly);else wide.addListener?.(layoutWeekly);
- }
  const quick=document.createElement("div");quick.className="ln-quick";quick.innerHTML=[["table","table","جدول لیگ"],["matches","ball","مسابقات"],["players","users","بازیکنان"],["transferCenter","transfer","نقل‌وانتقالات"]].map(([r,i,t])=>'<a href="#'+r+'">'+icon(i)+'<span>'+t+'</span></a>').join("");
  dash.prepend(quick);
- const hero=q(".hero",dash);if(hero)hero.insertAdjacentHTML("afterend",'<section class="card glass" id="lnDashboardNotices"><div class="section-title"><h3>اطلاعیه‌های مهم</h3><a class="soft-btn" href="#notices">مشاهده همه</a></div><div id="lnNoticeSummary"><p class="muted">در انتظار دریافت اطلاعیه‌ها…</p></div></section>');
+ const hero=q("#dashboardHero");if(hero)hero.insertAdjacentHTML("afterend",'<section class="card glass" id="lnDashboardNotices"><div class="section-title"><h3>اطلاعیه‌های مهم</h3><div class="row"><button type="button" class="soft-btn" id="lnNoticeRefresh">تازه‌سازی</button> <a class="soft-btn" href="#notices">مشاهده همه</a></div></div><p id="lnNoticeStatus" class="muted" role="status"></p><div id="lnNoticeSummary"><p class="muted">در انتظار دریافت اطلاعیه‌ها…</p></div></section>');
+ const noticeCard=q("#lnDashboardNotices"),heroMain=q("#dashboardHeroMain"),weeklyCard=q("#dashboardWeeklyCard"),infoGrid=q("#dashboardInfoGrid"),season=q("#dashboardSeasonCard"),bottom=q("#dashboardBottomGrid"),notes=q("#dashboardNotesCard"),kickoff=q("#nextKickoffPanel");
+ const refreshButton=q("#lnNoticeRefresh");if(refreshButton)refreshButton.onclick=()=>void refreshNotices();
+ if(hero&&noticeCard&&heroMain&&weeklyCard&&infoGrid&&season&&bottom&&notes&&kickoff&&window.matchMedia){
+  const wide=window.matchMedia("(min-width:1101px)");
+  const layout=()=>{
+   if(wide.matches){if(weeklyCard.parentElement!==heroMain)heroMain.append(weeklyCard);if(season.parentElement!==dash)kickoff.after(season);if(noticeCard.parentElement!==notes)notes.append(noticeCard);}
+   else{if(weeklyCard.parentElement!==infoGrid)infoGrid.prepend(weeklyCard);if(season.parentElement!==bottom)bottom.prepend(season);if(noticeCard.parentElement!==dash)hero.after(noticeCard);}
+   infoGrid.classList.toggle("ln-weekly-relocated",wide.matches);dash.classList.toggle("ln-wide-dashboard",wide.matches);
+  };
+  layout();if(wide.addEventListener)wide.addEventListener("change",layout);else wide.addListener?.(layout);
+ }
  const standing=q("#tablePage .section-title");if(standing)standing.insertAdjacentHTML("afterend",'<p class="ln-data-stamp" id="lnTableStamp" aria-live="polite"></p><p class="ln-scroll-hint">برای دیدن همه ستون‌ها، جدول را افقی پیمایش کنید.</p>');
  const loading=document.createElement("section");loading.id="lnInitialLoading";loading.className="ln-loading";loading.setAttribute("role","status");loading.innerHTML='<p>در حال دریافت اطلاعات رسمی لیگ…</p><div class="ln-skeleton-row" aria-hidden="true"><span></span><span></span><span></span></div><div class="ln-skeleton-table" aria-hidden="true"><span class="ln-skeleton-line"></span><span class="ln-skeleton-line"></span><span class="ln-skeleton-line"></span></div>';
  q("#connectionBanner").after(loading);document.documentElement.dataset.lnLoading="initial";
@@ -224,13 +228,22 @@ function connection(hasData,info,checking){
  if(hasData){initial=false;delete document.documentElement.dataset.lnLoading;n.hidden=true}
  else{document.documentElement.dataset.lnLoading="initial";n.hidden=!!info&&!checking;if(info&&!checking){delete document.documentElement.dataset.lnLoading;for(const p of all(".page.active"))p.classList.remove("active")}}
 }
+function dashboardNoticeData(news=[],events=[]){
+ const published=news.filter(n=>n&&typeof n.title==="string"&&n.title.trim()).slice().reverse().slice(0,3).map(n=>({title:n.title.trim(),date:displayStoredDate(n.date),route:"news",type:"خبر رسمی",category:String(n.category||"")}));
+ const seen=new Set(),alerts=[];
+ for(const n of events.slice().sort((a,b)=>Number(b.id)-Number(a.id))){const kind=noticeKinds[n.kind];if(!kind)continue;const teams=[n.home,n.away].filter(Boolean).join(" – ");const key=n.kind+"|"+teams;if(seen.has(key))continue;seen.add(key);alerts.push({title:kind[0],date:marketDate(n.created_at),route:kind[1],type:"اعلان رسمی",category:teams});if(alerts.length>=3)break}
+ return [...published,...alerts];
+}
 function updateNotices(){
- const root=q("#lnNoticeSummary");if(!root)return;
- if(typeof noticeReady==="undefined"||!noticeReady){const message=typeof noticeError!=="undefined"&&noticeError?"اطلاعیه‌ها دریافت نشدند؛ از مرکز اعلان‌ها دوباره تلاش کنید.":"در انتظار دریافت اطلاعیه‌ها…";if(root.textContent!==message)root.textContent=message;noticeSignature=null;return}
- const items=noticeItems.slice().sort((a,b)=>Number(b.id)-Number(a.id)).slice(0,3);const signature=JSON.stringify(items.map(n=>[n.id,n.kind,n.created_at]));if(signature===noticeSignature)return;noticeSignature=signature;
- root.replaceChildren();
- if(!items.length){const p=document.createElement("p");p.className="muted";p.textContent="اطلاعیه رسمی قابل نمایش ثبت نشده است.";root.append(p);return}
- for(const n of items){const kind=noticeKinds[n.kind];if(!kind)continue;const a=document.createElement("a");a.className="notice-entry";a.href="#"+kind[1];const label=document.createElement("span"),title=document.createElement("b"),date=document.createElement("small");title.textContent=kind[0];date.textContent=marketDate(n.created_at);label.append(title,date);a.append(label);root.append(a)}
+ const root=q("#lnNoticeSummary"),status=q("#lnNoticeStatus"),refresh=q("#lnNoticeRefresh");if(!root)return;
+ const ready=typeof noticeReady!=="undefined"&&noticeReady,loading=typeof noticeLoading!=="undefined"&&noticeLoading,error=typeof noticeError!=="undefined"&&noticeError;
+ if(refresh)refresh.disabled=loading;
+ if(status)status.textContent=error?"ارتباط با سرویس اعلان‌ها برقرار نیست؛ آخرین اطلاعات دریافت‌شده نمایش داده می‌شود.":loading?"در حال دریافت اطلاعیه‌های جدید…":ready?"آخرین خبرها و اعلان‌های رسمی لیگ":"در انتظار دریافت اعلان‌های رسمی…";
+ const news=typeof state!=="undefined"&&Array.isArray(state?.news)?state.news:[];
+ const items=dashboardNoticeData(news,ready?noticeItems:[]);const signature=JSON.stringify(items);
+ if(signature===noticeSignature)return;noticeSignature=signature;root.replaceChildren();
+ if(!items.length){const p=document.createElement("p");p.className="muted";p.textContent=ready?"اطلاعیه رسمی قابل نمایش ثبت نشده است.":"در انتظار دریافت اطلاعیه‌ها…";root.append(p);return}
+ for(const n of items){const a=document.createElement("a");a.className="notice-entry";a.href="#"+n.route;const label=document.createElement("span"),type=document.createElement("small"),title=document.createElement("b"),date=document.createElement("small");type.textContent=n.type+(n.category?" · "+n.category:"");title.textContent=n.title;date.textContent=n.date;label.append(type,title,date);a.append(label);root.append(a)}
 }
 function decorate(root){
  // Only style existing elements; never convert an unknown sporting status into a result.

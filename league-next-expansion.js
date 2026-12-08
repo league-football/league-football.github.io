@@ -425,7 +425,7 @@ async function refreshNotices(){
   return true;
  }catch{noticeError=true;return false}finally{noticeLoading=false;renderNotices()}
 }
-function startNoticeTimers(){if(noticeTimer)return;noticeTimer=true;lp46Attach();refreshNotices();setInterval(()=>{if(!document.hidden&&!busy&&!authWorking)refreshNotices()},30000)}
+function startNoticeTimers(){if(noticeTimer)return;noticeTimer=true;lp46Attach();refreshNotices();const fresh=()=>{if(!document.hidden&&!busy&&!authWorking)void refreshNotices()};setInterval(fresh,30000);window.addEventListener('focus',fresh);window.addEventListener('online',fresh);document.addEventListener('visibilitychange',fresh)}
 /* Private admin history and explicit reason before a state write. */
 function requestChangeReason(){
  const dialog=$('#changeReasonDialog'),form=$('#changeReasonForm');

@@ -403,7 +403,7 @@ body::before{background:#166a65;opacity:.23;filter:blur(70px)}body::after{backgr
 .brand-logo{overflow:hidden;padding:0!important;background:transparent!important;flex-shrink:0}.brand-logo img{display:block;width:100%;height:100%;object-fit:contain;border-radius:inherit}.top-league-logo{display:block;width:36px;height:36px;object-fit:contain;border-radius:9px;flex-shrink:0}@media(min-width:1051px){.top-league-logo{display:none}}@media(max-width:480px){.top-league-logo{width:32px;height:32px}}
 </style>
 <style>.auth-shell{width:min(100%,520px);margin:18px auto;padding:clamp(14px,3vw,26px);border:1px solid rgba(100,230,172,.24);border-radius:24px;background:rgba(6,23,33,.52);display:grid;gap:14px}.auth-brand{display:flex;align-items:center;gap:12px}.auth-brand img{width:54px;height:54px;border-radius:14px}.auth-brand h3,.auth-brand p{margin:0}.auth-switch{display:grid;grid-template-columns:1fr 1.5fr;gap:8px}.auth-switch .selected{background:#64e6ac;color:#08241b;font-weight:700}.auth-form{display:grid;gap:12px}.auth-label{display:grid;gap:6px}.auth-label input{width:100%;direction:ltr;text-align:left;min-height:44px;font-size:16px}.auth-form .primary-action{width:100%;min-height:48px}.auth-show{display:flex!important;align-items:center;gap:8px}.auth-show input{width:auto!important;min-height:0!important}.auth-shell details{margin:0}.auth-shell .soft-btn{min-height:44px}#adminStatus{white-space:pre-wrap;overflow-wrap:anywhere}</style><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-Variable-font-face.css"><link rel="stylesheet" href="/league-pro.css?v=3"><style>.connection-banner[hidden]{display:none!important}.connection-banner{display:flex;align-items:center;gap:12px;padding:13px 15px;border:1px solid #d5a25280;border-radius:16px;background:#302a22;color:#f6e5c4;min-width:0}.connection-symbol{display:grid;place-items:center;flex:none;width:29px;height:29px;border:1px solid #e6b96b;border-radius:50%;font-weight:800;color:#f7d391}.connection-copy{flex:1;min-width:0;overflow-wrap:anywhere}.connection-copy strong{font-size:14px}.connection-copy p{margin:4px 0 0;font-size:12px;line-height:1.75;color:#e3cda9}.connection-banner button{flex:none;min-height:44px}.connection-banner button:disabled{opacity:.55;cursor:default}@media(max-width:480px){.connection-banner{flex-wrap:wrap;gap:8px;padding:11px}.connection-banner .connection-copy{flex-basis:calc(100% - 40px)}.connection-banner button{width:100%}}</style><link rel="stylesheet" href="/league-expansion.css?v=1"><style>.c47-pending-links{display:flex;flex-wrap:wrap;gap:6px}.c47-pending h3{margin:0 0 6px}.c47-pending p{margin:0 0 8px}.c47-card{margin-block:12px}.c47-offer,.c47-approve{display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin:12px 0}.c47-offer label{flex:1;min-width:130px}.c47-approve label{display:flex;align-items:center;gap:8px;flex-basis:100%}.c47-stats{grid-template-columns:repeat(auto-fit,minmax(100px,1fr))}.c47-card details{margin-top:12px}</style><link rel="stylesheet" href="/league-survey-results.css?v=1"><style id="tablet-navigation-responsive">#desktopNav,#moreMenu{min-width:0}#desktopNav .soft-btn,#moreMenu .soft-btn{min-height:44px;min-width:0;display:grid!important;place-items:center;overflow-wrap:anywhere}#desktopNav .ico{flex-shrink:0}#desktopNav button{min-width:0}#desktopNav button span:not(.ico){min-width:0;overflow-wrap:anywhere}@media(max-width:960px){#moreMenu{bottom:calc(100px + env(safe-area-inset-bottom));max-height:calc(100vh - 120px - env(safe-area-inset-bottom));max-height:min(70dvh,calc(100dvh - 120px - env(safe-area-inset-bottom)));overscroll-behavior:contain;-webkit-overflow-scrolling:touch;grid-auto-rows:minmax(44px,auto)}#moreMenu.open{display:grid}#mobileNav{left:calc(10px + env(safe-area-inset-left));right:calc(10px + env(safe-area-inset-right))}#moreMenu{left:calc(12px + env(safe-area-inset-left));right:calc(12px + env(safe-area-inset-right))}}@media(min-width:961px){#moreMenu.open{display:none}}@media(min-width:961px) and (max-width:1400px) and (pointer:coarse){.sidebar{width:250px;flex-basis:250px;padding:16px 10px 16px 12px}.sidebar-card{padding:16px 12px;gap:12px}.main{padding:18px 14px 24px 0}}</style>
-<link rel="stylesheet" href="/league-motion.css?v=7-weekly-duo"><script src="/league-theme.js?v=1"></script><link rel="stylesheet" href="league-next.css?v=12-dashboard-weekly"></head>
+<link rel="stylesheet" href="/league-motion.css?v=7-weekly-duo"><script src="/league-theme.js?v=1"></script><link rel="stylesheet" href="league-next.css?v=13-dashboard-layout"></head>
 <body>
   <div class="app">
     <aside class="sidebar">
@@ -463,9 +463,9 @@ body::before{background:#166a65;opacity:.23;filter:blur(70px)}body::after{backgr
               <p>
                 جدول رسمی، نتایج مسابقات، رقابت قهرمانی و آخرین اخبار لیگ؛ همه در یک مرکز.
               </p>
-              <div class="hero-badges" id="heroBadges"></div>
+              <div class="hero-badges" id="heroBadges"></div><div id="dashboardDesktopMetrics" class="ln-desktop-only"></div>
             </div>
-            <div class="card glass" style="border-radius:28px; padding:18px;">
+            <div id="dashboardRaceColumn"><div class="card glass" id="dashboardRaceCard" style="border-radius:28px; padding:18px;">
               <div class="section-title">
                 <div>
                   <h3>رقابت برای قهرمانی</h3>
@@ -473,10 +473,10 @@ body::before{background:#166a65;opacity:.23;filter:blur(70px)}body::after{backgr
                 </div>
               </div>
               <div class="standings" id="dashboardStandings"></div>
-            </div>
+            </div><section id="dashboardBudgetCard" class="card glass ln-desktop-only"><div class="section-title"><div><h3>بودجه تیم‌ها</h3><p>بودجه مجازی ثبت‌شده · نسبت به بیشترین بودجه</p></div></div><div id="dashboardBudgetBars"></div></section></div>
           </section>
 
-          <section class="stats-grid" id="statsGrid"></section><div class="card glass" id="favoriteTeamPanel"></div><div class="card glass" id="nextKickoffPanel"></div><section class="cards-2"><div class="card glass"><div class="section-title"><h3>منتخبان هفته</h3></div><div id="weeklySpotlight"></div></div><div class="card glass"><div class="section-title"><h3>روند پیشرفت تیم‌ها</h3></div><div id="seasonProgress"></div></div></section>
+          <section class="stats-grid" id="statsGrid"></section><div class="card glass" id="favoriteTeamPanel"></div><div class="card glass" id="nextKickoffPanel"></div><section class="cards-2" id="dashboardHighlights"><div class="card glass"><div class="section-title"><h3>منتخبان هفته</h3></div><div id="weeklySpotlight"></div></div><div class="card glass"><div class="section-title"><h3>روند پیشرفت تیم‌ها</h3></div><div id="seasonProgress"></div></div></section>
 
           <section class="info-grid" id="dashboardInfoGrid">
             <div class="card glass" id="dashboardWeeklyCard">
@@ -501,8 +501,8 @@ body::before{background:#166a65;opacity:.23;filter:blur(70px)}body::after{backgr
             </div>
           </section>
 
-          <section class="cards-2">
-            <div class="card glass">
+          <section class="cards-2" id="dashboardBottomGrid">
+            <div class="card glass" id="dashboardSeasonCard">
               <div class="section-title">
                 <div>
                   <h3>آمار فصل</h3>
@@ -511,7 +511,7 @@ body::before{background:#166a65;opacity:.23;filter:blur(70px)}body::after{backgr
               </div>
               <div id="dashboardStats" aria-live="polite"></div><p class="muted dashboard-stats-note">آمار فصل بر اساس نتایج ساختاریافته و ثبت‌شده محاسبه می‌شود.</p>
             </div>
-            <div class="card glass">
+            <div class="card glass" id="dashboardNotesCard">
               <div class="section-title">
                 <div>
                   <h3>اطلاعیه‌های مهم</h3>
@@ -524,7 +524,7 @@ body::before{background:#166a65;opacity:.23;filter:blur(70px)}body::after{backgr
         </section>
 
         <section class="page" id="tablePage">
-          <div class="card glass">
+          <div class="card glass" id="tableStandingsCard">
             <div class="section-title">
               <div>
                 <h3>جدول رسمی لیگ</h3>
@@ -535,7 +535,7 @@ body::before{background:#166a65;opacity:.23;filter:blur(70px)}body::after{backgr
             <div class="league-compact-wrap"><table class="league-compact league-standings-table" aria-label="جدول رسمی لیگ"><colgroup><col style="width:8%"><col style="width:13%"><col style="width:14%"><col style="width:11%"><col style="width:21%"><col style="width:15%"><col style="width:18%"></colgroup><thead><tr><th scope="col">رتبه</th><th scope="col">تیم</th><th scope="col">امتیاز</th><th scope="col">جام</th><th scope="col">بودجه</th><th scope="col">پیشرفت</th><th scope="col">کاپیتان</th></tr></thead><tbody id="tableBody"></tbody></table></div>
           </div>
 
-          <div class="card glass"><div class="section-title"><h3>تاریخچه رتبه تیم‌ها</h3></div><div id="rankHistoryPanel"></div></div><div class="card glass"><div class="section-title"><div><h3>⚽ جدول آقای گلی</h3><p>مجموع گل‌های ثبت‌شده بازیکنان</p></div></div><div id="scorerTable"></div></div><div class="cards-3">
+          <div class="card glass" id="tableRankCard"><div class="section-title"><h3>تاریخچه رتبه تیم‌ها</h3></div><div id="rankHistoryPanel"></div></div><div class="card glass" id="tableScorerCard"><div class="section-title"><div><h3>⚽ جدول آقای گلی</h3><p>مجموع گل‌های ثبت‌شده بازیکنان</p></div></div><div id="scorerTable"></div></div><div class="cards-3">
             <div class="card glass">
               <div class="section-title"><div><h3>هدف قهرمانی</h3><p>اولین تیمی که به ۱۰۰ برسد</p></div></div>
               <div class="standings" id="raceTo100"></div>
@@ -706,7 +706,7 @@ body::before{background:#166a65;opacity:.23;filter:blur(70px)}body::after{backgr
           <button class="soft-btn" data-page="admin">پنل مدیریت</button>
           <button class="soft-btn" data-page="settings">تنظیمات و نصب</button>
         </div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>window.LEAGUE_CONFIG={"url":"https://tzcmwolpvoygelavuxwz.supabase.co","anonKey":"sb_publishable_hMB2y-crpSpao8340NlDTQ_XrzVu_0j"};</script><script src="/league-pro.js?v=5-v7-weekly-duo"></script><script src="league-next-expansion.js?v=7-system-theme"></script><script src="/league-survey-results.js?v=1"></script><script src="league-next-contracts.js?v=1"></script><script src="league-next-motion.js?v=9-adaptive"></script><script src="league-next.js?v=16-dashboard-weekly"></script><script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>window.LEAGUE_CONFIG={"url":"https://tzcmwolpvoygelavuxwz.supabase.co","anonKey":"sb_publishable_hMB2y-crpSpao8340NlDTQ_XrzVu_0j"};</script><script src="/league-pro.js?v=5-v7-weekly-duo"></script><script src="league-next-expansion.js?v=8-notice-refresh"></script><script src="/league-survey-results.js?v=1"></script><script src="league-next-contracts.js?v=1"></script><script src="league-next-motion.js?v=9-adaptive"></script><script src="league-next.js?v=17-dashboard-layout"></script><script>
     const pages = {
       dashboard: {label:'داشبورد', el:'dashboardPage'},
       table: {label:'جدول لیگ', el:'tablePage'},
@@ -744,6 +744,10 @@ body::before{background:#166a65;opacity:.23;filter:blur(70px)}body::after{backgr
         </div>
       `).join('');
 
+      const compactStats=stats.slice(2);
+      $('#dashboardDesktopMetrics').innerHTML=compactStats.map(s=>'<span class="badge"><span>'+esc(s.icon)+' '+esc(s.title)+'</span><b>'+toFaDigits(s.value)+(s.suffix?' '+esc(s.suffix):'')+'</b></span>').join('');
+      const budgetRows=league.teams.map(t=>({name:t.name,value:Math.max(0,budgetNumber(t.budget))})).sort((a,b)=>b.value-a.value),maxBudget=Math.max(0,...budgetRows.map(t=>t.value));
+      $('#dashboardBudgetBars').innerHTML=budgetRows.map(t=>{const progress=maxBudget?100*t.value/maxBudget:0;return '<div class="ln-budget-row"><div class="ln-budget-head"><b>تیم '+esc(t.name)+'</b><strong>'+toFaDigits(t.value)+' میلیون</strong></div><div class="pro-track" role="progressbar" aria-label="بودجه تیم '+esc(t.name)+'" aria-valuemin="0" aria-valuemax="'+(maxBudget||1)+'" aria-valuenow="'+t.value+'"><span style="width:'+progress+'%;background:'+teamColor(t.name)+'"></span></div></div>'}).join('');
       $('#dashboardStandings').innerHTML = league.teams.map(t=>championshipCard(t)).join('');
       $('#captainsList').innerHTML = league.captains.map(c=>`
         <div class="captain-card">
@@ -982,7 +986,7 @@ const online=!!(config.url&&config.anonKey&&window.supabase);
 const preview=!!window.LEAGUE_PREVIEW;
 const fields=[['name','نام بازیکن'],['nickname','لقب فوتبالی'],['number','شماره پیراهن','number'],['team','تیم فعلی','team'],['position','پست اصلی'],['secondPosition','پست دوم'],['foot','پای تخصصی','foot'],['joined','تاریخ ورود به لیگ'],['price','قیمت فعلی (میلیون تومان)','price'],['contract','نوع قرارداد (سابقه قدیمی)','contract'],['firstTeam','اولین تیم در لیگ'],['previous','تیم‌های قبلی','textarea'],['biggestTransfer','گران‌ترین انتقال (میلیون تومان)','price'],['lastTransfer','تاریخ آخرین انتقال'],['captainHistory','سابقه کاپیتانی'],['cups','تعداد جام‌های کسب‌شده','number'],['goals','گل‌های قبلی (پیش از ثبت گل‌زن‌ها)','number']];
 function rebuild(){league=copy(state.league);league.players=league.players.map(p=>{const a={...p,...(state.profiles[p.id]||{}),id:p.id};const base=Number(a.goals);a.goalTotal=(Number.isSafeInteger(base)&&base>=0?base:0)+recordedGoals(a.id);a.priceText=a.price===''?'ثبت نشده':toFaDigits(a.price)+' میلیون';return a});league.teams.sort((a,b)=>b.points-a.points);league.teams.forEach((t,i)=>{t.rank=i+1;t.players=league.players.filter(p=>p.team===t.name).map(p=>p.name)});league.meta.currentPlayersCount=state.league.meta.currentPlayersCount=league.players.length||state.league.meta.currentPlayersCount;}
-function renderAll(){void syncAssistantNav();rebuild();renderBasics();renderDashboardStats();renderTable();renderMatches();renderTeams();renderProFeatures();renderFavoriteTeam();renderPlayers();renderGoalLeaders();renderTransfers();renderRules();renderExtra();$('#budgetSummary').textContent=league.teams.map(t=>t.name+' : '+t.budget).join(' | ');renderMarketNav();if(location.hash.startsWith('#market'))renderMarketPage();if(location.hash.startsWith('#analytics'))renderExpansionStats();if(c47route()==='contracts'||c47route()==='profile'||c47route()==='contract')void c47Load();window.LeagueNext?.refresh();}
+function renderAll(){void syncAssistantNav();rebuild();renderBasics();renderDashboardStats();renderTable();renderMatches();renderTeams();renderProFeatures();renderFavoriteTeam();renderPlayers();renderGoalLeaders();renderTransfers();renderRules();renderExtra();$('#budgetSummary').textContent=league.teams.map(t=>t.name+' : '+t.budget).join(' | ');renderMarketNav();if(location.hash.startsWith('#market'))renderMarketPage();if(location.hash.startsWith('#analytics'))renderExpansionStats();if(c47route()==='contracts'||c47route()==='profile'||c47route()==='contract')void c47Load();window.LeagueNext?.refresh();if(!preview)void refreshNotices();}
 function renderPlayers(){ $('#removedPlayers').innerHTML=league.removedPlayers.map(p=>`<div class="rule-item"><h4>${esc(p.name)}</h4><p>قیمت پایه تاریخی: ${esc(p.price)}<br>${esc(p.note)}</p></div>`).join('');$('#playerStatus').innerHTML=league.statuses.map(p=>`<div class="rule-item"><h4>${esc(p.title)}</h4><p>${esc(p.text)}</p></div>`).join('');applyPlayerFilter(); }
 function applyPlayerFilter(){const q=$('#playerSearch').value.trim(),team=$('#teamFilter').value;const list=league.players.filter(p=>(!q||[p.name,p.nickname,p.position].some(x=>String(x||'').includes(q)))&&(team==='all'||p.team===team));$('#playersGrid').innerHTML=list.length?list.map(p=>`<div class="market-player-wrap"><button class="player-card ln-player-card" data-profile="${esc(p.id)}"><div class="player-top"><div class="avatar">${esc(p.name.charAt(0))}</div><div><h4>${esc(p.name)}</h4><div class="muted">${esc(p.team)} · ${display(p.position)}</div></div></div><div class="price">${esc(p.priceText)} تومان</div><div class="meta">⚽ گل: ${toFaDigits(p.goalTotal)} · جام: ${display(p.cups)} · مشاهده پرونده ←</div></button>${marketPlayerControl(p)}</div>`).join(''):`<div class="empty">${!league.players.length?'پرونده‌ها هنوز برای انتشار عمومی تأیید نشده‌اند.':'بازیکنی پیدا نشد.'}</div>`;$$('[data-profile]').forEach(b=>b.onclick=()=>navigate('profile/'+b.dataset.profile));marketBind($('#playersGrid'));window.LeagueNext?.animatePlayers()}
 function renderTeams(){$('#teamsGrid').innerHTML=league.teams.map(t=>`<div class="team-card glass card pro-team-card"><div class="pro-team-banner">${teamCrest(t.name)}<span>رتبه ${toFaDigits(t.rank)}</span></div><div class="section-title"><div><h3><button type="button" class="league-table-link" data-team-detail="${esc(t.name)}">تیم ${esc(t.name)} ←</button></h3><p>کاپیتان: ${esc(t.captain)}</p></div><span class="tag">${toFaDigits(t.points)} امتیاز</span></div><div class="meta">بودجه: ${esc(t.budget)}</div><div class="profile-stat" style="margin:10px 0"><span class="muted">🏆 تعداد جام‌ها</span><b>${esc(teamCupDisplay(t))}</b>${admin?'<button class="soft-btn" data-edit-team-cups="'+esc(t.name)+'" type="button">ویرایش پرونده تیم</button>':''}</div>${formChips(t.name)}<div class="chips">${league.players.filter(p=>p.team===t.name).map(p=>`<button class="chip soft-btn" data-profile="${esc(p.id)}">${esc(p.name)}</button>`).join('')}</div></div>`).join('');$('#teamsGrid').querySelectorAll('[data-team-detail]').forEach(b=>b.onclick=()=>navigate(teamDetailRoute(b.dataset.teamDetail)));$('#teamsGrid').querySelectorAll('[data-profile]').forEach(b=>b.onclick=()=>navigate('profile/'+b.dataset.profile));$('#teamsGrid').querySelectorAll('[data-edit-team-cups]').forEach(b=>b.onclick=()=>navigate(teamDetailRoute(b.dataset.editTeamCups)+'/edit'))}
@@ -1077,7 +1081,7 @@ function attachConnectionEvents(){
 function startConnectionTimers(){
  if(!online||connectionTimersStarted)return;connectionTimersStarted=true;
  setInterval(pollMarket,12000);startNoticeTimers();setInterval(()=>{if(!document.hidden)updateKickoffCountdown()},1000);
- setInterval(async()=>{if(admin||busy||passwordSetup||authWorking||document.hidden||marketRefreshing||connectionRefreshing||connectionOffline()||location.hash.startsWith('#admin'))return;try{const old=revision;await fetchState();if(old!==revision){renderAll();routePage()}}catch{}},20000);
+ setInterval(async()=>{if((admin&&!['','#dashboard'].includes(location.hash))||busy||passwordSetup||authWorking||document.hidden||marketRefreshing||connectionRefreshing||connectionOffline()||location.hash.startsWith('#admin'))return;try{const old=revision;await fetchState();if(old!==revision){renderAll();routePage();void refreshNotices()}}catch{}},20000);
 }
 async function refreshMarket(){
  if(!online||!client){marketData=emptyMarket();marketAvailable=false;return false}
