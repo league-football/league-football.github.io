@@ -124,6 +124,11 @@ function init(pages){
  const common=hubs.map(h=>navButton(h.id,h.title,h.icon,h.id==="transferCenter"?'<span class="market-unread" hidden></span>':"")).join("");
  nav.innerHTML=navButton("dashboard","داشبورد","home")+'<div class="ln-nav-heading">دسترسی سریع</div>'+navButton("table","جدول لیگ","table")+navButton("matches","بازی‌ها","ball")+navButton("players","بازیکنان","users")+'<div class="ln-nav-heading">مراکز لیگ</div>'+common+'<div class="ln-nav-heading">مدیریت</div>'+navButton("admin","پنل مدیریت","settings");
  more.innerHTML=common+navButton("admin","پنل مدیریت","settings");
+ const assistantNav='<a class="soft-btn" data-assistant-nav href="/assistant/" hidden style="display:none;text-align:center">🤖 LEAGUE AI | دستیار لیگ</a>';
+ nav.insertAdjacentHTML("beforeend",assistantNav);more.insertAdjacentHTML("afterbegin",assistantNav);
+ const accountGrid=q("#accountCenterPage .ln-hub-grid");
+ if(accountGrid)accountGrid.insertAdjacentHTML("afterbegin",linkCard(["LEAGUE AI","/assistant/","help","صفحه اختصاصی گفت‌وگو با دستیار هوشمند لیگ"]).replace('<a class="ln-card"','<a class="ln-card" data-assistant-nav hidden style="display:none"'));
+ q(".top-actions").insertAdjacentHTML("afterbegin",'<a class="soft-btn" data-assistant-nav href="/assistant/" hidden style="display:none" aria-label="دستیار هوشمند لیگ">🤖 AI</a>');
  const mobile=q("#mobileNav"),map={dashboard:["home","خانه"],table:["table","جدول لیگ"],matches:["ball","بازی‌ها"],players:["users","بازیکنان"]};
  for(const b of all("[data-page]",mobile)){const m=map[b.dataset.page];if(m)b.innerHTML=icon(m[0])+"<span>"+m[1]+"</span>"}
  q("#moreBtn").innerHTML=icon("menu")+"<span>بیشتر</span>";
@@ -133,6 +138,7 @@ function init(pages){
  const dash=q("#dashboardPage");
  const quick=document.createElement("div");quick.className="ln-quick";quick.innerHTML=[["table","table","جدول لیگ"],["matches","ball","مسابقات"],["players","users","بازیکنان"],["transferCenter","transfer","نقل‌وانتقالات"]].map(([r,i,t])=>'<a href="#'+r+'">'+icon(i)+'<span>'+t+'</span></a>').join("");
  dash.prepend(quick);
+ dash.insertAdjacentHTML("afterbegin",'<a class="ln-card" data-assistant-nav href="/assistant/" hidden style="display:none"><div class="ln-card-head"><span class="ln-card-icon">🤖</span></div><h3>LEAGUE AI</h3><p>صفحه مستقل دستیار هوشمند لیگ؛ گفت‌وگو و تحلیل آمار رسمی</p><div class="ln-card-foot"><span>ورود به دستیار</span>'+icon("arrow")+'</div></a>');
  const hero=q(".hero",dash);if(hero)hero.insertAdjacentHTML("afterend",'<section class="card glass" id="lnDashboardNotices"><div class="section-title"><h3>اطلاعیه‌های مهم</h3><a class="soft-btn" href="#notices">مشاهده همه</a></div><div id="lnNoticeSummary"><p class="muted">در انتظار دریافت اطلاعیه‌ها…</p></div></section>');
  const standing=q("#tablePage .section-title");if(standing)standing.insertAdjacentHTML("afterend",'<p class="ln-data-stamp" id="lnTableStamp" aria-live="polite"></p><p class="ln-scroll-hint">برای دیدن همه ستون‌ها، جدول را افقی پیمایش کنید.</p>');
  const loading=document.createElement("section");loading.id="lnInitialLoading";loading.className="ln-loading";loading.setAttribute("role","status");loading.innerHTML='<p>در حال دریافت اطلاعات رسمی لیگ…</p><div class="ln-skeleton-row" aria-hidden="true"><span></span><span></span><span></span></div><div class="ln-skeleton-table" aria-hidden="true"><span class="ln-skeleton-line"></span><span class="ln-skeleton-line"></span><span class="ln-skeleton-line"></span></div>';
