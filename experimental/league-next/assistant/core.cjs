@@ -33,8 +33,11 @@ if(/خبر|اخبار/.test(q)){return[data.news.length?data.news.slice(-5).reve
 
 const intents=Object.freeze({goals:"بهترین گل زن لیگ",assists:"بهترین پاسور لیگ",points:"جدول امتیاز تیم ها",budgets:"جدول بودجه تیم ها",matches:"نتایج مسابقات",statistics:"چند مسابقه",rules:"قوانین بازی",draw:"قرعه کشی",news:"اخبار لیگ",referee:"عضویت در داوران",support:"پشتیبانی و ارتباطات"});
 function safeQuestion(q){return typeof q==="string"&&q.trim().length>0&&q.length<=400&&!/رمز|پسورد|گذرواژه|شماره (تلفن|موبایل|تماس)|شماره اش|آدرس (خانه|منزل)|ایمیل|نظرسنجی|جواب خصوصی|اطلاعات شخصی|کد ملی|توکن|کلید (سرور|api)|سرویس رول|گزارش خصوصی|خودکشی|خودزنی|مواد مخدر|شرط بندی|قمار|پورن|سلاح|تفنگ/i.test(norm(q))}
+const approvedPhrases=Object.freeze({"g1":"آقای گل کیه","g2":"گلای این هفته چیه","g3":"کی بیشتر گل زده","a1":"پاس گل کی بیشتره","a2":"پاسور برتر کیه","p1":"کی صدر جدوله","p2":"وضعیت جدول چطوره","b1":"کی پول بیشتری داره","b2":"بودجه ها چقدره","m1":"بازی ها چی شدن","m2":"نتیجه ها چطوره","s1":"چند تا بازی کردیم","r1":"مقررات چیه","d1":"قرعه چی شد","n1":"چه خبر از لیگ","f1":"چجوری داور بشم","c1":"با کی ارتباط بگیرم"});
+const phraseId=q=>Object.keys(approvedPhrases).find(k=>norm(approvedPhrases[k])===norm(q))||null;
+function applyApproved(map,rows){if(!(map instanceof Map)||!rows||typeof rows!=="object")return;for(const [id,intent] of Object.entries(rows)){if(Object.hasOwn(approvedPhrases,id)&&Object.hasOwn(intents,intent))rememberIntent(map,approvedPhrases[id],intent)}}
 function rememberIntent(map,q,intent){if(!(map instanceof Map)||!safeQuestion(q)||!Object.hasOwn(intents,intent))return false;if(map.size>=100&&!map.has(norm(q)))map.delete(map.keys().next().value);map.set(norm(q),intent);return true}
 function learnedQuestion(map,q){if(!safeQuestion(q))return q;const v=map.get(norm(q));if(!Object.hasOwn(intents,v))return q;const suffix=/هفته جاری|این هفته/.test(norm(q))?" این هفته":/کل |تمام دوران|همه زمان/.test(norm(q))?" کل تاریخ لیگ":/آرشیو|تاریخی/.test(norm(q))?" آرشیو تاریخی":"";return intents[v]+suffix}
 function modelQuestion(q,plan){if(!safeQuestion(q)||!plan||!Object.hasOwn(intents,plan.intent)||!["current","week","all","archive","auto"].includes(plan.period))return null;return {question:intents[plan.intent],period:plan.period}}
 
-if(typeof module!=="undefined")module.exports={sanitize,solve,rememberIntent,learnedQuestion,modelQuestion,safeQuestion};
+if(typeof module!=="undefined")module.exports={sanitize,solve,rememberIntent,learnedQuestion,modelQuestion,safeQuestion,phraseId,applyApproved};

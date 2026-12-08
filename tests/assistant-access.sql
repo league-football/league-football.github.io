@@ -40,3 +40,23 @@ select public.qa_ok(jsonb_array_length(public.league_assistant_snapshot_v1()#>'{
 select public.qa_ok(public.league_assistant_snapshot_v1()#>'{state,profiles}'='{}'::jsonb,'unpublished profiles hidden');
 reset role;
 select public.qa_ok(not has_function_privilege('anon','public.league_assistant_snapshot_v1()','EXECUTE'),'anonymous grant removed');
+
+-- Durable reviewed phrase learning; no raw questions or contributor identity.
+set role anon;
+select public.qa_denied('select public.league_assistant_learning_v1(''list'',''{}'')','anonymous learning denied');
+reset role;
+set role authenticated;
+select public.qa_login(3);
+select public.qa_ok(public.league_assistant_learning_v1('suggest','{"phrase":"g2","intent":"goals"}')->>'status'='pending','player suggestion queued');
+select public.qa_ok(public.league_assistant_learning_v1('suggest','{"phrase":"g2","intent":"goals"}')->>'status'='pending','duplicate suggestion idempotent');
+select public.qa_ok(public.league_assistant_snapshot_v1()->'approved_phrases'='{}'::jsonb,'unreviewed correction not used');
+select public.qa_denied('select public.league_assistant_learning_v1(''approve'',''{"phrase":"g2","intent":"goals"}'')','player cannot approve');
+select public.qa_denied('select public.league_assistant_learning_v1(''list'',''{}'')','player cannot view review queue');
+select public.qa_login(1,true);
+select public.qa_ok(jsonb_array_length(public.league_assistant_learning_v1('list','{}')->'items')=1,'manager sees generic suggestion only');
+select public.qa_ok(public.league_assistant_learning_v1('approve','{"phrase":"g2","intent":"goals"}')->>'status'='approved','manager approves correction');
+select public.qa_login(5);
+select public.qa_ok(public.league_assistant_snapshot_v1()#>>'{approved_phrases,g2}'='goals','approved correction shared across accounts');
+reset role;
+select public.qa_ok(not has_table_privilege('authenticated','league_ops.assistant_phrase_review','SELECT'),'review table private');
+select public.qa_ok((select count(*)=1 from league_ops.assistant_phrase_review),'only generic phrase persisted');

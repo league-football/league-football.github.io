@@ -37,3 +37,10 @@ for(let i=0;i<1000;i++){
 console.log("1000 generated goal/budget scenarios passed");
 const {rememberIntent,learnedQuestion,modelQuestion,safeQuestion}=require("../experimental/league-next/assistant/core.cjs");
 const learned=new Map();assert.equal(rememberIntent(learned,"گلای این هفته چیه","goals"),true);assert.equal(learnedQuestion(learned,"گلای این هفته چیه"),"بهترین گل زن لیگ این هفته");assert.equal(rememberIntent(learned,"رمز مدیر","goals"),false);assert.equal(rememberIntent(learned,"یه سوال","delete"),false);assert.equal(modelQuestion("سوال",{intent:"goals",period:"week"}).period,"week");assert.equal(modelQuestion("رمز مدیر",{intent:"goals",period:"week"}),null);assert.equal(modelQuestion("سوال",{intent:"unknown",period:"week"}),null);console.log("7 learning and plan checks passed");
+const {phraseId,applyApproved}=require("../experimental/league-next/assistant/core.cjs");
+assert.equal(phraseId("آقای گل کیه؟"),"g1");
+assert.equal(phraseId("اسم یک بازیکن"),null);
+const shared=new Map();applyApproved(shared,{g2:"goals",fake:"goals",g1:"delete"});
+assert.equal(shared.size,1);assert.equal(learnedQuestion(shared,"گلای این هفته چیه"),"بهترین گل زن لیگ این هفته");
+assert.equal(learnedQuestion(shared,"اسم یک بازیکن"),"اسم یک بازیکن");
+console.log("5 persistent learning reader checks passed");
