@@ -60,7 +60,7 @@ const no=/(?:بودجه (?:مهم|محدودیت) (?:نیست|نبود|ندار�
 const yes=!no&&(/(?:در حد بودجه|در اندازه بودجه|با بودجه|داخل بودجه|توی بودجه|در محدوده بودجه|متناسب با بودجه|بودجه مهمه|بودجه مهم است|فقط ارزون|فقط ارزان)/.test(t)||/^(?:اره|آره|بله|بلی|آری|اوکی|حتما|حتماً|موافقم|باشه|are|yes|bale)(?:$| )/.test(t));
 const stated=data.teams.find(x=>norm(x.name)&&t.split(" ").includes(norm(x.name))),more=/^(?:بازم|بیشتر|دیگه کی|گزینه دیگه|گزینه های دیگه|یکی دیگه|پیشنهاد دیگه|دوباره)(?:$| )/.test(t);
 const followRole=!!role&&!/بهترین|آمار|گل های|چند گل|قانون|نتیجه|چند بازی/.test(t)&&(t.length<70||action);
-if(named||(!request&&!(old&&(yes||no||followRole||more||stated))))return null;
+if(named||(!request&&!(old&&(yes||no||followRole||more||(stated&&old.phase==="team")))))return null;
 const team=stated||data.teams.find(x=>x.name===teamChoice)||data.teams.find(x=>x.name===old?.team);
 const same=!!old&&(!old.team||team?.name===old.team),currentRole=role||(same?old.role:"");let within=same?old.within:null;
 if(no)within=false;else if(yes)within=true;
