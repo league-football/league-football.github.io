@@ -240,3 +240,16 @@ html[data-league-next] .pro-match .pro-crest b{position:relative;line-height:1;w
 html[data-league-next][data-theme=light] :where(.primary-action,.sv-primary,.button:not(.secondary),.support-actions a){background:#245d96!important;color:#fff!important;border-color:#245d96!important}
 
 @media(max-width:355px){html[data-league-next=main] .top-league-logo{width:40px;height:40px}html[data-league-next=main] .top-actions{gap:4px}}
+
+/* Wide dashboard: fill the introduction's open space with the live weekly card. */
+@media(min-width:1101px){
+ html[data-league-next=main] #dashboardHero{grid-template-columns:minmax(0,1.4fr) minmax(0,.95fr);align-items:start;gap:18px}
+ html[data-league-next=main] #dashboardHeroMain{min-width:0;display:grid;align-content:start;gap:12px}
+ html[data-league-next=main] #dashboardHeroMain>.hero-badges{margin-top:0}
+ html[data-league-next=main] #dashboardHeroMain>#dashboardWeeklyCard{margin-top:4px;padding:14px;min-width:0}
+ html[data-league-next=main] #dashboardWeeklyCard .section-title{gap:8px;margin-bottom:10px}
+ html[data-league-next=main] #dashboardWeeklyCard .section-title p{font-size:12px;line-height:1.6}
+ html[data-league-next=main] #dashboardWeeklyCard .lm-weekly-nav{margin-top:9px}
+ html[data-league-next=main] #dashboardInfoGrid.ln-weekly-relocated{grid-template-columns:minmax(0,1fr)}
+ html[data-league-next=main] #dashboardInfoGrid.ln-weekly-relocated #captainsList{grid-template-columns:repeat(3,minmax(0,1fr))}
+}

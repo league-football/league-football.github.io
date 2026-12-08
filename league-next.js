@@ -135,6 +135,13 @@ function init(pages){
  q(".top-actions").insertAdjacentHTML("afterbegin",'<button class="soft-btn" type="button" data-page="accountCenter" aria-label="حساب کاربری">'+icon("user")+'</button>');
  const shortcut=q("#appSettingsShortcut");if(shortcut)shortcut.innerHTML=icon("settings");
  const dash=q("#dashboardPage");
+ // Keep a single live match carousel; move the whole card, including its controls.
+ const heroMain=q("#dashboardHeroMain"),weeklyCard=q("#dashboardWeeklyCard"),infoGrid=q("#dashboardInfoGrid");
+ if(heroMain&&weeklyCard&&infoGrid&&window.matchMedia){
+  const wide=window.matchMedia("(min-width:1101px)");
+  const layoutWeekly=()=>{const target=wide.matches?heroMain:infoGrid;if(weeklyCard.parentElement!==target){if(wide.matches)target.append(weeklyCard);else target.prepend(weeklyCard)}infoGrid.classList.toggle("ln-weekly-relocated",wide.matches);};
+  layoutWeekly();if(wide.addEventListener)wide.addEventListener("change",layoutWeekly);else wide.addListener?.(layoutWeekly);
+ }
  const quick=document.createElement("div");quick.className="ln-quick";quick.innerHTML=[["table","table","جدول لیگ"],["matches","ball","مسابقات"],["players","users","بازیکنان"],["transferCenter","transfer","نقل‌وانتقالات"]].map(([r,i,t])=>'<a href="#'+r+'">'+icon(i)+'<span>'+t+'</span></a>').join("");
  dash.prepend(quick);
  const hero=q(".hero",dash);if(hero)hero.insertAdjacentHTML("afterend",'<section class="card glass" id="lnDashboardNotices"><div class="section-title"><h3>اطلاعیه‌های مهم</h3><a class="soft-btn" href="#notices">مشاهده همه</a></div><div id="lnNoticeSummary"><p class="muted">در انتظار دریافت اطلاعیه‌ها…</p></div></section>');
