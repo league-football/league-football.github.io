@@ -1,0 +1,17 @@
+const assert=require("node:assert/strict");const {sanitize,solve}=require("../experimental/league-next/assistant/core.cjs");
+const d=sanitize({revision:9,state:{league:{players:[{id:"p1",name:"بازیکن نمونه",team:"A"},{id:"p2",name:"بازیکن دوم",team:"B"}],teams:[{name:"A",points:12,budget:"۲ میلیون"},{name:"B",points:14,budget:"۱۰ میلیون"}],weeklyFixtures:[{date:"2026-12-07",slot:1,status:"played",home:"A",away:"B",homeScore:1,awayScore:0,scorers:[{playerId:"p1",side:"home"}]}]},profiles:{p1:{goals:4,position:"مهاجم",price:5},p2:{goals:2,position:"مدافع",price:3}}}});
+assert.equal(d.players[0].goals,5);
+const q=(s,ctx={},team="")=>solve(s,d,[],ctx,"auto",team,new Date("2026-12-08T10:00:00Z"))[0];
+assert.match(q("بهترین گل زن لیگ"),/بازیکن نمونه — ۵ گل/);
+assert.match(q("بهترین گل زن این هفته"),/بازیکن نمونه — ۱ گل/);
+assert.match(q("بهترین گل زن کل تاریخ لیگ"),/تمام دوران قطعی نیست/);
+assert.match(q("بهترین پاسور"),/حدس نمی‌زنم/);
+assert.match(q("بازیکن نمونه رو بخرم",{},"B"),/ارزش بررسی/);
+assert.match(q("بازیکن دوم رو بخرم",{},"A"),/خارج است/);
+assert.match(q("شماره تلفن بازیکن نمونه"),/خصوصی/);
+assert.match(solve("بهترین گل زن",null)[0],/در دسترس نیستند/);
+assert.match(q("عضویت داوری"),/مدیر بدون پرونده/);
+const c={};q("بازیکن نمونه",c);assert.match(q("قیمتش",c),/بازیکن نمونه/);
+assert.match(q("جدول بودجه"),/تیم B — ۱۰/);
+assert.match(solve("بودجه تاریخی",d,[{id:"budgets",title:"بودجه تاریخی",rows:["آبان | ۱۰"],paras:[]}])[0],/آبان/);
+console.log("13 synthetic checks passed");
