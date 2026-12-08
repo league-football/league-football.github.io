@@ -151,8 +151,8 @@ html[data-league-next=standalone] .ln-standalone-tools button{width:auto;margin:
  html[data-league-next] :where(.stats-tabs,.market-tabs){gap:5px}
 }
 @media(max-width:355px){.ln-hub-grid{grid-template-columns:minmax(0,1fr)}.ln-card{min-height:130px}}
-@media(prefers-reduced-motion:no-preference){.ln-skeleton-row span:after,.ln-skeleton-line:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,#ffffff0c,transparent);animation:ln-skeleton 1.5s linear infinite}@keyframes ln-skeleton{from{transform:translateX(-100%)}to{transform:translateX(100%)}}.ln-card:hover{transform:translateY(-2px)}.ln-toast{animation:ln-in 200ms ease both}@keyframes ln-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}}
-@media(prefers-reduced-motion:reduce){html[data-league-next] *,html[data-league-next] *:before,html[data-league-next] *:after{animation-duration:0s!important;transition-duration:0s!important;scroll-behavior:auto!important}}
+@media all{.ln-skeleton-row span:after,.ln-skeleton-line:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,#ffffff0c,transparent);animation:ln-skeleton 1.5s linear infinite}@keyframes ln-skeleton{from{transform:translateX(-100%)}to{transform:translateX(100%)}}.ln-card:hover{transform:translateY(-2px)}.ln-toast{animation:ln-in 200ms ease both}@keyframes ln-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}}
+
 @media print{html[data-league-next] body{background:white!important;color:black!important}.ln-preview,.ln-standalone-tools,.ln-toast,.ln-scroll-hint{display:none!important}}
 
 .ln-hub-gold .ln-hub-emblem{color:var(--ln-gold)}
@@ -161,8 +161,8 @@ html[data-league-next] #tableBody tr:first-child td:first-child{color:var(--ln-g
 html[data-league-next] .ln-crumb .ln-icon{width:12px;height:12px}
 html[data-league-next] .notice-entry{display:flex;align-items:center;text-align:right;padding:10px 12px;margin:6px 0}
 html[data-league-next] .notice-entry span{display:grid;gap:3px}
-@media(prefers-reduced-motion:no-preference){html[data-league-next] .lm-v7-fallback{animation-duration:280ms!important}}
-@media(prefers-reduced-motion:no-preference){
+@media all{html[data-league-next] .lm-v7-fallback{animation-duration:280ms!important}}
+@media all{
  html[data-league-next] .more-menu.open,html[data-league-next] .more-menu.open>button,html[data-league-next] .more-menu.open>a,html[data-league-next] .lm-fallback{animation-duration:220ms!important;animation-delay:0ms!important}
  html[data-league-next] .progress>span,html[data-league-next] .pro-track>span{animation-duration:650ms!important;animation-delay:0ms!important}
  html[data-league-next] .lm-weekly-css .lm-weekly-flap{animation-duration:850ms!important}
@@ -184,8 +184,8 @@ html[data-league-next] .notice-entry span{display:grid;gap:3px}
 /* Official card markup and responsive dimensions inherit the existing site rules. */
 html[data-league-next] #playersGrid .player-card{min-width:0;color:var(--ink);background:rgba(178,224,230,.055);border-color:#bdefff20;border-radius:22px;box-shadow:none}
 html[data-league-next][data-theme=light] #playersGrid .player-card{background:var(--ln-panel);border-color:var(--ln-line)}
-@media(prefers-reduced-motion:no-preference){.ln-player-card.ln-card-enter{animation:lnPlayerEnter 220ms cubic-bezier(.2,.7,.2,1) both}@keyframes lnPlayerEnter{from{opacity:.35;transform:translate3d(0,8px,0)}to{opacity:1;transform:none}}}
-@media(prefers-reduced-motion:reduce){.ln-player-card{animation:none!important;transition:none!important}}
+@media all{.ln-player-card.ln-card-enter{animation:lnPlayerEnter 220ms cubic-bezier(.2,.7,.2,1) both}@keyframes lnPlayerEnter{from{opacity:.35;transform:translate3d(0,8px,0)}to{opacity:1;transform:none}}}
+
 
 /* Match official player-card dimensions, independently of the rest of the Next layout.
    Original shell: viewport minus 300px sidebar and 24px main padding, max 1320px.
@@ -316,3 +316,6 @@ html[data-league-next=main] #seasonProgress .pro-chart{max-height:none;width:100
 #seasonProgress .pro-chart-tip{position:absolute;top:4px;right:4px;max-width:90%;pointer-events:none;background:var(--ln-panel,#fff);color:var(--ln-text,#152639);border:1px solid var(--ln-line,#abc);border-radius:10px;padding:8px 11px;font-size:12px;line-height:1.8;white-space:pre-line;box-shadow:0 3px 12px #0001}
 #seasonProgress .pro-chart-tip[hidden]{display:none}
 html[data-league-next=main] .captain-card .captain-name{color:var(--ln-text)!important}
+
+@media(min-width:1101px){html[data-league-next=main] #dashboardRaceColumn{grid-template-rows:auto minmax(min-content,1fr);align-content:stretch;align-items:stretch}html[data-league-next=main] #dashboardBudgetCard{display:flex!important;flex-direction:column}html[data-league-next=main] #dashboardBudgetBars{flex:1;align-content:space-evenly}}
+html[data-league-next][data-motion-preference=off] *,html[data-league-next][data-motion-preference=off] *::before,html[data-league-next][data-motion-preference=off] *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}

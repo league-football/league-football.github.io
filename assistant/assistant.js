@@ -77,7 +77,7 @@ const languageAliases=[["bazikon mikh ?am|bazikon mikham|bazikon mikhaham|baziko
 
 function friendlyQuestion(s){let q=norm(s);if(!safeQuestion(q))return q;if(langCache.has(q))return langCache.get(q);const key=q;q=q.replace(/[\u064b-\u065f\u0670ـ]/g,"").replace(/[ۀة]/g,"ه").replace(/[أإ]/g,"ا");for(const [r,v] of languageAliases)q=q.replace(r,v);q=baseFriendlyQuestion(q.replace(/\s+/g," ").trim());if(langCache.size>=4096)langCache.clear();langCache.set(key,q);return q}
 function recommendation(q,data,ctx,teamChoice){const t=friendlyQuestion(q);if(!safeQuestion(q)||!data)return null;const role=positionKind(t),old=ctx.recruit,explicit=explicitRecruitBudget(q);
-const action=/(?:می ?خوام|می ?خواهم|میخام|پیشنهاد|معرفی|بخر|خرید|جذب|لازم|نیاز|دنبال|می ?خواد|مناسب)/.test(t);
+const action=/(?:می ?خوام|می ?خواهم|میخام|پیشنهاد|معرفی|بخر|خرید|جذب|لازم|نیاز|دنبال|می ?خواد|مناسب|بده|بگو|نشون بده)/.test(t);
 const named=data.players.some(x=>x.name&&norm(x.name).length>=3&&(" "+t+" ").includes(" "+norm(x.name)+" "));
 const request=!named&&(((/بازیکن|پست/.test(t)||!!role)&&action)||/^(?:کیو بخرم|کی رو بخرم|پیشنهاد خرید|بازیکن برای تیمم|برای تیمم بازیکن)$/.test(t));
 const no=/(?:بودجه (?:مهم|محدودیت) (?:نیست|نبود|نداره|نباشه)|بودجه.{0,15}اهمیت نداره|بدون محدودیت|بدون بودجه|محدودیت بودجه ندارم|فرقی نداره|فرقی نمی کنه|هر قیمتی|هر قیمت|نامحدود)/.test(t)||/^(?:نه|خیر|na|no)(?:$| )/.test(t);
