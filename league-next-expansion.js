@@ -253,16 +253,16 @@ async function reviewAct(args,form){
 
 /* Device-local appearance preference, install prompt, no cached private data. */
 const themeKey='league-theme-v1';
-let deferredInstall=null,themeChoice='dark';
+let deferredInstall=null,themeChoice='system';
 function exTheme(value,systemDark){return value==='light'?'light':value==='system'?(systemDark?'dark':'light'):'dark'}
-function exThemeRead(){try{const v=localStorage.getItem(themeKey);return ['dark','light','system'].includes(v)?v:'dark'}catch{return 'dark'}}
-function applyLeagueTheme(v){themeChoice=['dark','light','system'].includes(v)?v:'dark';const dark=typeof matchMedia==='function'?matchMedia('(prefers-color-scheme: dark)').matches:true,actual=exTheme(themeChoice,dark);document.documentElement.dataset.theme=actual;const meta=document.querySelector('meta[name=theme-color]');if(meta)meta.content=actual==='dark'?'#0b1720':'#eef5f1';try{localStorage.setItem(themeKey,themeChoice)}catch{}}
+function exThemeRead(){return window.LeagueTheme?.read()||'system'}
+function applyLeagueTheme(v){themeChoice=['dark','light','system'].includes(v)?v:'system';window.LeagueTheme?.set(themeChoice);const s=$('#themePreference');if(s)s.value=themeChoice}
 function renderAppSettings(){const select=$('#themePreference'),install=$('#installLeagueApp'),status=$('#appInstallStatus');if(!select||!install||!status)return;select.value=themeChoice;select.onchange=()=>applyLeagueTheme(select.value);
  const standalone=(typeof matchMedia==='function'&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
  install.disabled=standalone;install.textContent=standalone?'برنامه در حالت نصب‌شده اجرا می‌شود':'نصب برنامه لیگ';
  install.onclick=async()=>{if(!deferredInstall){status.textContent='از گزینه نصب یا افزودن به صفحه اصلی در منوی مرورگر استفاده کنید.';return}try{const p=deferredInstall;deferredInstall=null;await p.prompt();const r=await p.userChoice;status.textContent=r.outcome==='accepted'?'درخواست نصب پذیرفته شد.':'نصب لغو شد.'}catch{status.textContent='نصب از این مرورگر در دسترس نیست.'}};
 }
-function attachAppTools(){applyLeagueTheme(exThemeRead());const shortcut=$('#appSettingsShortcut');if(shortcut)shortcut.onclick=()=>navigate('settings');if(typeof matchMedia==='function'){const media=matchMedia('(prefers-color-scheme: dark)');media.addEventListener?.('change',()=>{if(themeChoice==='system')applyLeagueTheme('system')})}
+function attachAppTools(){applyLeagueTheme(exThemeRead());const shortcut=$('#appSettingsShortcut');if(shortcut)shortcut.onclick=()=>navigate('settings');window.addEventListener('storage',e=>{if(e.key===themeKey||e.key===null){themeChoice=exThemeRead();const s=$('#themePreference');if(s)s.value=themeChoice}});window.addEventListener('pageshow',()=>{themeChoice=exThemeRead();const s=$('#themePreference');if(s)s.value=themeChoice});
  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e});window.addEventListener('appinstalled',()=>{deferredInstall=null;if(location.hash==='#settings')renderAppSettings()});
  if(!preview&&location.origin==='https://league-football.github.io'&&'serviceWorker' in navigator){navigator.serviceWorker.register('./league-sw.js',{updateViaCache:'none'}).then(reg=>{reg.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})})}).catch(()=>{})}
 }

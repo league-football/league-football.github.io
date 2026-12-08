@@ -8,3 +8,17 @@
 
 /* Match League Next's main dark-blue palette throughout the account hub. */
 :root{color-scheme:dark;--account-bg:#0b1220;--account-panel:#152238;--account-surface:#101b2d;--account-raised:#1b2c44;--account-line:#30435e;--account-accent:#83baff;--account-text:#f4f6fa;--account-muted:#b1bfd1}button.secondary,.button.secondary,.referee-card button.secondary{background:var(--account-surface);color:var(--account-text);border:1px solid var(--account-line)}button[data-role]:not(.secondary){background:var(--account-accent);color:var(--account-bg)}button:not(:disabled):hover,.button:hover{box-shadow:0 0 0 1px var(--account-accent)}a:not(.button){color:var(--account-accent)}summary:focus-visible,a:focus-visible{outline:2px solid var(--account-accent);outline-offset:3px}input[type=checkbox],input[type=radio]{accent-color:var(--account-accent)}::selection{background:var(--account-accent);color:var(--account-bg)}
+
+/* Shared soft light mode for the independent account page. */
+:root[data-theme=light]{color-scheme:light;--account-bg:#dce4ec;--account-panel:#edf1f5;--account-surface:#e2e8ef;--account-raised:#d2deea;--account-line:#b8c6d5;--account-accent:#245d96;--account-text:#192b40;--account-muted:#44566e}
+:root[data-theme=light] body{background:var(--account-bg);color:var(--account-text)}
+:root[data-theme=light] :is(.card,.notice,.reviewQueue,.referee-card){background:var(--account-panel);color:var(--account-text);border-color:var(--account-line);box-shadow:none}
+:root[data-theme=light] :is(.tag,.selectedPlayer){background:var(--account-raised);color:var(--account-text);border-color:var(--account-line)}
+:root[data-theme=light] :is(.reviewRow,pre,input,textarea,select){background:var(--account-surface);color:var(--account-text);border-color:var(--account-line)}
+:root[data-theme=light] :is(label,small,.muted,.referee-card label,.referee-card .muted){color:var(--account-muted)}
+:root[data-theme=light] :is(.referee-card h3,#newIssue h3){color:var(--account-text)}
+:root[data-theme=light] :is(button:not(.secondary),.button:not(.secondary),.referee-card button:not(.secondary),.referee-card .button){background:var(--account-accent);color:#fff}
+:root[data-theme=light] :is(.status,a:not(.button),.referee-card a:not(.button)){color:var(--account-accent)}
+:root[data-theme=light] .error{color:#982b32}
+:root[data-theme=light] .reviewNotice{background:#e8dfcd;color:#654719;border-color:#bfae8a}
+:root[data-theme=light] article{border-color:var(--account-line)}
