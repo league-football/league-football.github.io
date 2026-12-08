@@ -319,3 +319,102 @@ html[data-league-next=main] .captain-card .captain-name{color:var(--ln-text)!imp
 
 @media(min-width:1101px){html[data-league-next=main] #dashboardRaceColumn{grid-template-rows:auto minmax(min-content,1fr);align-content:stretch;align-items:stretch}html[data-league-next=main] #dashboardBudgetCard{display:flex!important;flex-direction:column}html[data-league-next=main] #dashboardBudgetBars{flex:1;align-content:space-evenly}}
 html[data-league-next][data-motion-preference=off] *,html[data-league-next][data-motion-preference=off] *::before,html[data-league-next][data-motion-preference=off] *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+
+/* Mobile home, approved compact layout. Preserve all desktop DOM data and controls. */
+.ln-stat-compact{display:none}
+#noticesPage .notice-entry{width:100%;margin:4px 0;padding:9px 10px;overflow-wrap:anywhere;min-width:0}
+#noticesPage .notice-entry b{line-height:1.55;font-size:13px}
+#noticesPage .notice-entry small{font-size:11px}
+#noticesPage .ln-notice-more{display:block;width:100%;margin-top:7px}
+#noticesPage .ln-notice-more[hidden]{display:none!important}
+#noticesPage #lnOfficialNewsList{display:grid;gap:4px}
+#noticesPage #lnReleaseHistory{gap:5px}
+@media(max-width:767px){
+html[data-league-next=main] #dashboardPage.ln-phone-dashboard{gap:8px;font-size:12px}
+#dashboardPage.ln-phone-dashboard>.ln-quick{order:0;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#dashboardPage.ln-phone-dashboard>.ln-quick a{flex-direction:column;gap:2px;min-height:44px;padding:5px 1px;font-size:10px;line-height:1.4;white-space:nowrap;border-radius:9px}
+#dashboardPage.ln-phone-dashboard>.ln-quick svg{width:17px;height:17px}
+#dashboardPage.ln-phone-dashboard>#dashboardHero{order:1;grid-template-columns:minmax(0,1fr);padding:10px!important;gap:7px}
+#dashboardPage.ln-phone-dashboard #dashboardHero h2{font-size:16px;margin:0 0 3px;line-height:1.6}
+#dashboardPage.ln-phone-dashboard #dashboardHero p{font-size:11px;line-height:1.65}
+#dashboardPage.ln-phone-dashboard #heroBadges{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:7px 0 0}
+#dashboardPage.ln-phone-dashboard #heroBadges [data-hero-stat="1"],#dashboardPage.ln-phone-dashboard #heroBadges [data-hero-stat="2"]{display:none!important}
+#dashboardPage.ln-phone-dashboard #heroBadges .badge{font-size:11px;line-height:1.45;text-align:center;padding:6px 3px;white-space:normal;min-height:0}
+#dashboardPage.ln-phone-dashboard #dashboardRaceCard{padding:7px 0 0!important;border:0!important;border-top:1px solid var(--ln-line)!important;border-radius:0!important}
+#dashboardPage.ln-phone-dashboard #dashboardStandings{gap:5px}
+#dashboardPage.ln-phone-dashboard #dashboardStandings .pro-race-card{padding:6px 8px;min-height:0;border-radius:8px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 6px;align-items:center;width:100%}
+#dashboardPage.ln-phone-dashboard .pro-race-top{grid-column:1/-1;gap:6px;min-width:0}
+#dashboardPage.ln-phone-dashboard .pro-race-top .pro-crest{width:29px;height:32px;min-width:29px}
+#dashboardPage.ln-phone-dashboard .pro-race-top b{font-size:12px}
+#dashboardPage.ln-phone-dashboard .pro-race-top strong{font-size:14px}
+#dashboardPage.ln-phone-dashboard .pro-race-top small,#dashboardPage.ln-phone-dashboard .pro-race-card>small{font-size:10px;line-height:1.4}
+#dashboardPage.ln-phone-dashboard .pro-race-card .pro-track{height:5px;margin:0;min-width:0}
+#dashboardPage.ln-phone-dashboard>#statsGrid{order:2;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#dashboardPage.ln-phone-dashboard #statsGrid [data-mobile-stat="2"]{display:none!important}
+#dashboardPage.ln-phone-dashboard #statsGrid .stat-card{display:flex;flex-direction:column-reverse;align-items:center;justify-content:center;text-align:center;min-height:0;padding:7px 3px!important;gap:3px;border-radius:10px}
+#dashboardPage.ln-phone-dashboard #statsGrid .orb{width:24px;height:24px;border-radius:7px;font-size:14px;box-shadow:none}
+#dashboardPage.ln-phone-dashboard #statsGrid small{font-size:11px;margin:0;line-height:1.45;white-space:nowrap}
+#dashboardPage.ln-phone-dashboard #statsGrid strong{font-size:17px;line-height:1.5;white-space:nowrap}
+#dashboardPage.ln-phone-dashboard #statsGrid strong span{font-size:10px!important}
+#dashboardPage.ln-phone-dashboard .ln-stat-full{display:none}
+#dashboardPage.ln-phone-dashboard .ln-stat-compact{display:inline}
+#dashboardPage.ln-phone-dashboard>#nextKickoffPanel{order:3}
+#dashboardPage.ln-phone-dashboard>#dashboardWeeklyCard{order:4}
+#dashboardPage.ln-phone-dashboard>#dashboardSeasonCard{order:5}
+#dashboardPage.ln-phone-dashboard>#dashboardHighlights{order:6;grid-template-columns:minmax(0,1fr);gap:8px}
+#dashboardPage.ln-phone-dashboard>#dashboardInfoGrid{order:7;grid-template-columns:minmax(0,1fr)}
+#dashboardPage.ln-phone-dashboard>#favoriteTeamPanel{order:8}
+#dashboardPage.ln-phone-dashboard>#lnDashboardNotices,#dashboardPage.ln-phone-dashboard>#dashboardBottomGrid{display:none!important}
+#dashboardPage.ln-phone-dashboard :where(.card.glass){padding:10px;border-radius:12px;min-height:0}
+#dashboardPage.ln-phone-dashboard .section-title{gap:5px;margin-bottom:7px;align-items:center}
+#dashboardPage.ln-phone-dashboard .section-title h3{font-size:14px;line-height:1.5;margin:0}
+#dashboardPage.ln-phone-dashboard .section-title p{font-size:11px;line-height:1.5;margin:2px 0}
+#dashboardPage.ln-phone-dashboard :where(.muted,.empty){font-size:11px;line-height:1.6}
+#dashboardPage.ln-phone-dashboard .empty{padding:8px;min-height:0}
+#dashboardPage.ln-phone-dashboard .soft-btn{min-height:40px;font-size:11px;padding:6px 8px}
+#dashboardPage.ln-phone-dashboard #nextMatches{gap:5px;min-height:0;grid-template-columns:minmax(0,1fr)!important}
+#dashboardPage.ln-phone-dashboard #nextMatches .pro-match{padding:8px;min-height:0;border-radius:9px}
+#dashboardPage.ln-phone-dashboard #nextMatches .pro-match small{font-size:10px}
+#dashboardPage.ln-phone-dashboard #nextMatches .pro-score{font-size:24px}
+#dashboardPage.ln-phone-dashboard #nextMatches .pro-crest{width:32px;height:35px}
+#dashboardPage.ln-phone-dashboard .lm-weekly-nav{margin-top:6px;gap:4px}
+#dashboardPage.ln-phone-dashboard #dashboardStats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#dashboardPage.ln-phone-dashboard .dashboard-stat-grid{grid-column:1/-1;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+#dashboardPage.ln-phone-dashboard .dashboard-stat-box{padding:5px 2px;text-align:center;gap:1px;align-content:center;border-radius:8px}
+#dashboardPage.ln-phone-dashboard .dashboard-stat-box strong{font-size:16px;line-height:1.4}
+#dashboardPage.ln-phone-dashboard .dashboard-stat-box small{font-size:10px;line-height:1.4}
+#dashboardPage.ln-phone-dashboard .dashboard-stat-block{margin:0;padding:6px;display:flex;flex-direction:column;gap:4px;border:1px solid var(--ln-line);border-radius:8px}
+#dashboardPage.ln-phone-dashboard .dashboard-stat-block h4{font-size:12px;margin:0}
+#dashboardPage.ln-phone-dashboard .dashboard-leader{flex:1;display:grid;gap:3px;padding:6px;min-height:44px;font-size:11px;line-height:1.4;text-align:start}
+#dashboardPage.ln-phone-dashboard .dashboard-leader strong{font-size:12px}
+#dashboardPage.ln-phone-dashboard .dashboard-leader small{font-size:10px}
+#dashboardPage.ln-phone-dashboard #dashScorers{min-height:36px;font-size:10px;padding:3px}
+#dashboardPage.ln-phone-dashboard .dashboard-stats-note{margin:6px 0 0}
+#dashboardPage.ln-phone-dashboard #seasonProgress .pro-chart{max-height:160px;width:100%;height:auto}
+#dashboardPage.ln-phone-dashboard #seasonProgress .pro-legend{gap:6px;margin:4px 0}
+#dashboardPage.ln-phone-dashboard #seasonProgress .pro-legend span{font-size:10px}
+#dashboardPage.ln-phone-dashboard #captainsList{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+#dashboardPage.ln-phone-dashboard #captainsList .captain-card{padding:6px 8px;border-radius:8px;display:flex;align-items:center;gap:5px;min-height:0}
+#dashboardPage.ln-phone-dashboard #captainsList .captain-banner{display:flex;align-items:center;justify-content:flex-start;gap:8px;flex:1;margin:0;min-width:0}
+#dashboardPage.ln-phone-dashboard #captainsList .captain-name{font-size:12px;line-height:1.5;color:var(--ln-text)!important}
+#dashboardPage.ln-phone-dashboard #captainsList .tag{font-size:11px;padding:3px 6px}
+#dashboardPage.ln-phone-dashboard #captainsList .meta{display:none}
+#dashboardPage.ln-phone-dashboard #captainsList .captain-card::after{content:"✓";color:var(--ln-success);font-size:14px}
+#dashboardPage.ln-phone-dashboard #favoriteTeamPanel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:5px}
+#dashboardPage.ln-phone-dashboard #favoriteTeamPanel>.section-title{margin:0}
+#dashboardPage.ln-phone-dashboard #favoriteTeamPanel>.section-title p,#dashboardPage.ln-phone-dashboard #favoriteTeamPanel>.stats-selects label{font-size:0}
+#dashboardPage.ln-phone-dashboard #favoriteTeamPanel>.stats-selects{margin:0;display:block}
+#dashboardPage.ln-phone-dashboard #favoriteTeamSelect{font-size:12px;min-height:40px;padding:5px;max-width:100%;width:100%}
+#dashboardPage.ln-phone-dashboard #favoriteTeamPanel>:not(.section-title):not(.stats-selects){grid-column:1/-1}
+#dashboardPage.ln-phone-dashboard #favoriteTeamPanel>.muted:empty{display:none}
+#dashboardPage.ln-phone-dashboard #favoriteTeamPanel:not(:has(h4))>p.muted:last-child{display:none}
+#noticesPage{gap:8px}
+#noticesPage>.card{padding:11px}
+#noticesPage .section-title h3{font-size:15px}
+#noticesPage .notice-entry{min-height:44px}
+#noticesPage .stats-actions{gap:5px;display:flex;flex-wrap:wrap}
+#noticesPage .stats-actions button{font-size:11px;min-height:40px;padding:5px 8px}
+#noticesPage #quickNotes{gap:4px}
+#noticesPage #quickNotes .rule-item{padding:7px 9px;font-size:11px;line-height:1.6}
+}
+@media(max-width:340px){#dashboardPage.ln-phone-dashboard>.ln-quick a{font-size:9px}#dashboardPage.ln-phone-dashboard #statsGrid small{font-size:10px}#dashboardPage.ln-phone-dashboard .dashboard-stat-box small{font-size:9px}}

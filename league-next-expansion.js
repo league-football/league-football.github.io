@@ -408,14 +408,15 @@ function lp46Render(){
  if(lp46Supported()&&state==='off'&&!lp46Busy)void lp46Key().catch(()=>{});
 }
 
+let officialEventLimit=5;
 function renderNotices(){
  renderNoticeBell();const root=$('#noticeList');if(!root||location.hash!=='#notices')return;
  const pref=$('#noticePreference'),status=$('#noticeStatus');pref.value=noticePref();pref.disabled=lp46Busy;pref.onchange=()=>{if(exLocalPut(noticePrefKey,pref.value)){lp46PrefsChanged();renderNotices()}else status.textContent='ذخیره تنظیمات مرورگر ممکن نشد.'};
  $('#noticeReadAll').disabled=!noticeReady;$('#noticeReadAll').onclick=noticeMarkRead;$('#noticeRefresh').onclick=()=>refreshNotices();
  lp46Render();
- const items=noticeFiltered();status.textContent=noticeSeenSaveFailed?'اعلان‌ها در این صفحه خوانده شدند، اما مرورگر اجازه ذخیره دائمی را نمی‌دهد.':noticeLoading?'در حال دریافت اعلان‌ها…':noticeError?'ارتباط با سرویس اعلان‌ها برقرار نیست.':noticePref()==='off'?'نمایش اعلان‌ها غیرفعال است.':'اعلان‌های عمومی رسمی لیگ؛ دریافت اعلان دستگاه با انتخاب خود کاربر فعال می‌شود.';
- root.innerHTML=items.length?items.map(n=>'<button type="button" class="notice-entry" data-notice-route="'+noticeKinds[n.kind][1]+'"><span><b>'+esc(noticeKinds[n.kind][0])+'</b><small>'+esc([n.home,n.away].filter(Boolean).join(' – '))+' · '+esc(marketDate(n.created_at))+'</small></span>'+(Number(n.id)>noticeSeen()?'<i aria-label="خوانده نشده"></i>':'')+'</button>').join(''):'<p class="muted">اعلان قابل نمایش ثبت نشده است.</p>';
- root.querySelectorAll('[data-notice-route]').forEach(b=>b.onclick=()=>navigate(b.dataset.noticeRoute));
+ const seenKeys=new Set(),items=noticeFiltered().slice().sort((a,b)=>Number(b.id)-Number(a.id)).filter(n=>{const key=JSON.stringify([n.kind,n.home||"",n.away||"",n.created_at||n.id]);if(seenKeys.has(key))return false;seenKeys.add(key);return true});status.textContent=noticeSeenSaveFailed?'اعلان‌ها در این صفحه خوانده شدند، اما مرورگر اجازه ذخیره دائمی را نمی‌دهد.':noticeLoading?'در حال دریافت اعلان‌ها…':noticeError?'ارتباط با سرویس اعلان‌ها برقرار نیست.':noticePref()==='off'?'نمایش اعلان‌ها غیرفعال است.':'اعلان‌های عمومی رسمی لیگ؛ دریافت اعلان دستگاه با انتخاب خود کاربر فعال می‌شود.';
+ root.innerHTML=items.length?items.slice(0,officialEventLimit).map(n=>'<button type="button" class="notice-entry" data-notice-route="'+noticeKinds[n.kind][1]+'"><span><b>'+esc(noticeKinds[n.kind][0])+'</b><small>'+esc([n.home,n.away].filter(Boolean).join(' – '))+' · '+esc(marketDate(n.created_at))+'</small></span>'+(Number(n.id)>noticeSeen()?'<i aria-label="خوانده نشده"></i>':'')+'</button>').join(''):'<p class="muted">اعلان قابل نمایش ثبت نشده است.</p>';
+ root.querySelectorAll('[data-notice-route]').forEach(b=>b.onclick=()=>navigate(b.dataset.noticeRoute));if(items.length>officialEventLimit){const more=document.createElement('button');more.type='button';more.className='soft-btn ln-notice-more';more.textContent='نمایش بیشتر';more.onclick=()=>{officialEventLimit+=5;renderNotices()};root.append(more)}
 }
 async function refreshNotices(){
  if(!online||!client||noticeLoading||connectionOffline()||document.hidden)return false;noticeLoading=true;renderNotices();

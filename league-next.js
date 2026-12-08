@@ -141,13 +141,16 @@ function init(pages){
  const noticeCard=q("#lnDashboardNotices"),heroMain=q("#dashboardHeroMain"),weeklyCard=q("#dashboardWeeklyCard"),infoGrid=q("#dashboardInfoGrid"),season=q("#dashboardSeasonCard"),bottom=q("#dashboardBottomGrid"),notes=q("#dashboardNotesCard"),kickoff=q("#nextKickoffPanel");
  const refreshButton=q("#lnNoticeRefresh");if(refreshButton)refreshButton.onclick=()=>{void refreshNotices();void refreshSiteReleases(true)};attachSiteReleases();
  if(hero&&noticeCard&&heroMain&&weeklyCard&&infoGrid&&season&&bottom&&notes&&kickoff&&window.matchMedia){
-  const wide=window.matchMedia("(min-width:1101px)");
+  const wide=window.matchMedia("(min-width:1101px)"),phone=window.matchMedia("(max-width:767px)"),noticePage=q("#noticesPage"),favorite=q("#favoriteTeamPanel");
   const layout=()=>{
-   if(wide.matches){if(weeklyCard.parentElement!==heroMain)heroMain.append(weeklyCard);if(season.parentElement!==dash)kickoff.after(season);if(noticeCard.parentElement!==notes)notes.append(noticeCard);}
-   else{if(weeklyCard.parentElement!==infoGrid)infoGrid.prepend(weeklyCard);if(season.parentElement!==bottom)bottom.prepend(season);if(noticeCard.parentElement!==dash)hero.after(noticeCard);}
-   infoGrid.classList.toggle("ln-weekly-relocated",wide.matches);dash.classList.toggle("ln-wide-dashboard",wide.matches);
+   if(wide.matches){if(notes.parentElement!==bottom)bottom.append(notes);if(weeklyCard.parentElement!==heroMain)heroMain.append(weeklyCard);if(season.parentElement!==dash)kickoff.after(season);if(noticeCard.parentElement!==notes)notes.append(noticeCard);}
+   else if(phone.matches){if(weeklyCard.parentElement!==dash)kickoff.after(weeklyCard);if(season.parentElement!==dash)weeklyCard.after(season);if(noticeCard.parentElement!==dash)hero.after(noticeCard);if(notes.parentElement!==noticePage){notes.querySelector("h3").textContent="یادآوری‌های لیگ";noticePage.append(notes)}}
+   else{if(notes.parentElement!==bottom)bottom.append(notes);if(weeklyCard.parentElement!==infoGrid)infoGrid.prepend(weeklyCard);if(season.parentElement!==bottom)bottom.prepend(season);if(noticeCard.parentElement!==dash)hero.after(noticeCard);}
+   if(!phone.matches)notes.querySelector("h3").textContent="اطلاعیه‌های مهم";
+   infoGrid.classList.toggle("ln-weekly-relocated",wide.matches);dash.classList.toggle("ln-wide-dashboard",wide.matches);dash.classList.toggle("ln-phone-dashboard",phone.matches);
   };
-  layout();if(wide.addEventListener)wide.addEventListener("change",layout);else wide.addListener?.(layout);
+  layout();for(const m of [wide,phone])if(m.addEventListener)m.addEventListener("change",layout);else m.addListener?.(layout);
+
  }
  const standing=q("#tablePage .section-title");if(standing)standing.insertAdjacentHTML("afterend",'<p class="ln-data-stamp" id="lnTableStamp" aria-live="polite"></p><p class="ln-scroll-hint">برای دیدن همه ستون‌ها، جدول را افقی پیمایش کنید.</p>');
  const loading=document.createElement("section");loading.id="lnInitialLoading";loading.className="ln-loading";loading.setAttribute("role","status");loading.innerHTML='<p>در حال دریافت اطلاعات رسمی لیگ…</p><div class="ln-skeleton-row" aria-hidden="true"><span></span><span></span><span></span></div><div class="ln-skeleton-table" aria-hidden="true"><span class="ln-skeleton-line"></span><span class="ln-skeleton-line"></span><span class="ln-skeleton-line"></span></div>';
@@ -232,7 +235,7 @@ function connection(hasData,info,checking){
 const releaseSeed=[{"id":48063620695,"sha":"03e3dd5bd5a884e2a93a440c6d21697c32ccb59e","date":"2026-12-08T12:50:12Z","title":"بازطراحی خانه لپ‌تاپ و ترتیب جدول لیگ؛ نمایش بودجه تیم‌ها"},{"id":48057912621,"sha":"2b00f81541cb90a1475758ce91d32b439e9c6196","date":"2026-12-08T12:17:03Z","title":"اصلاح آیکون برنامه نصب‌شده در Chrome"},{"id":48056365132,"sha":"f93d2dfb8104c6f5f556c8cc435cbefcbbf8eba9","date":"2026-12-08T12:07:45Z","title":"اصلاح آیکون اختصاصی مک"},{"id":48055913743,"sha":"65c6aca343335678299657781241ffe1cb1fe5bf","date":"2026-12-08T12:05:07Z","title":"انتقال برنامه و نتایج هفته به بالای داشبورد"},{"id":48054229022,"sha":"736f40773cdb768c3ae1783529d120720b1d09cd","date":"2026-12-08T11:54:44Z","title":"بزرگ‌تر شدن لوگوی سایت و آیکون برنامه"},{"id":48049833020,"sha":"7ada0dfac1b9ae60d014318d10597358f8695491","date":"2026-12-08T11:27:30Z","title":"برداشتن میان‌بر دستیار از داشبورد"},{"id":48047394761,"sha":"6ed17f7cb92d758269232b4d45cfa893fbb7d306","date":"2026-12-08T11:12:56Z","title":"ذخیره تنظیمات دستیار و اصلاح حالت روشن و خودکار"},{"id":48044995890,"sha":"8f7616257e3614abbde216ab74be598a449fe498","date":"2026-12-08T10:58:45Z","title":"تغییر نام هوش مصنوعی به دستیار لیگ"},{"id":48044667793,"sha":"82061679eac704f68305147cca4573926a224687","date":"2026-12-08T10:56:27Z","title":"اصلاح پاسخ نتایج هفتگی دستیار"},{"id":48044071154,"sha":"d84c11086b0045159256df8c2028863b719daa23","date":"2026-12-08T10:52:55Z","title":"افزودن دستیار به مرکز رسمی لیگ"},{"id":48043717886,"sha":"259f4c1f0a9be1ba7316af161c429764b0ecd793","date":"2026-12-08T10:50:42Z","title":"اصلاح نمایش ورودی دستیار در منوها"},{"id":48043035681,"sha":"e39876441affa42db83b37ce7b376fa35ff853c4","date":"2026-12-08T10:46:37Z","title":"دسترسی دستیار برای همه حساب‌های تأییدشده"},{"id":48040789411,"sha":"4edced1ca4127275214d4325b0767be3c27aa42d","date":"2026-12-08T10:33:29Z","title":"انتشار نسخه اول دستیار لیگ"},{"id":48030287841,"sha":"367f85fdb69d2089f17ac0453d6ea306f99c11ee","date":"2026-12-08T09:32:09Z","title":"نسخه جدید سایت لیگ منتشر شد"},{"id":48025396848,"sha":"1afe13f19a4646c07dc64b83411a37767181e327","date":"2026-12-08T09:03:29Z","title":"نسخه جدید سایت لیگ منتشر شد"},{"id":48023706868,"sha":"44eea25f51e9392e2cc5b98c23b434b2e48b2215","date":"2026-12-08T08:52:58Z","title":"نسخه جدید سایت لیگ منتشر شد"},{"id":48002019383,"sha":"b74af1c1f48ef85cb177a21d0f39fa0567fd1994","date":"2026-12-08T06:25:30Z","title":"نسخه جدید سایت لیگ منتشر شد"},{"id":47895027160,"sha":"d6f342f595510f3fbe8c25640b0cb96b04275968","date":"2026-12-07T18:49:27Z","title":"نسخه جدید سایت لیگ منتشر شد"},{"id":47800455255,"sha":"9db0f98714b77d2981ec30aa9a6e0890161e8897","date":"2026-12-07T10:28:52Z","title":"نسخه جدید سایت لیگ منتشر شد"},{"id":47799251922,"sha":"0bf2b999866bd21a2f579cafc492c68542d07546","date":"2026-12-07T10:21:45Z","title":"نسخه جدید سایت لیگ منتشر شد"}];
 const releaseTitles=new Map(releaseSeed.map(r=>[r.sha,r.title]));
 const releaseEndpoint="https://api.github.com/repos/league-football/league-football.github.io/actions/runs?branch=main&event=dynamic&status=success&per_page=50";
-let siteReleases=releaseSeed.slice(),releaseBusy=false,releaseChecked=0,releaseError=false,releaseSignature="";
+let siteReleases=releaseSeed.slice(),releaseBusy=false,releaseChecked=0,releaseError=false,releaseSignature="",releaseLimit=5;
 function verifiedSiteReleases(rows,fallback=releaseSeed){
  const bySha=new Map(fallback.map(r=>[r.sha,r]));
  for(const r of rows||[]){
@@ -246,8 +249,8 @@ function releaseLink(r){const a=document.createElement("a");a.className="notice-
 function renderSiteReleases(){
  const status=q("#lnReleaseStatus"),full=q("#lnReleaseHistoryStatus");const message=releaseBusy?"در حال بررسی انتشارهای جدید…":releaseError?"تاریخچه تأییدشده قبلی؛ اتصال به GitHub فعلاً برقرار نیست.":releaseChecked?"آخرین انتشارهای موفق سایت":"تاریخچه تأییدشده هنگام انتشار نسخه";
  for(const el of [status,full])if(el)el.textContent=message;
- const sig=JSON.stringify(siteReleases);if(sig===releaseSignature)return;releaseSignature=sig;
- for(const [id,max] of [["#lnReleaseSummary",3],["#lnReleaseHistory",50]]){const el=q(id);if(el)el.replaceChildren(...siteReleases.slice(0,max).map(releaseLink))}
+ const sig=JSON.stringify([siteReleases,releaseLimit]);if(sig===releaseSignature)return;releaseSignature=sig;
+ for(const [id,max] of [["#lnReleaseSummary",3],["#lnReleaseHistory",releaseLimit]]){const el=q(id);if(el)el.replaceChildren(...siteReleases.slice(0,max).map(releaseLink))}const more=q("#lnReleaseMore");if(more)more.hidden=siteReleases.length<=releaseLimit;
 }
 async function refreshSiteReleases(force=false){
  if(releaseBusy||(!force&&Date.now()-releaseChecked<300000)||document.hidden)return;
@@ -257,10 +260,19 @@ async function refreshSiteReleases(force=false){
 function attachSiteReleases(){
  const card=q("#lnDashboardNotices"),page=q("#noticesPage");if(!card||!page)return;
  card.insertAdjacentHTML("beforeend",'<div class="ln-release-section"><div class="section-title"><h3>به‌روزرسانی‌های سایت</h3><a class="soft-btn" href="#notices">تاریخچه کامل</a></div><p id="lnReleaseStatus" class="muted" role="status"></p><div id="lnReleaseSummary"></div></div>');
- page.insertAdjacentHTML("beforeend",'<section class="card glass"><div class="section-title"><h3>تاریخچه به‌روزرسانی‌های سایت</h3><button class="soft-btn" type="button" id="lnReleaseRefresh">تازه‌سازی</button></div><p id="lnReleaseHistoryStatus" class="muted" role="status"></p><div id="lnReleaseHistory"></div></section>');
- q("#lnReleaseRefresh").onclick=()=>void refreshSiteReleases(true);
+ page.insertAdjacentHTML("beforeend",'<section class="card glass"><div class="section-title"><h3>تاریخچه به‌روزرسانی‌های سایت</h3><button class="soft-btn" type="button" id="lnReleaseRefresh">تازه‌سازی</button></div><p id="lnReleaseHistoryStatus" class="muted" role="status"></p><div id="lnReleaseHistory"></div><button type="button" class="soft-btn ln-notice-more" id="lnReleaseMore" hidden>نمایش بیشتر</button></section>');
+ q("#lnReleaseRefresh").onclick=()=>void refreshSiteReleases(true);q("#lnReleaseMore").onclick=()=>{releaseLimit+=5;renderSiteReleases()};
+ page.firstElementChild.insertAdjacentHTML("afterend",'<section class="card glass" id="lnOfficialNews"><div class="section-title"><h3>اخبار و اطلاعیه‌های رسمی لیگ</h3></div><div id="lnOfficialNewsList"></div><button type="button" class="soft-btn ln-notice-more" id="lnOfficialNewsMore" hidden>نمایش بیشتر</button></section>');q("#lnOfficialNewsMore").onclick=()=>{officialNewsLimit+=5;renderOfficialNews(typeof state!=="undefined"?state?.news:[])};
  renderSiteReleases();void refreshSiteReleases();const check=()=>{if(!document.hidden&&["","#dashboard","#notices"].includes(location.hash))void refreshSiteReleases()};
  setInterval(check,300000);window.addEventListener("focus",check);window.addEventListener("online",check);document.addEventListener("visibilitychange",check);window.addEventListener("hashchange",check);
+}
+let officialNewsLimit=5,officialNewsSignature="";
+function renderOfficialNews(news){
+ const root=q("#lnOfficialNewsList"),more=q("#lnOfficialNewsMore");if(!root)return;
+ const seen=new Set(),items=(Array.isArray(news)?news:[]).slice().reverse().filter(n=>{if(!n||typeof n.title!=="string"||!n.title.trim())return false;const key=n.title.trim()+"|"+String(n.date||"");if(seen.has(key))return false;seen.add(key);return true});
+ const sig=JSON.stringify([items.map(n=>[n.title,n.date,n.category]),officialNewsLimit]);if(sig===officialNewsSignature)return;officialNewsSignature=sig;
+ root.replaceChildren(...items.slice(0,officialNewsLimit).map(n=>{const el=document.createElement("a");el.href="#news";el.className="notice-entry";const content=document.createElement("span"),title=document.createElement("b"),date=document.createElement("small");title.textContent=n.title;date.textContent=displayStoredDate(n.date);content.append(title,date);el.append(content);return el}));
+ if(!items.length){const p=document.createElement("p");p.className="muted";p.textContent="خبر رسمی ثبت نشده است.";root.append(p)}if(more)more.hidden=items.length<=officialNewsLimit;
 }
 function dashboardNoticeData(news=[],events=[]){
  const published=news.filter(n=>n&&typeof n.title==="string"&&n.title.trim()).slice().reverse().slice(0,3).map(n=>({title:n.title.trim(),date:displayStoredDate(n.date),route:"news",type:"خبر رسمی",category:String(n.category||"")}));
@@ -274,7 +286,7 @@ function updateNotices(){
  if(refresh)refresh.disabled=loading;
  if(status)status.textContent=error?"ارتباط با سرویس اعلان‌ها برقرار نیست؛ آخرین اطلاعات دریافت‌شده نمایش داده می‌شود.":loading?"در حال دریافت اطلاعیه‌های جدید…":ready?"آخرین خبرها و اعلان‌های رسمی لیگ":"در انتظار دریافت اعلان‌های رسمی…";
  const news=typeof state!=="undefined"&&Array.isArray(state?.news)?state.news:[];
- const items=dashboardNoticeData(news,ready?noticeItems:[]);const signature=JSON.stringify(items);
+ renderOfficialNews(news);const items=dashboardNoticeData(news,ready?noticeItems:[]);const signature=JSON.stringify(items);
  if(signature===noticeSignature)return;noticeSignature=signature;root.replaceChildren();
  if(!items.length){const p=document.createElement("p");p.className="muted";p.textContent=ready?"اطلاعیه رسمی قابل نمایش ثبت نشده است.":"در انتظار دریافت اطلاعیه‌ها…";root.append(p);return}
  for(const n of items){const a=document.createElement("a");a.className="notice-entry";a.href="#"+n.route;const label=document.createElement("span"),type=document.createElement("small"),title=document.createElement("b"),date=document.createElement("small");type.textContent=n.type+(n.category?" · "+n.category:"");title.textContent=n.title;date.textContent=n.date;label.append(type,title,date);a.append(label);root.append(a)}
