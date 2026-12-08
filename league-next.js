@@ -126,8 +126,8 @@ function init(pages){
  more.innerHTML=common+navButton("admin","پنل مدیریت","settings");
  const assistantNav='<a class="soft-btn" data-assistant-nav href="/assistant/" hidden style="display:none;text-align:center">🤖 LEAGUE AI | دستیار لیگ</a>';
  nav.insertAdjacentHTML("beforeend",assistantNav);more.insertAdjacentHTML("afterbegin",assistantNav);
- const accountGrid=q("#accountCenterPage .ln-hub-grid");
- if(accountGrid)accountGrid.insertAdjacentHTML("afterbegin",linkCard(["LEAGUE AI","/assistant/","help","صفحه اختصاصی گفت‌وگو با دستیار هوشمند لیگ"]).replace('<a class="ln-card"','<a class="ln-card" data-assistant-nav hidden style="display:none"'));
+ const officialGrid=q("#officialCenterPage .ln-hub-grid");
+ if(officialGrid)officialGrid.insertAdjacentHTML("afterbegin",linkCard(["LEAGUE AI","/assistant/","help","صفحه اختصاصی گفت‌وگو با دستیار هوشمند لیگ"]).replace('<a class="ln-card"','<a class="ln-card" data-assistant-nav hidden style="display:none"'));
  q(".top-actions").insertAdjacentHTML("afterbegin",'<a class="soft-btn" data-assistant-nav href="/assistant/" hidden style="display:none" aria-label="دستیار هوشمند لیگ">🤖 AI</a>');
  const mobile=q("#mobileNav"),map={dashboard:["home","خانه"],table:["table","جدول لیگ"],matches:["ball","بازی‌ها"],players:["users","بازیکنان"]};
  for(const b of all("[data-page]",mobile)){const m=map[b.dataset.page];if(m)b.innerHTML=icon(m[0])+"<span>"+m[1]+"</span>"}
