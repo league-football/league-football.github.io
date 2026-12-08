@@ -1,7 +1,10 @@
 (()=>{"use strict";
 const media=matchMedia("(prefers-reduced-motion: reduce)"),mobile=matchMedia("(max-width: 960px), (pointer: coarse)"),ease="cubic-bezier(.16,1,.3,1)",active=new WeakMap(),running=new Set(),ephemeral=new Set(),disposers=new Map();
 let lastRoute=null,routeTime=0,lastPoint=null,lastTab=null,drag=null,previousCard=null,viewObserver=null,viewSeen=new WeakSet(),celebrated=new WeakSet(),routeRoot=null,observed=new WeakSet(),sceneRoot=null,sceneQueue=new Set();
-const reduced=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
+const motionKey="league-motion-preference-v1";let motionChoice=null;try{const v=localStorage.getItem(motionKey);if(["on","off"].includes(v))motionChoice=v}catch{}
+const reduced=()=>motionChoice===null?media.matches:motionChoice==="off";
+function syncMotionPreference(){document.documentElement.dataset.motionPreference=reduced()?"off":"on";document.documentElement.dataset.leagueMotion=reduced()?"reduced":typeof Element.prototype.animate==="function"?"active":"css-fallback"}
+syncMotionPreference();
 const q=(s,r=document)=>r.querySelector(s),all=(s,r=document)=>[...r.querySelectorAll(s)];
 const visible=e=>!!e&&e.isConnected&&e.getClientRects().length>0&&!e.closest("[hidden],[inert],.page:not(.active)");
 function viewportRect(e){const r=e.getBoundingClientRect(),c=e.closest("#nextMatches.lm-carousel");const b=c&&c!==e?c.getBoundingClientRect():{left:0,top:0,right:innerWidth,bottom:innerHeight};return {left:Math.max(0,r.left,b.left),top:Math.max(0,r.top,b.top),right:Math.min(innerWidth,r.right,b.right),bottom:Math.min(innerHeight,r.bottom,b.bottom)}}
@@ -92,7 +95,7 @@ const routeMap={dashboard:"stagger",table:"axis",matches:"wipe",players:"iris",p
 function setupSwitches(root=document){all('input[type="checkbox"]:not([hidden])',root).forEach(n=>n.classList.add("lm-v7-input-switch"))}
 let weekly=null,weeklyIndex=0,weeklyKey=null,weeklyFlap=null,weeklyPointer=null,weeklyWheelAt=0,weeklyChanges=0;
 function weeklyCards(el){return all(":scope > .pro-match",el)}
-function updateWeeklyNotice(){if(!weekly)return;const n=q(".lm-weekly-motion-note",weekly.controls);if(n)n.removeAttribute("hidden");document.documentElement.dataset.leagueMotion=reduced()?"reduced":typeof Element.prototype.animate==="function"?"active":"css-fallback"}
+function updateWeeklyNotice(){syncMotionPreference();if(!weekly)return;const n=q(".lm-weekly-motion-note",weekly.controls);if(n){n.hidden=!reduced();const t="انیمیشن‌های سایت غیرفعال هستند؛ برای تغییر به تنظیمات بروید.";if(n.textContent!==t)n.textContent=t}}
 function showWeekly(i){
  if(!weekly||!weekly.cards.length)return;
  const {el,cards,controls}=weekly;weeklyIndex=Math.max(0,Math.min(cards.length-1,i));weeklyKey=cards[weeklyIndex].dataset.matchKey||null;
@@ -235,8 +238,8 @@ const ob=new MutationObserver(records=>{const cards=new Set(),statuses=new Set()
  if(newContent)observeView(q(".page.active"));if(performance.now()-routeTime<100||reduced())return;let i=0;for(const n of cards){if(i>=3||running.size>=6)break;if(n.matches(".ln-player-card")||!onscreen(n)||viewSeen.has(n)||n.closest(".lm-weekly-transition"))continue;viewSeen.add(n);const d=Math.min(i++*12,24);if(n.matches(".pro-match")&&n.closest("#nextMatches")){if(!weeklyFlap)carouselMotion(n,d)}else play(n,n.matches(".player-card")?"player":n.closest("#newsList")?"stack":"stagger",d);if(n.matches(".pro-match")){const s=q(".pro-score",n);if(s)play(s,"score",100);matchCelebration(n)}}});
 ob.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["open","hidden"]});
 const changed=()=>{updateWeeklyNotice();if(reduced()){if(viewObserver)viewObserver.disconnect();for(const a of running)a.cancel();running.clear();clearOverlays();endDrag();all(".lm-v7-magnet").forEach(n=>{n.style.transform=""})}};
-const onMotionChange=()=>{changed();updateWeeklyNotice();if(!reduced()){observed=new WeakSet();viewSeen=new WeakSet();observeView(q(".page.active"))}};if(media.addEventListener)media.addEventListener("change",onMotionChange);if(media.addListener)media.addListener(onMotionChange);
+const onMotionChange=()=>{changed();updateWeeklyNotice();if(!reduced()){observed=new WeakSet();viewSeen=new WeakSet();observeView(q(".page.active"))}};if(media.addEventListener)media.addEventListener("change",onMotionChange);else if(media.addListener)media.addListener(onMotionChange);window.addEventListener("storage",e=>{if(e.key===motionKey||e.key===null){try{const v=localStorage.getItem(motionKey);motionChoice=["on","off"].includes(v)?v:null}catch{}onMotionChange()}});
 let motionGuard=null;function guardMotion(){if(motionGuard!==null)return;motionGuard=setInterval(()=>{changed();if(!running.size&&!ephemeral.size){clearInterval(motionGuard);motionGuard=null}},100)}
 document.addEventListener("visibilitychange",changed);window.addEventListener("focus",changed);
-window.LeagueMotion=Object.freeze({route,capture,version:"next-adaptive-2",catalog:Object.freeze(Object.keys(E)),timing: name=>motionDuration(name),diagnostics:()=>({version:"next-adaptive-2",reducedMotion:reduced(),waapi:typeof Element.prototype.animate==="function",route:lastRoute,weeklyIndex,weeklyChanges,running:running.size,overlays:ephemeral.size})});
+window.LeagueMotion=Object.freeze({route,capture,getEnabled:()=>!reduced(),setEnabled:enabled=>{motionChoice=enabled?"on":"off";try{localStorage.setItem(motionKey,motionChoice)}catch{}onMotionChange();return !reduced()},version:"next-adaptive-2",catalog:Object.freeze(Object.keys(E)),timing: name=>motionDuration(name),diagnostics:()=>({version:"next-adaptive-2",reducedMotion:reduced(),waapi:typeof Element.prototype.animate==="function",route:lastRoute,weeklyIndex,weeklyChanges,running:running.size,overlays:ephemeral.size})});
 })();

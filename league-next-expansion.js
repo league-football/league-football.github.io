@@ -257,7 +257,7 @@ let deferredInstall=null,themeChoice='system';
 function exTheme(value,systemDark){return value==='light'?'light':value==='system'?(systemDark?'dark':'light'):'dark'}
 function exThemeRead(){return window.LeagueTheme?.read()||'system'}
 function applyLeagueTheme(v){themeChoice=['dark','light','system'].includes(v)?v:'system';window.LeagueTheme?.set(themeChoice);const s=$('#themePreference');if(s)s.value=themeChoice}
-function renderAppSettings(){const select=$('#themePreference'),install=$('#installLeagueApp'),status=$('#appInstallStatus');if(!select||!install||!status)return;select.value=themeChoice;select.onchange=()=>applyLeagueTheme(select.value);
+function renderAppSettings(){const select=$('#themePreference'),install=$('#installLeagueApp'),status=$('#appInstallStatus');if(!select||!install||!status)return;select.value=themeChoice;select.onchange=()=>applyLeagueTheme(select.value);const motion=$('#motionPreference');if(motion){motion.value=window.LeagueMotion?.getEnabled()?'on':'off';motion.onchange=()=>window.LeagueMotion?.setEnabled(motion.value==='on')}
  const standalone=(typeof matchMedia==='function'&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
  install.disabled=standalone;install.textContent=standalone?'برنامه در حالت نصب‌شده اجرا می‌شود':'نصب برنامه لیگ';
  install.onclick=async()=>{if(!deferredInstall){status.textContent='از گزینه نصب یا افزودن به صفحه اصلی در منوی مرورگر استفاده کنید.';return}try{const p=deferredInstall;deferredInstall=null;await p.prompt();const r=await p.userChoice;status.textContent=r.outcome==='accepted'?'درخواست نصب پذیرفته شد.':'نصب لغو شد.'}catch{status.textContent='نصب از این مرورگر در دسترس نیست.'}};

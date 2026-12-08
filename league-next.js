@@ -165,7 +165,7 @@ function prepare(key,id){
 let playerObserver=null;
 function animatePlayers(){
  if(playerObserver){playerObserver.disconnect();playerObserver=null}
- if(!q("#playersPage.active")||q("#lnPlayerDirectory").hidden||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+ if(!q("#playersPage.active")||q("#lnPlayerDirectory").hidden||(window.LeagueMotion? !window.LeagueMotion.getEnabled():matchMedia("(prefers-reduced-motion: reduce)").matches))return;
  const cards=all("#playersGrid .ln-player-card");
  if(!("IntersectionObserver" in window)){cards.slice(0,6).forEach(n=>n.classList.add("ln-card-enter"));return}
  playerObserver=new IntersectionObserver(entries=>{
