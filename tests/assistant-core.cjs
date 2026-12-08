@@ -27,3 +27,11 @@ assert.match(solve("برای قهرمانی چند امتیاز",e)[0],/۱۰۰/)
 assert.match(solve("اخبار",e)[0],/خبر نمونه/);
 assert.match(solve("قرعه کشی",e)[0],/قرعه نمونه/);
 console.log("23 synthetic checks passed");
+for(let i=0;i<1000;i++){
+ const a=i%43,b=(i*17)%47,teamBudget=(i*7)%29,price=(i*13)%31;
+ const x=sanitize({state:{league:{players:[{id:"a",name:"نمونه الف",team:"A"},{id:"b",name:"نمونه ب",team:"B"}],teams:[{name:"A",points:i,budget:String(teamBudget)},{name:"B",points:i+1,budget:"1"}]},profiles:{a:{goals:a,price:0,position:"مدافع"},b:{goals:b,price,position:"مهاجم"}}}});
+ assert.equal(x.players[0].goals,a);assert.equal(x.players[1].goals,b);
+ const answer=solve("بهترین گل زن",x)[0];if(a>b)assert.match(answer.split("\n")[1],/نمونه الف/);else if(b>a)assert.match(answer.split("\n")[1],/نمونه ب/);
+ const trade=solve("نمونه ب رو بخرم",x,[],{},"auto","A")[0];assert.match(trade,price>teamBudget?/خارج است/:/ارزش بررسی/);
+}
+console.log("1000 generated goal/budget scenarios passed");
