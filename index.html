@@ -750,7 +750,7 @@ body::before{background:#166a65;opacity:.23;filter:blur(70px)}body::after{backgr
       $('#dashboardBudgetBars').innerHTML=budgetRows.map(t=>{const progress=maxBudget?100*t.value/maxBudget:0;return '<div class="ln-budget-row"><div class="ln-budget-head"><b>تیم '+esc(t.name)+'</b><strong>'+toFaDigits(t.value)+' میلیون</strong></div><div class="pro-track" role="progressbar" aria-label="بودجه تیم '+esc(t.name)+'" aria-valuemin="0" aria-valuemax="'+(maxBudget||1)+'" aria-valuenow="'+t.value+'"><span style="width:'+progress+'%;background:'+teamColor(t.name)+'"></span></div></div>'}).join('');
       $('#dashboardStandings').innerHTML = league.teams.map(t=>championshipCard(t)).join('');
       $('#captainsList').innerHTML = league.captains.map(c=>`
-        <div class="captain-card">
+        <div class="captain-card" data-captain-confirmed="${/^(?:کاپیتان )?ت[اأ]یید شده$/.test(String(c.note||'').replace(/\u200c/g,' ').trim()) ? 'yes' : 'no'}">
           <div class="captain-banner"><span class="tag">${esc(c.team)}</span><span class="captain-name">${esc(c.name)}</span></div>
           <div class="meta"><div>${esc(c.note)}</div><div>مرجع هماهنگی تیم ${esc(c.team)}</div></div>
         </div>

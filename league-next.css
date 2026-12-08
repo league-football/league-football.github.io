@@ -399,7 +399,7 @@ html[data-league-next=main] #dashboardPage.ln-phone-dashboard{gap:8px;font-size:
 #dashboardPage.ln-phone-dashboard #captainsList .captain-name{font-size:12px;line-height:1.5;color:var(--ln-text)!important}
 #dashboardPage.ln-phone-dashboard #captainsList .tag{font-size:11px;padding:3px 6px}
 #dashboardPage.ln-phone-dashboard #captainsList .meta{display:none}
-#dashboardPage.ln-phone-dashboard #captainsList .captain-card::after{content:"✓";color:var(--ln-success);font-size:14px}
+#dashboardPage.ln-phone-dashboard #captainsList .captain-card[data-captain-confirmed="yes"]::after{content:"✓";color:var(--ln-success);font-size:14px}
 #dashboardPage.ln-phone-dashboard #favoriteTeamPanel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:5px}
 #dashboardPage.ln-phone-dashboard #favoriteTeamPanel>.section-title{margin:0}
 #dashboardPage.ln-phone-dashboard #favoriteTeamPanel>.section-title p,#dashboardPage.ln-phone-dashboard #favoriteTeamPanel>.stats-selects label{font-size:0}
@@ -418,3 +418,5 @@ html[data-league-next=main] #dashboardPage.ln-phone-dashboard{gap:8px;font-size:
 #noticesPage #quickNotes .rule-item{padding:7px 9px;font-size:11px;line-height:1.6}
 }
 @media(max-width:340px){#dashboardPage.ln-phone-dashboard>.ln-quick a{font-size:9px}#dashboardPage.ln-phone-dashboard #statsGrid small{font-size:10px}#dashboardPage.ln-phone-dashboard .dashboard-stat-box small{font-size:9px}}
+
+@media(max-width:767px){html[data-league-next=main] #dashboardPage.ln-phone-dashboard #nextMatches .pro-match{padding:8px!important;border-radius:9px!important}#dashboardPage.ln-phone-dashboard #captainsList .captain-card[data-captain-confirmed="no"] .meta{display:block;font-size:10px;line-height:1.4}#dashboardPage.ln-phone-dashboard #captainsList .captain-card[data-captain-confirmed="no"] .meta>div+div{display:none}}
