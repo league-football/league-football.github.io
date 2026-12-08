@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";
+import {validPlan,parsePlan,planWithProvider} from "../docs/edge/league-assistant-plan/planner.mjs";
+const response=p=>({status:"completed",output:[{content:[{type:"output_text",text:JSON.stringify(p)}]}]});
+assert.equal(validPlan({intent:"goals",period:"week"}),true);
+assert.equal(validPlan({intent:"delete",period:"week"}),false);
+assert.equal(validPlan({intent:"goals",period:"week",data:"secret"}),false);
+assert.equal(parsePlan({status:"incomplete"}),null);
+assert.equal(parsePlan(response({intent:"unknown",period:"auto"})).intent,"unknown");
+let sent;
+const result=await planWithProvider("آقای گل این هفته",{key:"synthetic",model:"synthetic",fetcher:async(url,opts)=>{sent=JSON.parse(opts.body);return{ok:true,json:async()=>response({intent:"goals",period:"week"})}}});
+assert.deepEqual(result,{intent:"goals",period:"week"});assert.equal(sent.store,false);assert.equal(sent.text.format.strict,true);assert.equal(await planWithProvider("test",{key:"",model:"synthetic"}),null);
+assert.equal(await planWithProvider("test",{key:"synthetic",model:"synthetic",fetcher:async()=>({ok:false})}),null);
+console.log("10 provider adapter mock checks passed (no real API call)");

@@ -38,7 +38,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - run: node --check experimental/league-next/assistant/assistant.js && node tests/assistant-core.cjs
+      - run: node --check experimental/league-next/assistant/assistant.js && node tests/assistant-core.cjs && node tests/assistant-model.mjs
   browser:
     strategy:
       fail-fast: false
