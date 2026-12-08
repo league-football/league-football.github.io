@@ -40,4 +40,12 @@ function rememberIntent(map,q,intent){if(!(map instanceof Map)||!safeQuestion(q)
 function learnedQuestion(map,q){if(!safeQuestion(q))return q;const v=map.get(norm(q));if(!Object.hasOwn(intents,v))return q;const suffix=/هفته جاری|این هفته/.test(norm(q))?" این هفته":/کل |تمام دوران|همه زمان/.test(norm(q))?" کل تاریخ لیگ":/آرشیو|تاریخی/.test(norm(q))?" آرشیو تاریخی":"";return intents[v]+suffix}
 function modelQuestion(q,plan){if(!safeQuestion(q)||!plan||!Object.hasOwn(intents,plan.intent)||!["current","week","all","archive","auto"].includes(plan.period))return null;return {question:intents[plan.intent],period:plan.period}}
 
-if(typeof module!=="undefined")module.exports={sanitize,solve,rememberIntent,learnedQuestion,modelQuestion,safeQuestion,phraseId,applyApproved};
+
+const localModels=Object.freeze({strong:"Qwen3.5-9B-q4f16_1-MLC",balanced:"Qwen3.5-4B-q4f16_1-MLC",light:"Qwen3.5-2B-q4f16_1-MLC"});
+const localIntent=Object.freeze({...intents,player:"پرونده بازیکن",compare:"مقایسه",transfer:"خرید بازیکن برای تیمم",team:"وضعیت تیم",teamStats:"آمار تیم",upcoming:"برنامه بازی ها",unknown:""});
+const localPeriods=["auto","current","week","all","archive"];
+function validLocalPlan(p){return !!p&&typeof p==="object"&&!Array.isArray(p)&&Object.keys(p).length===2&&Object.hasOwn(localIntent,p.intent)&&localPeriods.includes(p.period)}
+function parseLocalPlan(s){if(typeof s!=="string"||s.length>2500)return null;try{const p=JSON.parse(s.trim());return validLocalPlan(p)?p:null}catch{return null}}
+function localQuestion(q,p,d){if(!safeQuestion(q)||!validLocalPlan(p)||p.intent==="unknown"||!d)return null;const t=norm(q);const persons=d.players.filter(x=>x.name&&(" "+t+" ").includes(" "+norm(x.name)+" "));const teams=d.teams.filter(x=>x.name&&(" "+t+" ").includes(" "+norm(x.name)+" "));let query=localIntent[p.intent];if(["player","transfer","compare"].includes(p.intent)){if(persons.length<(p.intent==="compare"?2:1)||persons.length>4)return null;query=persons.map(x=>x.name).join(" و ")+" "+query}else if(["team","teamStats"].includes(p.intent)){if(teams.length!==1)return null;query="تیم "+teams[0].name+" "+query}else if(["matches","upcoming","statistics"].includes(p.intent)&&teams.length===1){query="تیم "+teams[0].name+" "+query}return{question:query,period:p.period}}
+
+if(typeof module!=="undefined")module.exports={sanitize,solve,rememberIntent,learnedQuestion,modelQuestion,safeQuestion,phraseId,applyApproved,localModels,validLocalPlan,parseLocalPlan,localQuestion};
