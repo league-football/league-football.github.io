@@ -1,0 +1,30 @@
+name: Visual preview images and QA
+on:
+  push:
+    branches: ['preview/football-visual-refresh']
+    paths: ['league-visual.css','scripts/prepare-visual-assets.py','.github/workflows/visual-preview.yml','index.html']
+permissions:
+  contents: write
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install Pillow==11.3.0
+      - run: python scripts/prepare-visual-assets.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - run: BROWSER=chromium node tests/compact-mobile-browser.cjs
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/visual/*.webp
+          git commit -m "Store resized local decorative photos" || test -z "$(git status --porcelain -- assets/visual)"
+          git push origin HEAD:preview/football-visual-refresh
