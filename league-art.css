@@ -1,0 +1,43 @@
+/* League Art: paint-only enhancement. No geometry, DOM, access or behavior changes.
+   Generated illustrations are decorative and never represent real people or league events. */
+:root{--art-stadium:url('/assets/art/stadium.webp');--art-ball:url('/assets/art/ball.webp');--art-trophy:url('/assets/art/trophy.webp');--art-transfer:url('/assets/art/transfer.webp');--art-tactics:url('/assets/art/tactics.webp');--art-shield:url('/assets/art/shield.webp');--art-size:76px auto;--art-stadium-size:180px auto;--art-fade:58%}
+html[data-league-next] body{background-image:radial-gradient(ellipse at 2% 5%,color-mix(in srgb,var(--ln-accent) 9%,transparent),transparent 40%),radial-gradient(ellipse at 98% 75%,color-mix(in srgb,var(--ln-success) 5%,transparent),transparent 40%)!important;background-repeat:no-repeat!important}
+html[data-league-next] :where(.sidebar-card,.topbar,.page .card.glass,.stat-card,.ln-card,.pro-team-card){background-image:linear-gradient(145deg,transparent 58%,color-mix(in srgb,var(--art-tone,var(--ln-accent)) 5%,transparent))!important}
+html[data-league-next] #dashboardHeroMain{background-image:linear-gradient(270deg,var(--ln-panel) 22%,color-mix(in srgb,var(--ln-panel) 96%,transparent) 48%,color-mix(in srgb,var(--ln-panel) 44%,transparent) 100%),var(--art-stadium);background-repeat:no-repeat;background-position:left top;background-size:100% 100%,var(--art-stadium-size)}
+html[data-league-next] #dashboardPage .ln-quick a{background-image:linear-gradient(150deg,transparent 35%,color-mix(in srgb,var(--art-tone,var(--ln-accent)) 17%,transparent))!important}
+#dashboardPage .ln-quick a:nth-child(2){--art-tone:var(--ln-success)}#dashboardPage .ln-quick a:nth-child(3){--art-tone:#a3a9ed}#dashboardPage .ln-quick a:nth-child(4){--art-tone:var(--ln-gold)}
+html[data-league-next] #dashboardPage .ln-quick a svg{color:var(--art-tone,var(--ln-accent))}
+html[data-league-next] :where(.pro-track,.progress)>span{background-image:linear-gradient(90deg,transparent,#ffffff28)!important}
+html[data-league-next] :where(.player-card,.ln-contract-wrap,.market-sale-card,.pro-match,.pro-race-card,.timeline-item,.notice-entry){background-image:linear-gradient(155deg,transparent 55%,color-mix(in srgb,var(--art-tone,var(--ln-accent)) 6%,transparent))!important}
+html[data-league-next] :where(.ln-hub-emblem,.ln-card-icon){background-image:radial-gradient(circle at 30% 20%,color-mix(in srgb,var(--ln-hub-color,var(--ln-accent)) 19%,transparent),transparent 75%)!important}
+html[data-league-next] :where(.nav button.active,.mobile-bar button.active,.ln-card[aria-current=page]){background-image:linear-gradient(145deg,transparent,color-mix(in srgb,var(--ln-accent) 13%,transparent))!important}
+/* Specific visual families. Mark only existing headers, never create extra blocks or change text. */
+#dashboardRaceCard,#dashboardHighlights>.card:first-child,#tableStandingsCard,#tableRankCard,#tableScorerCard,#seasonsPage,#competitionCenterPage{--art:var(--art-trophy);--art-tone:var(--ln-gold)}
+#matchesPage,#drawPage,#dashboardWeeklyCard,#nextKickoffPanel{--art:var(--art-ball);--art-tone:var(--ln-success)}
+#teamsPage,#teamDetailPage,#playersPage,#profilePage,#squadCenterPage,#favoriteTeamPanel{--art:var(--art-shield);--art-tone:var(--ln-accent)}
+#marketPage,#transfersPage,#contractsPage,#contractDetailPage,#transferCenterPage,#dashboardBudgetCard{--art:var(--art-transfer);--art-tone:var(--ln-success)}
+#analyticsPage,#statisticsCenterPage,#dashboardSeasonCard,#dashboardHighlights>.card:nth-child(2){--art:var(--art-tactics);--art-tone:var(--ln-accent)}
+#officialCenterPage,#accountCenterPage,#rulesPage,#reviewPage,#adminPage,#operationsPage,#activityPage,#appSettingsPage,#supportPage{--art:var(--art-shield);--art-tone:var(--ln-accent)}
+#mediaCenterPage,#newsPage,#noticesPage,#galleryPage,#pollsPage,#dashboardNotesCard{--art:var(--art-ball);--art-tone:var(--ln-accent)}
+html[data-league-next] .ln-hub-head{background-image:linear-gradient(270deg,var(--ln-panel) 42%,color-mix(in srgb,var(--ln-panel) 92%,transparent) 70%,color-mix(in srgb,var(--ln-panel) 22%,transparent)),var(--art,none)!important;background-repeat:no-repeat!important;background-position:left center!important;background-size:100% 100%,var(--art-size)!important}
+html[data-league-next] :is(#dashboardRaceCard,#dashboardHighlights>.card:first-child,#tableStandingsCard,#tableRankCard,#tableScorerCard,#dashboardWeeklyCard,#nextKickoffPanel,#favoriteTeamPanel,#dashboardSeasonCard,#dashboardBudgetCard,#dashboardHighlights>.card:nth-child(2))>.section-title,
+html[data-league-next] :is(#matchesPage,#drawPage,#playersPage,#teamsPage,#teamDetailPage,#profilePage,#marketPage,#transfersPage,#contractsPage,#contractDetailPage,#analyticsPage,#seasonsPage,#rulesPage,#reviewPage,#adminPage,#operationsPage,#activityPage,#appSettingsPage,#supportPage,#newsPage,#noticesPage,#galleryPage,#pollsPage) .card.glass>.section-title{
+ background-image:linear-gradient(270deg,var(--ln-panel) 50%,color-mix(in srgb,var(--ln-panel) 93%,transparent) 73%,color-mix(in srgb,var(--ln-panel) var(--art-fade),transparent)),var(--art,none);
+ background-repeat:no-repeat;background-position:left center;background-size:100% 100%,var(--art-size)
+}
+html[data-league-next][data-theme=light]{--art-fade:73%}
+html[data-league-next][data-theme=light] #dashboardHeroMain{background-image:linear-gradient(270deg,var(--ln-panel) 25%,color-mix(in srgb,var(--ln-panel) 97%,transparent) 53%,color-mix(in srgb,var(--ln-panel) 66%,transparent)),var(--art-stadium)}
+html[data-league-next][data-theme=light] .ln-hub-head{background-image:linear-gradient(270deg,var(--ln-panel) 45%,color-mix(in srgb,var(--ln-panel) 96%,transparent) 72%,color-mix(in srgb,var(--ln-panel) 53%,transparent)),var(--art,none)!important}
+/* Separate account, archive and assistant pages: only paint existing surfaces. */
+html:not([data-league-next]) body:has(main>header>.brand):has(#workspace){background-image:radial-gradient(ellipse at 0% 0%,#447bb013,transparent 42%)}
+html:not([data-league-next]) #workspace .welcome{background-image:linear-gradient(270deg,var(--bg) 42%,color-mix(in srgb,var(--bg) 75%,transparent)),var(--art-tactics);background-repeat:no-repeat;background-position:left center;background-size:100% 100%,var(--art-size)}
+html:not([data-league-next]) body:has(#root)>main>header{background-image:linear-gradient(270deg,transparent 65%,#438dbb13),var(--art-shield);background-repeat:no-repeat;background-position:left center;background-size:100% 100%,var(--art-size)}
+html:not([data-league-next]) body:has(#points):has(#results)>main>header{background-image:linear-gradient(270deg,var(--bg) 35%,color-mix(in srgb,var(--bg) 75%,transparent)),var(--art-trophy);background-repeat:no-repeat;background-position:left top;background-size:100% 100%,var(--art-size)}
+@media(max-width:767px){
+:root{--art-size:42px auto;--art-stadium-size:115px auto;--art-fade:75%}
+html[data-league-next] #dashboardHeroMain{background-image:linear-gradient(270deg,var(--ln-panel) 25%,color-mix(in srgb,var(--ln-panel) 97%,transparent) 56%,color-mix(in srgb,var(--ln-panel) 67%,transparent)),var(--art-stadium);background-position:left top}
+html[data-league-next] .ln-hub-head{background-image:linear-gradient(270deg,var(--ln-panel) 45%,color-mix(in srgb,var(--ln-panel) 95%,transparent) 77%,color-mix(in srgb,var(--ln-panel) 48%,transparent)),var(--art,none)!important}
+html[data-league-next] .page :where(.card.glass,.stat-card,.ln-card){background-image:linear-gradient(150deg,transparent 70%,color-mix(in srgb,var(--art-tone,var(--ln-accent)) 4%,transparent))!important}
+html[data-league-next][data-theme=light]{--art-fade:83%}
+}
+@media print{html[data-league-next] *{background-image:none!important}}
