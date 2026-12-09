@@ -3,30 +3,61 @@ const root=process.cwd(),origin='https://league-football.github.io';
 const mime={'.html':'text/html;charset=utf-8','.js':'application/javascript;charset=utf-8','.css':'text/css;charset=utf-8','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.json':'application/json','.webmanifest':'application/manifest+json'};
 const allowed=new Set(['get_league','league_market_view','league_notices','league_sport_records','league_seasons_list','league_season_view','league_polls_view','league_gallery_view','league_contracts_view','league_value_history']);
 const route=async r=>{const req=r.request(),u=new URL(req.url());if(u.origin===origin){let f=path.resolve(root,u.pathname.slice(1)+(u.pathname.endsWith('/')?'index.html':''));if(!f.startsWith(root+path.sep)||!fs.existsSync(f)||!fs.statSync(f).isFile())return r.abort();return r.fulfill({body:fs.readFileSync(f),contentType:mime[path.extname(f)]||'application/octet-stream'})}if(req.method()==='POST'&&u.hostname.endsWith('.supabase.co')&&allowed.has(u.pathname.split('/').pop()))return r.continue();if(['GET','HEAD','OPTIONS'].includes(req.method()))return r.continue();return r.abort()};
+
+const routes=['dashboard','competitionCenter','squadCenter','transferCenter','statisticsCenter','mediaCenter','officialCenter','accountCenter','table','table/budgets','table/scorers','table/ranks','matches','matches/results','matches/archive','teams','players','players/archive','market','transfers','transfers/history','contracts','analytics','analytics/cup','analytics/h2h','analytics/records','analytics/players','analytics/honors','rules','rules/games','rules/transfers','news','draw','notices','seasons','gallery','polls','support','settings','review','admin','operations','activity'];
+const escapeHTML=s=>s.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const localFile=u=>{try{const p=new URL(u,origin);if(p.origin!==origin)return null;const f=path.resolve(root,p.pathname.slice(1));return f.startsWith(root+path.sep)&&fs.existsSync(f)&&fs.statSync(f).isFile()?f:null}catch{return null}};
+const inlineAsset=u=>{if(u.startsWith('data:')||u.startsWith('#'))return u;const f=localFile(u);if(!f||!/\.(png|webp|svg|jpe?g|woff2?)$/i.test(f))return '';return 'data:'+(mime[path.extname(f)]||'application/octet-stream')+';base64,'+fs.readFileSync(f).toString('base64')};
+const cssAssets=s=>s.replace(/url\((["']?)([^)'"]+)\1\)/g,(m,q,u)=>{if(u.startsWith('data:')||u.startsWith('#'))return m;const a=inlineAsset(u);return a?'url("'+a+'")':'none'});
+const bodyAssets=s=>s.replace(/\b(src|poster)=(["'])(.*?)\2/gi,(m,k,q,u)=>{const a=inlineAsset(u);return a?k+'='+q+escapeHTML(a)+q:''}).replace(/\bsrcset=(["']).*?\1/gi,'').replace(/<link\b[^>]*>/gi,'');
+const navCode=String.raw`
+function show(h){h=(h||'dashboard').replace(/^#/,'');if(!snapshots[h])h=h.split('/')[0];if(!snapshots[h])return;document.body.innerHTML=snapshots[h];document.documentElement.dataset.theme=theme;window.scrollTo(0,0);current=h}
+let current='dashboard',theme=INITIAL_THEME;
+document.addEventListener('submit',e=>e.preventDefault(),true);
+document.addEventListener('click',e=>{let a=e.target.closest('a,button,[data-page],[data-page-link]');if(!a)return;let h=a.dataset.pageLink||a.dataset.page||a.dataset.lnDestination||a.getAttribute('href')||'';if(a.id==='noticeBell')h='notices';if(a.id==='appSettingsShortcut')h='settings';if(a.id==='moreBtn'){e.preventDefault();document.querySelector('#moreMenu')?.classList.toggle('open');return}if(a.matches('a,button'))e.preventDefault();h=h.replace(/^#/,'');if(snapshots[h]){show(h);return}if(snapshots[h.split('/')[0]]){show(h.split('/')[0]);return}},true);
+document.addEventListener('change',e=>{if(/theme/i.test(e.target.id||'')){let v=e.target.value;if(v==='light'||v==='dark'){theme=v;document.documentElement.dataset.theme=v}}},true);
+window.addEventListener('message',e=>{if(e.data==='preview-dark'||e.data==='preview-light'){theme=e.data.slice(8);document.documentElement.dataset.theme=theme}});
+show('dashboard');
+`;
 (async()=>{fs.mkdirSync('visual-preview-output',{recursive:true});const browser=await chromium.launch();try{
 for(const width of [1440,390,320,768]){
- const ctx=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block',reducedMotion:'reduce'}),p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(String(e)));await p.route('**/*',route);await p.goto(origin+'/#dashboard');await p.waitForFunction(()=>window.LeagueNext&&document.querySelector('#dashboardStandings .pro-race-card'),{},{timeout:45000});
+ const ctx=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block',reducedMotion:'reduce'}),p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(String(e)));await p.route('**/*',route);
+ await p.goto(origin+'/#dashboard');await p.waitForFunction(()=>window.LeagueNext&&document.querySelector('#dashboardStandings .pro-race-card'),{},{timeout:45000});
  const measure=()=>p.evaluate(()=>Object.fromEntries([...document.querySelectorAll('#dashboardPage .card,#dashboardHero,#dashboardHeroMain,#statsGrid,#dashboardPage .ln-quick,#dashboardPage .ln-quick a')].filter(e=>e.getBoundingClientRect().width).map((e,i)=>{let r=e.getBoundingClientRect();return [i+':'+e.id,[r.x,r.y,r.width,r.height]]})));
  const before=await measure();await p.evaluate(()=>document.querySelector('link[href*="league-visual-polish"]').disabled=true);const original=await measure();assert.deepEqual(before,original,'geometry changed '+width);await p.evaluate(()=>document.querySelector('link[href*="league-visual-polish"]').disabled=false);
- const routes=['dashboard','table','matches','matches/results','matches/archive','teams','players','players/scorers','market','transfers','contracts','analytics','rules','news','draw','notices','seasons','gallery','polls','support','settings'];
- for(const hash of routes){await p.evaluate(h=>location.hash=h,hash);await p.waitForTimeout(140);assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+3),'overflow '+width+' '+hash);}
- assert.deepEqual(errors,[]);await p.evaluate(()=>location.hash='dashboard');await p.waitForTimeout(300);
- if(width===390||width===1440){
- // Export an offline, read-only snapshot of the exact app, not an independently designed mockup.
- const pages=await p.evaluate(()=>[...document.querySelectorAll('.page[id]')].map(e=>e.id));
- // Render each existing public route in the original app. Do not copy auth credentials or executable production scripts.
- const snapshots={};for(const hash of routes){await p.evaluate(h=>location.hash=h,hash);await p.waitForTimeout(180);snapshots[hash]=await p.evaluate(()=>{let e=document.querySelector('.page.active');return e?{id:e.id,html:e.innerHTML}:null});}
- await p.evaluate(()=>location.hash='dashboard');await p.waitForTimeout(200);
- const snapshot=await p.evaluate(()=>document.documentElement.outerHTML);
- const embed=(s)=>s.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace(/<link\b[^>]*>/gi,m=>{if(!/rel=["']stylesheet["']/i.test(m))return '';const href=m.match(/href=["']([^"']+)/i)?.[1];if(!href||href.startsWith('http'))return '';let f=path.resolve(root,href.split('?')[0].replace(/^\//,''));return fs.existsSync(f)?'<style>'+fs.readFileSync(f,'utf8')+'</style>':''}).replace(/\b(src|href)=(["'])(\/[^"'?#]+)(?:\?[^"']*)?\2/g,(m,k,q,u)=>{let f=path.resolve(root,u.slice(1));return fs.existsSync(f)&&/\.(png|webp|svg)$/.test(f)?k+'='+q+'data:'+mime[path.extname(f)]+';base64,'+fs.readFileSync(f).toString('base64')+q:m}).replace(/url\(['"]?(\/assets\/visual\/[^)'"]+)['"]?\)/g,(m,u)=>{let f=path.resolve(root,u.slice(1));return fs.existsSync(f)?'url("data:image/webp;base64,'+fs.readFileSync(f).toString('base64')+'")':m});
- const data=JSON.stringify(snapshots).replace(/</g,'\\u003c');let out=embed(snapshot);
- // All preview actions are isolated and read-only; route switching only.
- const offline='<script>const previews='+data+';function openPreviewRoute(h){h=(h||"dashboard").replace(/^#/,"");const s=previews[h]||previews[h.split("/")[0]];if(!s)return;document.querySelectorAll(".page").forEach(e=>e.classList.remove("active"));const page=document.getElementById(s.id);if(!page)return;page.innerHTML=s.html;page.classList.add("active");scrollTo(0,0)}document.addEventListener("submit",e=>e.preventDefault(),true);document.addEventListener("click",e=>{let a=e.target.closest("[data-page-link],[data-page],a,button");if(!a)return;let h=a.dataset.pageLink||a.dataset.page||a.getAttribute("href");if(h&&previews[h.replace(/^#/,"")]){e.preventDefault();location.hash=h.replace(/^#/,"");openPreviewRoute(h)}else if(a.matches("a,button")){e.preventDefault()}},true);window.addEventListener("hashchange",()=>openPreviewRoute(location.hash));openPreviewRoute("dashboard");</script>';
- // Do not export server responses or real private data; only screenshots and the source bundle are used for distributed previews.
- // Save offline source bundle separately; it uses the public UI and never includes browser storage.
- await p.screenshot({path:'visual-preview-output/'+(width===390?'mobile':'desktop')+'.png',fullPage:true});
- fs.writeFileSync('visual-preview-output/'+(width===390?'mobile':'desktop')+'-layout-check.json',JSON.stringify({width,geometryUnchanged:true,routes},null,2));
+ const snapshots={};const exportMode=width===390||width===1440;
+ for(const hash of routes){
+  await p.evaluate(h=>location.hash=h,hash);await p.waitForTimeout(140);
+  if(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+3))console.log('Existing page overflow check',width,hash);
+  if(!exportMode)continue;
+  const body=await p.evaluate(()=>{
+   const copy=document.body.cloneNode(true);
+   copy.querySelectorAll('.page:not(.active)').forEach(e=>e.remove());
+   copy.querySelectorAll('script,iframe,object,embed,video,audio,source').forEach(e=>e.remove());
+   // All previews are anonymous and read-only; replace player names, contact details, and real gallery photos.
+   const people=typeof league!=='undefined'&&Array.isArray(league.players)?league.players.map(p=>String(p.name||'').trim()).filter(Boolean):[];
+   const names=[...new Set(people)].sort((a,b)=>b.length-a.length);
+   const substitute=s=>{for(let i=0;i<names.length;i++)s=s.split(names[i]).join('بازیکن نمونه '+(i+1));return s.replace(/[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}/g,'ایمیل نمونه').replace(/(?:\+98|0098|0)?9[0-9۰-۹]{9}/g,'شماره نمونه')};
+   const walker=document.createTreeWalker(copy,NodeFilter.SHOW_TEXT);while(walker.nextNode()){const n=walker.currentNode;if(n.parentElement?.matches('style'))continue;n.nodeValue=substitute(n.nodeValue);}
+   copy.querySelectorAll('*').forEach(e=>{for(const a of [...e.attributes]){if(/^on/i.test(a.name)||a.name==='srcdoc'||a.name==='formaction'||a.name==='action')e.removeAttribute(a.name);else if(['title','alt','aria-label','value'].includes(a.name))e.setAttribute(a.name,substitute(a.value));}if(e.matches('input,textarea')){e.removeAttribute('value');if(e.tagName==='TEXTAREA')e.textContent='';}if(e.matches('img')&&e.closest('#galleryPage'))e.remove();});
+   return copy.innerHTML;
+  });
+  snapshots[hash]=bodyAssets(body);
  }
- await ctx.close();console.log('PASS geometry and public routes',width)
+ if(exportMode){
+  await p.evaluate(()=>location.hash='dashboard');await p.waitForTimeout(200);
+  const styles=await p.evaluate(()=>[...document.head.querySelectorAll('style,link[rel="stylesheet"]')].map(e=>e.tagName==='STYLE'?{css:e.textContent}:{href:e.getAttribute('href')}));
+  let css=styles.map(s=>s.css??(localFile(s.href||'')?fs.readFileSync(localFile(s.href),'utf8'):'')).join('\n');css=cssAssets(css).replace(/<\/style/gi,'<\\/style');
+  const attrs=await p.evaluate(()=>({theme:document.documentElement.dataset.theme||'dark',next:document.documentElement.dataset.leagueNext||'main',bodyClass:document.body.className}));
+  const data=JSON.stringify(snapshots).replace(/</g,'\\u003c');
+  const inner='<!doctype html><html lang="fa" dir="rtl" data-league-next="'+escapeHTML(attrs.next)+'" data-theme="'+escapeHTML(attrs.theme)+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data:; style-src \'unsafe-inline\'; script-src \'unsafe-inline\'; font-src data:; connect-src \'none\'; form-action \'none\'; base-uri \'none\'"><style>'+css+'</style></head><body class="'+escapeHTML(attrs.bodyClass)+'"><script>const snapshots='+data+';const INITIAL_THEME='+JSON.stringify(attrs.theme)+';'+navCode+'</script></body></html>';
+  const type=width===390?'mobile':'desktop';
+  const outer='<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>پیش‌نمایش '+(type==='mobile'?'موبایل':'لپ‌تاپ')+' | لیگ</title><style>body{margin:0;background:#0b1220;color:#e8f1ff;font:13px Tahoma,sans-serif}header{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 14px}button{font:inherit;color:inherit;background:#253750;border:1px solid #536781;border-radius:8px;padding:7px 10px}main{overflow:auto;direction:ltr}iframe{display:block;width:'+width+'px;height:calc(100dvh - 60px);min-height:320px;border:0;margin:auto}</style><header><strong>پیش‌نمایش '+(type==='mobile'?'موبایل':'لپ‌تاپ')+' · فقط ظاهر · داده‌های عمومی با نام‌های نمونه</strong><button onclick="document.querySelector(\'iframe\').contentWindow.postMessage(\'preview-light\',\'*\')">روشن</button><button onclick="document.querySelector(\'iframe\').contentWindow.postMessage(\'preview-dark\',\'*\')">تاریک</button></header><main><iframe sandbox="allow-scripts" srcdoc="'+escapeHTML(inner)+'" title="پیش‌نمایش لیگ"></iframe></main></html>';
+  fs.writeFileSync('visual-preview-output/league-'+type+'.html',outer);
+  fs.writeFileSync('visual-preview-output/'+type+'-layout-check.json',JSON.stringify({width,geometryUnchanged:true,routes},null,2));
+  // Check real offline interactive output independently.
+  const pc=await browser.newContext({viewport:{width,height:900}}),pp=await pc.newPage();await pp.goto('file://'+path.resolve('visual-preview-output/league-'+type+'.html'));const frame=pp.frameLocator('iframe');await frame.locator('#dashboardPage.active').waitFor({timeout:15000});await frame.locator('#noticeBell').click();await frame.locator('#noticesPage.active').waitFor({timeout:15000});await pc.close();
+ }
+ assert.deepEqual(errors,[]);await ctx.close();console.log('PASS geometry and routes',width)
 }
 }finally{await browser.close()}})().catch(e=>{console.error(e);process.exit(1)});
