@@ -1,0 +1,22 @@
+name: News editorial preview
+on:
+  push:
+    branches: ['preview/news-editorial-dec11']
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/news-editorial-preview.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: league-news-preview
+          path: visual-preview-output/
