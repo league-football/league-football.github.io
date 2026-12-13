@@ -1,0 +1,41 @@
+name: Studio isolated browser QA
+on:
+  push:
+    branches: ['preview/studio-paint-only-dec13']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          cat > .studio-qa.cjs <<'STUDIO_QA'
+          const {chromium}=require('playwright');
+          const fs=require('node:fs'),path=require('node:path');
+          const origin='https://league-football.github.io',root=process.cwd();
+          const mime={'.html':'text/html;charset=utf-8','.js':'application/javascript;charset=utf-8','.css':'text/css;charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.json':'application/json','.webmanifest':'application/manifest+json'};
+          const reads=new Set(['get_league','league_market_view','league_notices','league_sport_records','league_seasons_list','league_season_view','league_polls_view','league_gallery_view','league_contracts_view','league_value_history']);
+          const routes={dashboard:'dashboardPage',table:'tablePage',matches:'matchesPage',teams:'teamsPage',players:'playersPage',contracts:'contractsPage',transfers:'transfersPage',market:'marketPage',rules:'rulesPage',support:'supportPage',news:'newsPage',draw:'drawPage',analytics:'analyticsPage',settings:'appSettingsPage',notices:'noticesPage',seasons:'seasonsPage',polls:'pollsPage',gallery:'galleryPage',admin:'adminPage',review:'reviewPage',activity:'activityPage',operations:'operationsPage'};
+          (async()=>{let failures=0;const b=await chromium.launch();try{for(const width of [390,1440]){
+          const c=await b.newContext({viewport:{width,height:900},serviceWorkers:'block',reducedMotion:'reduce'});const p=await c.newPage();const errors=[];const rpc={};let blocked=0;
+          p.on('pageerror',e=>errors.push(String(e).slice(0,200)));p.on('response',r=>{const u=new URL(r.url());if(u.hostname.endsWith('.supabase.co')&&reads.has(u.pathname.split('/').pop())){const k=u.pathname.split('/').pop();(rpc[k]??=[]).push(r.status());}});
+          await c.route('**/*',async r=>{const q=r.request(),u=new URL(q.url()),m=q.method();if(u.origin===origin&&['GET','HEAD'].includes(m)){const f=path.resolve(root,u.pathname.slice(1)+(u.pathname.endsWith('/')?'index.html':''));if(f.startsWith(root+path.sep)&&fs.existsSync(f)&&fs.statSync(f).isFile())return r.fulfill({body:fs.readFileSync(f),contentType:mime[path.extname(f)]||'application/octet-stream'});return r.abort();}
+          if(u.hostname.endsWith('.supabase.co')&&m==='POST'&&reads.has(u.pathname.split('/').pop())&&!q.headers().cookie)return r.continue();
+          if(['GET','HEAD','OPTIONS'].includes(m)&&['cdn.jsdelivr.net','fonts.googleapis.com','fonts.gstatic.com'].includes(u.hostname))return r.continue();blocked++;return r.abort();});
+          const check=async(label,fn)=>{try{await fn();console.log('PASS',width,label)}catch(e){failures++;console.log('FAIL',width,label,String(e.message).split('\n')[0].slice(0,180))}};
+          await p.goto(origin+'/#dashboard',{waitUntil:'domcontentloaded'});
+          await check('online dashboard',()=>p.locator('#dashboardStandings .pro-race-card').first().waitFor({timeout:35000}));
+          for(const [hash,id] of Object.entries(routes)){await check('route '+hash,async()=>{await p.evaluate(h=>location.hash=h,hash);await p.locator('#'+id+'.active').waitFor({timeout:3500});for(const theme of ['light','dark']){await p.evaluate(t=>document.documentElement.dataset.theme=t,theme);if(!await p.locator('#'+id).isVisible())throw Error('hidden in '+theme);}})}
+          await check('player filter',async()=>{await p.evaluate(()=>location.hash='players');await p.locator('#playersPage.active').waitFor();await p.locator('#playerSearch').fill('zz_no_match_zz');await p.locator('#playerSearch').fill('');});
+          for(const url of ['/account/','/assistant/','/archive-1405/'])await check('standalone '+url,async()=>{await p.goto(origin+url,{waitUntil:'domcontentloaded',timeout:15000});await p.locator('body').waitFor();if(url==='/account/')await p.locator('#login').waitFor({timeout:10000});if(url==='/assistant/')await p.locator('#gate').waitFor({timeout:10000});});
+          console.log('RPC status only',JSON.stringify(rpc));console.log('blocked requests',blocked);console.log('JS error count',errors.length);for(const e of errors)console.log('JS error',e);if(errors.length)failures+=errors.length;await c.close();
+          }}finally{await b.close()}console.log('TOTAL FAILURES',failures);if(failures)process.exitCode=1;})().catch(e=>{console.error(e.message);process.exitCode=1});
+          STUDIO_QA
+          node .studio-qa.cjs
