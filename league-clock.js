@@ -51,11 +51,18 @@
  async function sync(){
   if(flight)return flight;
   flight=(async()=>{try{
-   const begin=tick(),url=new URL('/index.html',root.location.origin);url.searchParams.set('_league_clock',Math.random().toString(36).slice(2));
-   const res=await fetch(url,{method:'HEAD',credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(8000)});
-   const stamp=Date.parse(res.headers.get('date')||''),age=Number(res.headers.get('age')||0),elapsed=tick()-begin;
-   if(!res.ok||!Number.isFinite(stamp)||!Number.isFinite(age)||age<0||age>5||elapsed<0||elapsed>8000)throw Error('clock unavailable');
-   sample={utc:stamp+age*1000+elapsed/2,tick:tick()};connected=true;
+   let accepted=null;
+   for(const path of ['/index.html','/manifest.webmanifest','/']){
+    try{
+     const begin=tick(),url=new URL(path,root.location.origin);url.searchParams.set('_league_clock',Math.random().toString().slice(2));
+     const res=await fetch(url,{method:'HEAD',credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(2500)});
+     const stamp=Date.parse(res.headers.get('date')||''),age=Number(res.headers.get('age')||0),elapsed=tick()-begin;
+     // HTTP Age is the estimated age of the response in seconds; account for it, but reject old samples.
+     if(!res.ok||!Number.isFinite(stamp)||!Number.isFinite(age)||age<0||age>300||elapsed<0||elapsed>2500)continue;
+     accepted={utc:stamp+age*1000+elapsed/2,tick:tick()};break;
+    }catch{}
+   }
+   if(!accepted)throw Error('clock unavailable');sample=accepted;connected=true;
   }catch{connected=false}finally{emit()}return status()})();
   try{return await flight}finally{flight=null}
  }
