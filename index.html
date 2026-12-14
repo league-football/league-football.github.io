@@ -1064,7 +1064,7 @@ const leagueNoticeClock=(()=>{
    if(status){const value=v.status+(Number.isFinite(t)?(online?' • زمان همگام با سرور':' • آخرین زمان همگام‌شده'):'');if(status.textContent!==value)status.textContent=value}
    const article=poster.closest('article'), body=article?.querySelector('.news-text');
    if(body){const original=body.dataset.refOriginal||(body.dataset.refOriginal=body.textContent);
-    let next=original.replace(/امشب[،,]?\s*(?:یکشنبه[،,]?\s*)?۲۲ آذر(?: ۱۴۰۵)?/g,'یکشنبه ۲۲ آذر ۱۴۰۵').replace(/\bامشب\b/g,'بامداد دوشنبه ۲۳ آذر');
+    let next=original.replace(/امشب[،,]?\s*(?:یکشنبه[،,]?\s*)?۲۲ آذر(?: ۱۴۰۵)?/g,'یکشنبه ۲۲ آذر ۱۴۰۵').replace(/امشب/g,'بامداد دوشنبه ۲۳ آذر').replace(/فردا(?=[،,\s])/g,'دوشنبه ۲۳ آذر');
     if(Number.isFinite(t)&&t>=cutoff)next=next.replace(/به پایان خواهد رسید/g,'به پایان رسیده است').replace(/ثبت درخواست عضویت رسماً بسته خواهد شد/g,'مهلت اعلام‌شده برای ثبت درخواست عضویت پایان یافته است').replace(/پس از این ساعت/g,'پس از پایان مهلت');
     if(body.textContent!==next)body.textContent=next;
    }
