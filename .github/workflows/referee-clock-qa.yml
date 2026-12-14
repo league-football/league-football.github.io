@@ -1,0 +1,44 @@
+name: Referee deadline clock QA
+on:
+  push:
+    branches: ['preview/online-news-clock-dec14']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node <<'JS'
+          const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+          const html=fs.readFileSync('index.html','utf8');
+          const start=html.indexOf('/* Live deadline display'),end=html.indexOf('function renderExtra(){',start);
+          assert.ok(start>=0&&end>start);
+          const ctx={};vm.createContext(ctx);
+          vm.runInContext(html.slice(start,end)+';this.phase=leagueNoticeClock.phase;',ctx);
+          const t=s=>Date.parse(s);
+          assert.match(ctx.phase(t('2026-12-13T23:59:59+03:30')).deadline,/فردا/);
+          assert.match(ctx.phase(t('2026-12-14T00:00:00+03:30')).deadline,/پایان رسیده/);
+          assert.match(ctx.phase(t('2026-12-14T08:17:00+03:30')).result,/امروز/);
+          assert.match(ctx.phase(t('2026-12-14T14:59:59+03:30')).result,/۱۵:۰۰/);
+          assert.match(ctx.phase(t('2026-12-14T15:00:00+03:30')).result,/گذشته/);
+          assert.match(ctx.phase(t('2026-12-15T08:00:00+03:30')).status,/وضعیت واقعی/);
+          assert.match(ctx.phase(NaN).status,/تأیید نشده/);
+          assert.match(html,/data-ref-clock-status/);
+          assert.match(html,/leagueNoticeClock\.attach\(\)/);
+          assert.equal(new Intl.DateTimeFormat('fa-IR-u-ca-persian',{timeZone:'Asia/Tehran',day:'numeric',month:'long'}).format(t('2026-12-14T00:00:00+03:30')),'۲۳ آذر');
+          console.log('PASS 10 clock state and integration checks');
+          (async()=>{
+            const u='https://league-football.github.io/index.html?_league_clock='+Math.random().toString().slice(2);
+            const r=await fetch(u,{method:'HEAD',cache:'no-store',signal:AbortSignal.timeout(10000)});
+            const d=Date.parse(r.headers.get('date')||''),age=Number(r.headers.get('age')||0);
+            assert.ok(r.ok&&Number.isFinite(d)&&Number.isFinite(age)&&age>=0&&age<=5,'Fresh server HTTP date unavailable');
+            assert.ok(Math.abs(Date.now()-d-age*1000)<30000,'server date differs from runner clock');
+            console.log('PASS online HTTP server clock',r.status,'age',age);
+          })().catch(e=>{console.error(e.message);process.exitCode=1});
+          JS
