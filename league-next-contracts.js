@@ -23,7 +23,7 @@ function c47DisplayStatus(x){
  return c47status[x.status]||x.status;
 }
 function c47RefreshDay(){
- if(!c47busy&&c47&&['contracts','profile','contract'].includes(c47route())&&!document.hidden&&c47.today!==todayISO())void c47Load();
+ if(!c47busy&&c47&&['contracts','profile','contract'].includes(c47route())&&!document.hidden&&(!globalThis.LeagueClock||Number.isFinite(globalThis.LeagueClock.verifiedNow()))&&c47.today!==todayISO())void c47Load();
 }
 function c47Reset(){c47epoch++;c47=null;c47msg=''}
 function c47Compact(p){
@@ -104,4 +104,4 @@ function c47Profile(p){const host=$('#profileContent');if(!host)return;const nod
 function c47OpenDetail(id){const host=$('#contractDetailHost');let pid;try{pid=decodeURIComponent(id||'')}catch{pid=''}const p=league.players.find(x=>x.id===pid);if(!p){host.dataset.player='';host.innerHTML='<p class="muted">بازیکن پیدا نشد.</p>';return}host.dataset.player=p.id;void c47Load();}
 
 // Refresh the server-calculated dates on a Tehran day change or return to the tab.
-if(typeof document!=='undefined'){document.addEventListener('visibilitychange',c47RefreshDay);setInterval(c47RefreshDay,60000);}
+if(typeof document!=='undefined'){document.addEventListener('visibilitychange',c47RefreshDay);window.addEventListener('leagueclocktick',c47RefreshDay);setInterval(c47RefreshDay,60000);}
