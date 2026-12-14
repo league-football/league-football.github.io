@@ -77,3 +77,39 @@ jobs:
           }}finally{await b.close()}console.log('TOTAL FAILURES',failures);if(failures)process.exitCode=1;})().catch(e=>{console.error(e.message);process.exitCode=1});
           STUDIO_QA
           node .studio-qa.cjs
+      - name: Build offline previews from checked-out source
+        run: node qa/clock-preview-builder.cjs
+      - name: Test synthetic account writes in both portable previews
+        run: |
+          cat > .clock-preview-qa.cjs <<'PREVIEW_QA'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict'),path=require('node:path');
+          const {pathToFileURL}=require('node:url');
+          (async()=>{const browser=await chromium.launch();try{
+          for(const [mode,width] of [['mobile',390],['laptop',1440]]){
+          const c=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block'}),p=await c.newPage(),errors=[],network=[];
+          p.on('pageerror',e=>errors.push(String(e)));await c.route(/^https?:\/\//,r=>{network.push(r.request().url());return r.abort()});
+          await p.goto(pathToFileURL(path.resolve('clock-preview-output/league-clock-'+mode+'.html')).href);
+          const f=p.frameLocator('#site');
+          await f.locator('#dashboardStandings .pro-race-card').first().waitFor({timeout:15000});
+          await f.locator('#datePill').waitFor();
+          await f.locator('#site').count();
+          console.log('PASS',mode,'offline source dashboard');
+          await p.locator('[data-page="account/index.html"]').click();
+          const login=async who=>{await f.locator('#login [name="email"]').fill(who);await f.locator('#login [name="password"]').fill('DemoOnly1234!');await f.locator('#login button').click()};
+          await login('demo-player');await f.locator('[data-role="referee"]').click();
+          async function apply(){await f.locator('#refApply [name="consent"]').check();await f.locator('#refApply button').click();await f.locator('#refSend').click();await f.locator('#withdrawRef').waitFor()}
+          await apply();await f.locator('#withdrawRef').click();await f.locator('#refApply').waitFor();await apply();
+          await f.locator('#logout').click();await login('demo-manager');await f.locator('[data-role="admin"]').click();await f.locator('[data-ref-approve] [name="confirm"]').check();await f.locator('[data-ref-approve] button').click();await f.locator('[data-ref-revoke]').waitFor();
+          await f.locator('#logout').click();await login('demo-player');await f.locator('[data-role="referee"]').click();await f.getByText('نقش داوری فعال است؛ نقش‌های قبلی حساب حفظ می‌شوند.').waitFor();
+          assert.equal(network.length,0,'unexpected network requests');assert.deepEqual(errors,[]);
+          console.log('PASS',mode,'mock login, apply, withdraw, reapply, independent manager approval, player status; zero network, zero JS errors');
+          await c.close();
+          }
+          }finally{await browser.close()}})().catch(e=>{console.error(e.message);process.exitCode=1});
+          PREVIEW_QA
+          node .clock-preview-qa.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: league-clock-isolated-previews
+          path: clock-preview-output/
+          if-no-files-found: error
