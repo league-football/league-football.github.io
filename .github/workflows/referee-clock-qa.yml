@@ -1,44 +1,71 @@
-name: Referee deadline clock QA
+name: Shared league online clock QA
 on:
   push:
     branches: ['preview/online-news-clock-dec14']
 permissions:
   contents: read
 jobs:
-  test:
+  browser:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: |
-          node <<'JS'
+      - name: Shared clock boundary tests
+        run: |
+          node <<'CLOCK_QA'
           const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-          const html=fs.readFileSync('index.html','utf8');
-          const start=html.indexOf('/* Live deadline display'),end=html.indexOf('function renderExtra(){',start);
-          assert.ok(start>=0&&end>start);
-          const ctx={};vm.createContext(ctx);
-          vm.runInContext(html.slice(start,end)+';this.phase=leagueNoticeClock.phase;',ctx);
-          const t=s=>Date.parse(s);
-          assert.match(ctx.phase(t('2026-12-13T23:59:59+03:30')).deadline,/فردا/);
-          assert.match(ctx.phase(t('2026-12-14T00:00:00+03:30')).deadline,/پایان رسیده/);
-          assert.match(ctx.phase(t('2026-12-14T08:17:00+03:30')).result,/امروز/);
-          assert.match(ctx.phase(t('2026-12-14T14:59:59+03:30')).result,/۱۵:۰۰/);
-          assert.match(ctx.phase(t('2026-12-14T15:00:00+03:30')).result,/گذشته/);
-          assert.match(ctx.phase(t('2026-12-15T08:00:00+03:30')).status,/وضعیت واقعی/);
-          assert.match(ctx.phase(NaN).status,/تأیید نشده/);
-          assert.match(html,/data-ref-clock-status/);
-          assert.match(html,/leagueNoticeClock\.attach\(\)/);
-          assert.equal(new Intl.DateTimeFormat('fa-IR-u-ca-persian',{timeZone:'Asia/Tehran',day:'numeric',month:'long'}).format(t('2026-12-14T00:00:00+03:30')),'۲۳ آذر');
-          console.log('PASS 10 clock state and integration checks');
+          const html=fs.readFileSync('index.html','utf8'),code=fs.readFileSync('league-clock.js','utf8');
+          for(const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi))if(!/\bsrc=/.test(m[1]))new vm.Script(m[2]);
+          for(const path of ['league-clock.js','league-pro.js','league-next.js','league-next-expansion.js','league-next-contracts.js','assistant/assistant.js'])new vm.Script(fs.readFileSync(path,'utf8'));
+          let tick=100,fail=false;
+          const t=s=>Date.parse(s),originTime=t('2026-12-13T23:59:58+03:30');
+          const ctx={performance:{now:()=>tick},location:{origin:'https://league-football.github.io'},URL,AbortSignal,fetch:async()=>{if(fail)throw Error('offline');return {ok:true,headers:{get:k=>k==='date'?new Date(originTime).toUTCString():'0'}}}};
+          vm.createContext(ctx);vm.runInContext(code,ctx);const c=ctx.LeagueClock;
           (async()=>{
-            const u='https://league-football.github.io/index.html?_league_clock='+Math.random().toString().slice(2);
-            const r=await fetch(u,{method:'HEAD',cache:'no-store',signal:AbortSignal.timeout(10000)});
-            const d=Date.parse(r.headers.get('date')||''),age=Number(r.headers.get('age')||0);
-            assert.ok(r.ok&&Number.isFinite(d)&&Number.isFinite(age)&&age>=0&&age<=5,'Fresh server HTTP date unavailable');
-            assert.ok(Math.abs(Date.now()-d-age*1000)<30000,'server date differs from runner clock');
-            console.log('PASS online HTTP server clock',r.status,'age',age);
+          assert.equal(c.status(),'unverified');assert.ok(Number.isNaN(c.verifiedNow()));assert.equal(await c.sync(),'online');assert.equal(c.verifiedNow(),originTime);
+          assert.equal(c.isoDay(),'2026-12-13');tick+=2000;assert.equal(c.isoDay(),'2026-12-14');
+          assert.equal(c.dayLabel(originTime),'دیروز');assert.equal(c.publicationLabel('۱۴۰۵/۰۹/۲۳'),'امروز');
+          assert.equal(c.publicationDay('دوشنبه ۲۳ آذر ۱۴۰۵'),'2026-12-14');assert.equal(c.publicationDay('۱۴۰۵/۰۹/۲۳'),'2026-12-14');assert.equal(c.publicationDay('2026-12-14T00:00:00+03:30'),'2026-12-14');assert.equal(c.publicationDay('تاریخ نامشخص'),'');
+          assert.match(c.contextNote('مهلت تا فردا','۱۴۰۵/۰۹/۲۳'),/تاریخ انتشار/);assert.match(c.contextNote('مهلت تا امشب',''),/مشخص نیست/);assert.equal(c.contextNote('خبر رسمی','۱۴۰۵/۰۹/۲۳'),'');
+          assert.equal(c.phase(0,1,2),'upcoming');assert.equal(c.phase(1,1,2),'active');assert.equal(c.phase(2,1,2),'ended');assert.equal(c.phase(NaN,1,2),'unknown');
+          fail=true;assert.equal(await c.sync(),'cached');tick+=300001;assert.equal(c.status(),'unverified');assert.ok(Number.isNaN(c.verifiedNow()));
+          const start=html.indexOf('/* Live deadline display'),end=html.indexOf('function leagueNewsMeta',start);
+          assert.ok(start>=0&&end>start);vm.runInContext(html.slice(start,end)+';this.refPhase=leagueNoticeClock.phase;',ctx);
+          assert.match(ctx.refPhase(t('2026-12-13T23:59:59+03:30')).deadline,/فردا/);assert.match(ctx.refPhase(t('2026-12-14T00:00:00+03:30')).deadline,/پایان رسیده/);assert.match(ctx.refPhase(t('2026-12-14T08:17:00+03:30')).result,/امروز/);assert.match(ctx.refPhase(t('2026-12-14T15:00:00+03:30')).result,/گذشته/);assert.match(ctx.refPhase(NaN).status,/تأیید نشده/);
+          console.log('PASS shared clock: syntax, midnight, offline, Persian date, publication context, deadline boundaries');
+          const response=await fetch('https://league-football.github.io/index.html?_league_clock='+Math.random().toString(36).slice(2),{method:'HEAD',cache:'no-store',signal:AbortSignal.timeout(10000)});
+          const d=Date.parse(response.headers.get('date')||''),age=Number(response.headers.get('age')||0);assert.ok(response.ok&&Number.isFinite(d)&&Number.isFinite(age)&&age>=0&&age<=5);assert.ok(Math.abs(Date.now()-d-age*1000)<30000);console.log('PASS actual online server clock',response.status,'age',age);
           })().catch(e=>{console.error(e.message);process.exitCode=1});
-          JS
+          CLOCK_QA
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          cat > .studio-qa.cjs <<'STUDIO_QA'
+          const {chromium}=require('playwright');
+          const fs=require('node:fs'),path=require('node:path');
+          const origin='https://league-football.github.io',root=process.cwd();
+          const mime={'.html':'text/html;charset=utf-8','.js':'application/javascript;charset=utf-8','.css':'text/css;charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.json':'application/json','.webmanifest':'application/manifest+json'};
+          const reads=new Set(['get_league','league_market_view','league_notices','league_sport_records','league_seasons_list','league_season_view','league_polls_view','league_gallery_view','league_contracts_view','league_value_history']);
+          const routes={dashboard:'dashboardPage',table:'tablePage',matches:'matchesPage',teams:'teamsPage',players:'playersPage',contracts:'contractsPage',transfers:'transfersPage',market:'marketPage',rules:'rulesPage',support:'supportPage',news:'newsPage',draw:'drawPage',analytics:'analyticsPage',settings:'appSettingsPage',notices:'noticesPage',seasons:'seasonsPage',polls:'pollsPage',gallery:'galleryPage',admin:'adminPage',review:'reviewPage',activity:'activityPage',operations:'operationsPage'};
+          (async()=>{let failures=0;const b=await chromium.launch();try{for(const width of [390,1440]){
+          const c=await b.newContext({viewport:{width,height:900},serviceWorkers:'block',reducedMotion:'reduce',timezoneId:width===390?'America/Los_Angeles':'Europe/Berlin'});const p=await c.newPage();const errors=[];const rpc={};let blocked=0;
+          p.on('pageerror',e=>errors.push(String(e).slice(0,200)));p.on('response',r=>{const u=new URL(r.url());if(u.hostname.endsWith('.supabase.co')&&reads.has(u.pathname.split('/').pop())){const k=u.pathname.split('/').pop();(rpc[k]??=[]).push(r.status());}});
+          await c.route('**/*',async r=>{const q=r.request(),u=new URL(q.url()),m=q.method();if(u.origin===origin&&m==='HEAD'&&u.searchParams.has('_league_clock'))return r.continue();if(u.origin===origin&&['GET','HEAD'].includes(m)){const f=path.resolve(root,u.pathname.slice(1)+(u.pathname.endsWith('/')?'index.html':''));if(f.startsWith(root+path.sep)&&fs.existsSync(f)&&fs.statSync(f).isFile())return r.fulfill({body:fs.readFileSync(f),contentType:mime[path.extname(f)]||'application/octet-stream'});return r.abort();}
+          if(u.hostname.endsWith('.supabase.co')&&m==='POST'&&reads.has(u.pathname.split('/').pop())&&!q.headers().cookie)return r.continue();
+          if(['GET','HEAD','OPTIONS'].includes(m)&&['cdn.jsdelivr.net','fonts.googleapis.com','fonts.gstatic.com'].includes(u.hostname))return r.continue();blocked++;return r.abort();});
+          const check=async(label,fn)=>{try{await fn();console.log('PASS',width,label)}catch(e){failures++;console.log('FAIL',width,label,String(e.message).split('\n')[0].slice(0,180))}};
+          await p.goto(origin+'/#dashboard',{waitUntil:'domcontentloaded'});
+          await check('online dashboard',()=>p.locator('#dashboardStandings .pro-race-card').first().waitFor({timeout:35000}));
+          await check('verified online clock',async()=>{await p.waitForFunction(()=>window.LeagueClock?.status()==='online');const value=await p.evaluate(()=>({day:LeagueClock.isoDay(),date:document.querySelector('#datePill')?.textContent,ms:LeagueClock.verifiedNow()}));if(!value.date||!Number.isFinite(value.ms)||Math.abs(value.ms-Date.now())>30000)throw Error('clock mismatch')});
+          await check('news deadline poster',async()=>{await p.evaluate(()=>location.hash='news');await p.locator('#newsPage.active').waitFor();await p.locator('.referee-deadline-poster .mpp-date').waitFor();await p.waitForFunction(()=>{const e=document.querySelector('.referee-deadline-poster .mpp-date');return e&&e.textContent.includes('پایان رسیده')});if(await p.locator('.referee-deadline-poster .mpp-date').textContent()!=='مهلت ثبت‌نام به پایان رسیده است')throw Error('outdated deadline');});
+          await check('shared generic time bindings',async()=>{const v=await p.evaluate(()=>{const n=document.createElement('span');n.dataset.leagueDeadline='2000-01-01T00:00:00Z';document.body.append(n);LeagueClock.update();const phase=n.dataset.leagueTimePhase;n.remove();return phase});if(v!=='ended')throw Error('generic deadline not updated')});
+          for(const [hash,id] of Object.entries(routes)){await check('route '+hash,async()=>{await p.evaluate(h=>location.hash=h,hash);await p.locator('#'+id+'.active').waitFor({timeout:3500});for(const theme of ['light','dark']){await p.evaluate(t=>document.documentElement.dataset.theme=t,theme);if(!await p.locator('#'+id).isVisible())throw Error('hidden in '+theme);}})}
+          await check('player filter',async()=>{await p.evaluate(()=>location.hash='players');await p.locator('#playersPage.active').waitFor();await p.locator('#playerSearch').fill('zz_no_match_zz');await p.locator('#playerSearch').fill('');});
+          for(const url of ['/account/','/assistant/','/archive-1405/'])await check('standalone '+url,async()=>{await p.goto(origin+url,{waitUntil:'domcontentloaded',timeout:15000});await p.locator('body').waitFor();if(url==='/account/'){await p.locator('#login').waitFor({timeout:10000});await p.waitForFunction(()=>window.LeagueClock?.status()==='online')}if(url==='/assistant/'){await p.locator('#gate').waitFor({timeout:10000});await p.waitForFunction(()=>window.LeagueClock?.status()==='online')}});
+          console.log('RPC status only',JSON.stringify(rpc));console.log('blocked requests',blocked);console.log('JS error count',errors.length);for(const e of errors)console.log('JS error',e);if(errors.length)failures+=errors.length;await c.close();
+          }}finally{await b.close()}console.log('TOTAL FAILURES',failures);if(failures)process.exitCode=1;})().catch(e=>{console.error(e.message);process.exitCode=1});
+          STUDIO_QA
+          node .studio-qa.cjs
