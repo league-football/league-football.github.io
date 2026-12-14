@@ -223,7 +223,7 @@ function updateMetrics(){
 }
 function marketRefresh(){if(typeof league==="undefined"||!league)return;values.listings=marketAvailable?marketSaleEntries().length:null;updateMetrics()}
 function received(data){
- lastReceived=new Date();const raw=data?.updated_at??data?.updatedAt;const t=typeof raw==="string"?new Date(raw):null;lastChanged=t&&Number.isFinite(t.getTime())?t:null;stamp();
+ lastReceived=globalThis.LeagueClock?.date()??new Date();const raw=data?.updated_at??data?.updatedAt;const t=typeof raw==="string"?new Date(raw):null;lastChanged=t&&Number.isFinite(t.getTime())?t:null;stamp();
 }
 function stamp(){const n=q("#lnTableStamp");if(!n)return;const time=lastChanged||lastReceived;if(!time){n.textContent="زمان آخرین تغییر رسمی از سرور اعلام نشده است.";return}n.textContent=(lastChanged?"آخرین تغییر اعلام‌شده سرور: ":"آخرین دریافت موفق جدول: ")+time.toLocaleString("fa-IR",{calendar:"persian",timeZone:"Asia/Tehran",hour:"2-digit",minute:"2-digit",year:"numeric",month:"2-digit",day:"2-digit"})}
 function connection(hasData,info,checking){
@@ -271,7 +271,7 @@ function renderOfficialNews(news){
  const root=q("#lnOfficialNewsList"),more=q("#lnOfficialNewsMore");if(!root)return;
  const seen=new Set(),items=(Array.isArray(news)?news:[]).slice().reverse().filter(n=>{if(!n||typeof n.title!=="string"||!n.title.trim())return false;const key=n.title.trim()+"|"+String(n.date||"");if(seen.has(key))return false;seen.add(key);return true});
  const sig=JSON.stringify([items.map(n=>[n.title,n.date,n.category]),officialNewsLimit]);if(sig===officialNewsSignature)return;officialNewsSignature=sig;
- root.replaceChildren(...items.slice(0,officialNewsLimit).map(n=>{const el=document.createElement("a");el.href="#news";el.className="notice-entry";const content=document.createElement("span"),title=document.createElement("b"),date=document.createElement("small");title.textContent=n.title;date.textContent=displayStoredDate(n.date);content.append(title,date);el.append(content);return el}));
+ root.replaceChildren(...items.slice(0,officialNewsLimit).map(n=>{const el=document.createElement("a");el.href="#news";el.className="notice-entry";const content=document.createElement("span"),title=document.createElement("b"),date=document.createElement("small");title.textContent=n.title;date.textContent=displayStoredDate(n.date);const context=globalThis.LeagueClock?.contextNote(n.title,n.date);if(context){const hint=document.createElement('small');hint.textContent=context;content.append(title,date,hint)}else content.append(title,date);el.append(content);return el}));
  if(!items.length){const p=document.createElement("p");p.className="muted";p.textContent="خبر رسمی ثبت نشده است.";root.append(p)}if(more)more.hidden=items.length<=officialNewsLimit;
 }
 function dashboardNoticeData(news=[],events=[]){
