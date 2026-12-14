@@ -988,6 +988,7 @@ function renderMatches(){
 function transferLoanArchived(l,today){
   const v=String(l.state||'').replace(/\u200c/g,' ');
   if(/پایان\s*(یافته|قرض|قرارداد)|بازگشته|بازگشت انجام شد|تمام شد|فسخ|منقضی/.test(v))return true;
+  if(window.LeagueClock&&!Number.isFinite(window.LeagueClock.verifiedNow()))return false;
   const months=['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
   const date=englishDigits(v).match(/بازگشت\s+(?:در\s+)?(?:[^\d]+\s+)?(\d{1,2})\s+(فروردین|اردیبهشت|خرداد|تیر|مرداد|شهریور|مهر|آبان|آذر|دی|بهمن|اسفند)(?:\s+(\d{4}))?/);
   if(!date)return false;
