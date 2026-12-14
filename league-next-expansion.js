@@ -568,6 +568,14 @@ function renderPolls(){const el=$('#pollContent');if(!el||!pollOnPage()||!pollVa
 }
 async function loadPolls(){if(!client||!pollOnPage()||pollBusy)return false;const epoch=++pollEpoch;pollBusy=true;try{const {data,error}=await client.rpc('league_polls_view');if(error||!pollValid(data))throw Error();if(epoch!==pollEpoch||!pollOnPage())return false;pollData=data;renderPolls();$('#pollStatus').textContent='';return true}catch{if(epoch===pollEpoch&&pollOnPage())$('#pollStatus').textContent='دریافت رأی‌گیری انجام نشد.';return false}finally{if(epoch===pollEpoch)pollBusy=false}}
 function openPollPage(){$('#pollRefresh').onclick=()=>loadPolls();loadPolls()}
+let pollClockRetry=0;
+function refreshPollAtBoundary(){
+ const c=globalThis.LeagueClock,now=c?.verifiedNow();if(!Number.isFinite(now)||!pollOnPage()||!pollValid(pollData)||pollBusy||busy||document.hidden||passwordSetup)return;
+ const draft=$('#pollCreate');if(draft&&(draft.contains(document.activeElement)||Array.from(draft.elements).some(e=>e.type==='checkbox'?e.checked:(e.matches('input:not([type=hidden]),textarea')&&String(e.value||'').trim()))))return;
+ const changed=pollData.polls.some(p=>{const phase=c.phase(now,c.parseInstant(p.start),c.parseInstant(p.end));return (phase==='ended'&&p.status==='open')||(phase==='active'&&p.status==='scheduled')||(phase==='ended'&&p.status==='scheduled')});
+ if(changed&&performance.now()-pollClockRetry>=0){pollClockRetry=performance.now()+30000;void loadPolls()}
+}
+window.addEventListener('leagueclocktick',refreshPollAtBoundary);
 async function pollAct(action,payload,b){if(!pollOnPage()||!pollData||passwordSetup||busy||pollBusy||(action==='vote'&&!pollData.can_vote)||(action==='create'&&(!admin||!pollData.admin)))return;const epoch=pollEpoch;busy=true;pollBusy=true;b.disabled=true;try{const d=await connectionWrite('league','league_polls_action',{action,payload});if(!pollValid(d))throw Error('پاسخ معتبر دریافت نشد.');if(action==='create'){pollCreateKey=null;pollCreateSignature=''}if(epoch!==pollEpoch||!pollOnPage())return;pollData=d;renderPolls();$('#pollStatus').textContent='ثبت انجام شد.'}catch(e){if(epoch===pollEpoch&&pollOnPage())$('#pollStatus').textContent=e.message}finally{busy=false;if(epoch===pollEpoch)pollBusy=false;b.disabled=false;renderConnection()}}
 
 /* Private photo gallery. No photo is fetched until the viewer requests it. */
