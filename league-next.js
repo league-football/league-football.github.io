@@ -275,7 +275,7 @@ function renderOfficialNews(news){
  if(!items.length){const p=document.createElement("p");p.className="muted";p.textContent="خبر رسمی ثبت نشده است.";root.append(p)}if(more)more.hidden=items.length<=officialNewsLimit;
 }
 function dashboardNoticeData(news=[],events=[]){
- const published=news.filter(n=>n&&typeof n.title==="string"&&n.title.trim()).slice().reverse().slice(0,3).map(n=>({title:n.title.trim(),date:displayStoredDate(n.date),route:"news",type:"خبر رسمی",category:String(n.category||"")}));
+ const published=news.filter(n=>n&&typeof n.title==="string"&&n.title.trim()).slice().reverse().slice(0,3).map(n=>({title:n.title.trim(),date:displayStoredDate(n.date),route:"news",type:"خبر رسمی",category:String(n.category||""),timeContext:globalThis.LeagueClock?.contextNote(n.title,n.date)||""}));
  const seen=new Set(),alerts=[];
  for(const n of events.slice().sort((a,b)=>Number(b.id)-Number(a.id))){const kind=noticeKinds[n.kind];if(!kind)continue;const teams=[n.home,n.away].filter(Boolean).join(" – ");const key=n.kind+"|"+teams;if(seen.has(key))continue;seen.add(key);alerts.push({title:kind[0],date:marketDate(n.created_at),route:kind[1],type:"اعلان رسمی",category:teams});if(alerts.length>=3)break}
  return [...published,...alerts];
@@ -289,7 +289,7 @@ function updateNotices(){
  renderOfficialNews(news);const items=dashboardNoticeData(news,ready?noticeItems:[]);const signature=JSON.stringify(items);
  if(signature===noticeSignature)return;noticeSignature=signature;root.replaceChildren();
  if(!items.length){const p=document.createElement("p");p.className="muted";p.textContent=ready?"اطلاعیه رسمی قابل نمایش ثبت نشده است.":"در انتظار دریافت اطلاعیه‌ها…";root.append(p);return}
- for(const n of items){const a=document.createElement("a");a.className="notice-entry";a.href="#"+n.route;const label=document.createElement("span"),type=document.createElement("small"),title=document.createElement("b"),date=document.createElement("small");type.textContent=n.type+(n.category?" · "+n.category:"");title.textContent=n.title;date.textContent=n.date;label.append(type,title,date);a.append(label);root.append(a)}
+ for(const n of items){const a=document.createElement("a");a.className="notice-entry";a.href="#"+n.route;const label=document.createElement("span"),type=document.createElement("small"),title=document.createElement("b"),date=document.createElement("small");type.textContent=n.type+(n.category?" · "+n.category:"");title.textContent=n.title;date.textContent=n.date;label.append(type,title,date);if(n.timeContext){const hint=document.createElement("small");hint.textContent=n.timeContext;label.append(hint)}a.append(label);root.append(a)}
 }
 function decorate(root){
  // Only style existing elements; never convert an unknown sporting status into a result.
