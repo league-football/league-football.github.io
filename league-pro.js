@@ -39,13 +39,14 @@ function pitchPanel(players){if(!players.length)return '<p class="muted">در ا
  return (known.length?'<div class="pro-pitch">'+groups.map(([k,label])=>{const ps=known.filter(p=>positionGroup(p)===k);return '<div class="pro-pitch-line"><small>'+label+'</small><div>'+row(ps)+'</div></div>'}).join('')+'</div>':'')+(unknown.length?'<div class="pro-unplaced"><p class="muted">پست در انتظار اعلام رسمی</p><div>'+row(unknown)+'</div></div>':'');
 }
 function teamPositionPanel(t){return '<div class="card glass"><div class="section-title"><h3>آرایش بازیکنان تیم</h3></div><p class="muted">بر اساس پست‌های ثبت‌شده؛ ترکیب قطعی مسابقه نیست.</p>'+formChips(t.name)+pitchPanel(league.players.filter(p=>p.team===t.name))+'</div>'}
-function nextScheduledMatch(rows,now=Date.now(),today=todayISO()){
+function nextScheduledMatch(rows,now=globalThis.LeagueClock?.now()??Date.now(),today=todayISO()){
  return rows.find(m=>m.status==='scheduled'&&m.date>=today&&(!m.kickoffTime||!Number.isFinite(Date.parse(m.date+'T'+m.kickoffTime+':00+03:30'))||Date.parse(m.date+'T'+m.kickoffTime+':00+03:30')>now));
 }
 function updateKickoffCountdown(){
  const el=document.getElementById('nextKickoffCounter');if(!el)return;const date=el.dataset.date,time=el.dataset.time,days=Math.round((Date.parse(date+'T00:00:00Z')-Date.parse(todayISO()+'T00:00:00Z'))/86400000);
+ if(globalThis.LeagueClock&&!Number.isFinite(globalThis.LeagueClock.verifiedNow())){el.textContent='زمان آنلاین تأیید نشده است'+(time?' · ساعت اعلام‌شده '+time:'');return}
  if(!time){el.textContent=days>0?toFaDigits(days)+' روز تا مسابقه · ساعت در انتظار اعلام رسمی':days===0?'امروز · ساعت در انتظار اعلام رسمی':'در انتظار ثبت نتیجه';return}
- const secs=Math.max(0,Math.floor((Date.parse(date+'T'+time+':00+03:30')-Date.now())/1000));if(!secs){el.textContent='زمان اعلام‌شده مسابقه رسیده است';return}
+ const verified=globalThis.LeagueClock?.verifiedNow();if(globalThis.LeagueClock&&!Number.isFinite(verified)){el.textContent='زمان آنلاین تأیید نشده است؛ ساعت اعلام‌شده '+time;return}const secs=Math.max(0,Math.floor((Date.parse(date+'T'+time+':00+03:30')-(verified??Date.now()))/1000));if(!secs){el.textContent='زمان اعلام‌شده مسابقه رسیده است';return}
  el.textContent=toFaDigits(Math.floor(secs/86400))+' روز · '+toFaDigits(Math.floor(secs/3600)%24)+' ساعت · '+toFaDigits(Math.floor(secs/60)%60)+' دقیقه · '+toFaDigits(secs%60)+' ثانیه';
 }
 function renderKickoff(){const el=$('#nextKickoffPanel'),m=nextScheduledMatch(fixtures());el.innerHTML='<div class="section-title"><h3>مسابقه بعدی</h3></div>'+(m?'<div class="pro-next"><div>'+teamCrest(m.home)+'<b>تیم '+esc(m.home)+'</b></div><div class="pro-next-middle"><strong>'+esc(stageLabel(m)||m.type)+'</strong><span>'+esc(faDate(m.date))+' · زنگ '+toFaDigits(m.slot)+'</span><b id="nextKickoffCounter" data-date="'+esc(m.date)+'" data-time="'+esc(m.kickoffTime||'')+'"></b></div><div>'+teamCrest(m.away)+'<b>تیم '+esc(m.away)+'</b></div></div>':'<p class="muted">برنامه مسابقه بعدی در انتظار اعلام رسمی است.</p>');updateKickoffCountdown()}
