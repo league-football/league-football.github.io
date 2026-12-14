@@ -71,7 +71,7 @@ function documentFor(from){
  s=s.replace(/<link\b[^>]*>/gi,m=>{if(!/rel\s*=\s*['"]stylesheet['"]/i.test(m))return '';const h=m.match(/href\s*=\s*['"]([^'"]+)['"]/i),p=h&&localFile(h[1],from);return p?'<style>'+safeStyle(css(fs.readFileSync(p,'utf8'),path.relative(root,p)))+'</style>':''});
  s=s.replace(/<style\b([^>]*)>([\s\S]*?)<\/style>/gi,(m,a,b)=>'<style'+a+'>'+safeStyle(css(b,from))+'</style>');
  s=s.replace(/(<(?:img|source)\b[^>]*?\bsrc\s*=\s*['"])([^'"]+)(['"])/gi,(m,a,u,b)=>a+asset(u,from)+b).replace(/\s+srcset\s*=\s*['"][^'"]*['"]/gi,'');
- const csp='<meta http-equiv="Content-Security-Policy" content="default-src \\'none\\'; script-src \\'unsafe-inline\\'; style-src \\'unsafe-inline\\'; img-src data:; font-src data:; connect-src \\'none\\'; form-action \\'none\\'; base-uri \\'none\\'; object-src \\'none\\'; worker-src \\'none\\'">';
+ const csp='<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data:; font-src data:; connect-src \'none\'; form-action \'none\'; base-uri \'none\'; object-src \'none\'; worker-src \'none\'">';
  s=s.replace(/<head\b[^>]*>/i,m=>m+csp+'<script>'+safeScript(boot(from))+'</script>');
  return s;
 }
