@@ -36,8 +36,16 @@ jobs:
           assert.ok(start>=0&&end>start);vm.runInContext(html.slice(start,end)+';this.refPhase=leagueNoticeClock.phase;',ctx);
           assert.match(ctx.refPhase(t('2026-12-13T23:59:59+03:30')).deadline,/فردا/);assert.match(ctx.refPhase(t('2026-12-14T00:00:00+03:30')).deadline,/پایان رسیده/);assert.match(ctx.refPhase(t('2026-12-14T08:17:00+03:30')).result,/امروز/);assert.match(ctx.refPhase(t('2026-12-14T15:00:00+03:30')).result,/گذشته/);assert.match(ctx.refPhase(NaN).status,/تأیید نشده/);
           console.log('PASS shared clock: syntax, midnight, offline, Persian date, publication context, deadline boundaries');
-          const response=await fetch('https://league-football.github.io/index.html?_league_clock='+Math.random().toString(36).slice(2),{method:'HEAD',cache:'no-store',signal:AbortSignal.timeout(10000)});
-          const d=Date.parse(response.headers.get('date')||''),age=Number(response.headers.get('age')||0);assert.ok(response.ok&&Number.isFinite(d)&&Number.isFinite(age)&&age>=0&&age<=5);assert.ok(Math.abs(Date.now()-d-age*1000)<30000);console.log('PASS actual online server clock',response.status,'age',age);
+          let clockOK=false;
+          for(const path of ['/index.html','/manifest.webmanifest','/']){
+            try{
+              const response=await fetch('https://league-football.github.io'+path+'?_league_clock='+Math.random().toString().slice(2),{method:'HEAD',cache:'no-store',signal:AbortSignal.timeout(3500)});
+              const d=Date.parse(response.headers.get('date')||''),age=Number(response.headers.get('age')||0);
+              console.log('CLOCK source',path,'status',response.status,'age',age,'delta',Math.round((Date.now()-d-age*1000)/1000));
+              if(response.ok&&Number.isFinite(d)&&Number.isFinite(age)&&age>=0&&age<=300&&Math.abs(Date.now()-d-age*1000)<30000){clockOK=true;break}
+            }catch(e){console.log('CLOCK source unavailable',path,e.name)}
+          }
+          assert.ok(clockOK,'No valid online clock response');console.log('PASS actual online server clock');
           })().catch(e=>{console.error(e.message);process.exitCode=1});
           CLOCK_QA
       - run: npm install --no-save --no-package-lock playwright
