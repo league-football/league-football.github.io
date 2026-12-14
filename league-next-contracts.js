@@ -22,8 +22,10 @@ function c47DisplayStatus(x){
  if(x.status==='ending'&&x.duration!=='season'&&Number(x.duration)===x.remaining_days)return 'فعال';
  return c47status[x.status]||x.status;
 }
+let c47ClockRetry=0;
 function c47RefreshDay(){
- if(!c47busy&&c47&&['contracts','profile','contract'].includes(c47route())&&!document.hidden&&(!globalThis.LeagueClock||Number.isFinite(globalThis.LeagueClock.verifiedNow()))&&c47.today!==todayISO())void c47Load();
+ if(performance.now()<c47ClockRetry)return;
+ if(!c47busy&&c47&&['contracts','profile','contract'].includes(c47route())&&!document.hidden&&(!globalThis.LeagueClock||Number.isFinite(globalThis.LeagueClock.verifiedNow()))&&c47.today!==todayISO()){c47ClockRetry=performance.now()+60000;void c47Load()}
 }
 function c47Reset(){c47epoch++;c47=null;c47msg=''}
 function c47Compact(p){
