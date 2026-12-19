@@ -1,0 +1,39 @@
+name: Referee deadline checks
+on:
+  pull_request:
+    paths:
+      - 'account/**'
+      - 'migrations/20261219_referee_recruitment_deadline.sql'
+      - '.github/workflows/referee-deadline-check.yml'
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate JavaScript syntax
+        run: node --check account/app.js
+      - name: Check deadline guard and interface
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          js=Path('account/app.js').read_text()
+          html=Path('account/index.html').read_text()
+          sql=Path('migrations/20261219_referee_recruitment_deadline.sql').read_text()
+          tests={
+            'server refuses closed preview and apply': "op in ('preview','apply')" in sql and "raise exception 'referee recruitment is closed'" in sql,
+            'server uses database clock': 'now()>=w.opens_at and now()<w.closes_at' in sql,
+            'internal RPC bypass removed': 'revoke all on function league_ops.referee_application(text,jsonb) from public, anon, authenticated' in sql,
+            'admin-only deadline changes': "not coalesce(role_data.admin,false)" in sql,
+            'prior applications retained': 'delete from league_ops.referee_applications' not in sql.lower(),
+            'player application form gated': "d.eligible&&d.recruitment_open&&d.status" in js,
+            'manager deadline form present': 'refDeadlineForm' in js,
+            'cache version updated': 'app.js?v=30-referee-auto-deadline' in html,
+          }
+          for label,ok in tests.items():print(('PASS' if ok else 'FAIL')+': '+label)
+          assert all(tests.values())
+          PY
