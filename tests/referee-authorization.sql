@@ -5,6 +5,12 @@ begin perform set_config('request.jwt.claims',jsonb_build_object('sub','00000000
 create function public.test_ok(ok boolean,label text) returns void language plpgsql as $$begin if ok is distinct from true then raise exception 'FAIL: %',label;end if;raise notice 'PASS: %',label;end$$;
 create function public.test_denied(q text,label text) returns void language plpgsql as $$begin begin execute q; exception when insufficient_privilege then raise notice 'PASS: %',label;return;end;raise exception 'FAIL: %',label;end$$;
 create function public.test_apply(note text default '') returns jsonb language sql as $$ select public.league_referee_application_v1('apply',jsonb_build_object('consent',true,'note',note,'confirmed_letter',public.league_referee_application_v1('preview',jsonb_build_object('note',note))->>'letter')) $$;
+-- The release candidate starts with a closed historical window.
+-- Reopen only this disposable database before exercising the old authorization suite.
+set role authenticated;
+select public.test_login(1,true);
+select public.test_ok((public.league_referee_application_v1('set_deadline',jsonb_build_object('opens_at',now()-interval '1 day','closes_at',now()+interval '1 day'))->>'open')::boolean,'synthetic recruitment opened');
+reset role;
 set role anon;
 select public.test_denied('select public.league_referee_application_v1(''mine'',''{}'')','anonymous RPC denied');
 reset role;

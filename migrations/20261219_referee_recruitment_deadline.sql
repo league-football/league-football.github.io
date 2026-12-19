@@ -1,5 +1,6 @@
 -- Run on Supabase only after explicit production publication approval.
 -- Existing applications and referee roles are preserved.
+begin;
 create table if not exists league_ops.referee_recruitment_window (
   id integer primary key check (id=1),
   opens_at timestamptz not null,
@@ -12,6 +13,7 @@ insert into league_ops.referee_recruitment_window(id,opens_at,closes_at)
 values (1, '2026-12-01 00:00:00+03:30'::timestamptz,
            '2026-12-14 00:00:00+03:30'::timestamptz)
 on conflict (id) do nothing;
+alter table league_ops.referee_recruitment_window enable row level security;
 revoke all on league_ops.referee_recruitment_window from public, anon, authenticated;
 
 create or replace function public.league_referee_application_v1(op text, args jsonb)
@@ -44,7 +46,7 @@ begin
       if not (args ? 'opens_at' and args ? 'closes_at') then raise exception 'dates required'; end if;
       new_open := (args->>'opens_at')::timestamptz;
       new_close := (args->>'closes_at')::timestamptz;
-      if new_open is null or new_close is null or new_open >= new_close then raise exception 'invalid date range'; end if;
+      if new_open is null or new_close is null or not isfinite(new_open) or not isfinite(new_close) or new_open >= new_close then raise exception 'invalid date range'; end if;
       update league_ops.referee_recruitment_window
       set opens_at=new_open,closes_at=new_close,updated_at=now(),updated_by=who
       where id=1 returning * into w;
@@ -55,8 +57,12 @@ begin
   if op is null or op not in ('settings','set_deadline','preview','apply','mine','list','approve','reject','revoke','withdraw') then
     raise exception 'unsupported referee operation' using errcode='22023';
   end if;
-  if op in ('preview','apply') and not (now()>=w.opens_at and now()<w.closes_at) then
-    raise exception 'referee recruitment is closed' using errcode='22023';
+  if op in ('preview','apply') then
+    -- Serialize an application with a concurrent manager schedule change.
+    select * into w from league_ops.referee_recruitment_window where id=1 for share;
+    if not found or not (now()>=w.opens_at and now()<w.closes_at) then
+      raise exception 'referee recruitment is closed' using errcode='22023';
+    end if;
   end if;
   payload := league_ops.referee_application(op,args);
   if op in ('mine','list') then
@@ -71,3 +77,4 @@ $$;
 revoke all on function league_ops.referee_application(text,jsonb) from public, anon, authenticated;
 revoke all on function public.league_referee_application_v1(text,jsonb) from public, anon;
 grant execute on function public.league_referee_application_v1(text,jsonb) to authenticated;
+commit;

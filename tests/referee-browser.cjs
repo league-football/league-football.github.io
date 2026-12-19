@@ -1,7 +1,10 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const pw=require('playwright'),browserName=process.env.BROWSER||'chromium',origin='https://referee-test.invalid',root=process.cwd();
 const types={'.html':'text/html; charset=utf-8','.js':'application/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml'};
-let state='none',note='',decision='',appeal=null;
+let state='none',note='',decision='',appeal=null,opensAt,closesAt;
+const timing=()=>({recruitment_open:Date.now()>=Date.parse(opensAt)&&Date.now()<Date.parse(closesAt),recruitment_opens_at:opensAt,recruitment_closes_at:closesAt,server_now:new Date().toISOString()});
+const iso=delta=>new Date(Date.now()+delta).toISOString();
+const local=iso=>new Date(Date.parse(iso)+210*60000).toISOString().slice(0,16);
 const mockSDK=`window.supabase={createClient:()=>({auth:{getUser:async()=>({data:{user:{id:window.location.search.includes('manager')?'manager':'captain',email:'synthetic@example.invalid',app_metadata:{}}}}),onAuthStateChange:()=>({}),signOut:async()=>({})},rpc:async(name,p)=>window.__testRPC(name,p)})};`;
 async function mockRPC(manager,name,p){
  if(name==='league_player_account_v1')return {data:manager?{admin:true,linked:false,requests:[]}:{linked:true,admin:true,captain_team:'A',profile:{name:'بازیکن آزمایشی',team:'A',goals:0,cups:0},fixtures:[],contracts:[],requests:[],teams:['A','B','C']}};
@@ -9,18 +12,22 @@ async function mockRPC(manager,name,p){
  if(name==='league_referee_appeal_v1'&&!manager){if(p.op==='submit')appeal={fixture_id:'past',fixture_label:'A – B',category:p.args.category,body:p.args.body,status:'pending'};return {data:{items:appeal?[appeal]:[],fixtures:appeal?[]:[{id:'past',home:'A',away:'B',date:'2026-12-01'}],cards:[{fixture_label:'A – B',yellow:1,red:false}]}}}
  if(name!=='league_referee_application_v1')return {error:{message:'unmocked'}};
  const op=p.op,args=p.args||{};
- if(op==='mine')return {data:{status:state,decision,referee:state==='approved',registered:state==='approved',eligible:true,captain:!manager,needs_name:manager}};
+ if(['preview','apply'].includes(op)&&!timing().recruitment_open)return {error:{code:'22023',message:'referee recruitment is closed'}};
+ if(op==='set_deadline'&&manager){opensAt=args.opens_at;closesAt=args.closes_at;return {data:{open:timing().recruitment_open,opens_at:opensAt,closes_at:closesAt,server_now:new Date().toISOString()}}}
+ if(op==='settings'&&manager)return {data:{open:timing().recruitment_open,opens_at:opensAt,closes_at:closesAt,server_now:new Date().toISOString()}};
+ if(op==='mine')return {data:{status:state,decision,referee:state==='approved',registered:state==='approved',eligible:true,captain:!manager,needs_name:manager,...timing()}};
  if(op==='preview')return {data:{letter:manager?'نامه رسمی · '+args.name+' · مدیر · '+args.note:'نامه رسمی · بازیکن آزمایشی · A · '+args.note}};
  if(op==='apply'&&args.consent&&args.confirmed_letter===(manager?'نامه رسمی · '+args.name+' · مدیر · '+args.note:'نامه رسمی · بازیکن آزمایشی · A · '+args.note)){state='pending';note=args.note;decision='';return {data:{status:state}}}
- if(op==='withdraw'&&!manager&&state==='pending'){state='withdrawn';return {data:{status:state}}}
- if(op==='list'&&manager)return {data:{items:['none','withdrawn'].includes(state)?[]:[{id:'00000000-0000-0000-0000-000000000003',name:'بازیکن آزمایشی',team:'A',status:state,note,decision,can_approve:state==='pending'}]}};
+ if(op==='withdraw'&&state==='pending'){state='withdrawn';return {data:{status:state}}}
+ if(op==='list'&&manager)return {data:{items:['none','withdrawn'].includes(state)?[]:[{id:'00000000-0000-0000-0000-000000000003',name:'بازیکن آزمایشی',team:'A',status:state,note,decision,can_approve:state==='pending'}],...timing()}};
  if(op==='approve'&&manager&&args.consent&&state==='pending'){state='approved';return {data:{status:state}}}
+ if(op==='reject'&&manager&&state==='pending'){state='rejected';decision=args.decision;return {data:{status:state}}}
  if(op==='revoke'&&manager&&state==='approved'){state='revoked';decision=args.decision;return {data:{status:state}}}
  return {error:{code:'42501',message:'test denied'}};
 }
-(async()=>{const browser=await pw[browserName].launch({headless:true});try{
+(async()=>{const browser=await pw[browserName].launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE&&browserName==='chromium'?{executablePath:process.env.CHROMIUM_EXECUTABLE,args:['--no-sandbox']}: {})});try{
  for(const width of [320,390,768,1440]){
-  state='none';note='';decision='';appeal=null;const errors=[];
+  state='none';note='';decision='';appeal=null;opensAt=iso(-172800000);closesAt=iso(-86400000);const errors=[];
   const ctx=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block'});
   const p=await ctx.newPage(),admin=await ctx.newPage();
   for(const [page,isAdmin] of [[p,false],[admin,true]]){
@@ -38,6 +45,23 @@ async function mockRPC(manager,name,p){
   assert.equal(await p.locator('[data-role=player]').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(131, 186, 255)');
   assert.equal(await p.locator('[data-role=admin]').count(),1);
   await p.locator('[data-role=referee]').click();
+  await p.getByText('⏳ مهلت درخواست عضویت در تیم داوری به پایان رسیده است. درخواست‌های قبلی همچنان قابل بررسی هستند.').waitFor();
+  assert.equal(await p.locator('#refApply').count(),0);
+  await admin.goto(origin+'/account/?manager=1');await admin.locator('#refDeadlineForm').waitFor();
+  const schedule=async (start,end)=>{
+    const from=local(start),to=local(end),oldForm=await admin.locator('#refDeadlineForm').elementHandle();
+    await admin.locator('#refDeadlineForm [name=opens_at]').fill(from);
+    await admin.locator('#refDeadlineForm [name=closes_at]').fill(to);
+    await admin.locator('#refDeadlineForm button').click();
+    await admin.waitForFunction(el=>!el.isConnected,oldForm);
+    await admin.waitForFunction(([from,to])=>document.querySelector('#refDeadlineForm [name=opens_at]')?.value===from&&document.querySelector('#refDeadlineForm [name=closes_at]')?.value===to&&document.querySelector('#status')?.textContent.includes('زمان‌بندی ثبت شد'),[from,to]);
+    assert.equal(opensAt,new Date(from+':00+03:30').toISOString());
+    assert.equal(closesAt,new Date(to+':00+03:30').toISOString());
+  };
+  await schedule(iso(86400000),iso(172800000));
+  await p.locator('#refresh').click();await p.getByText(/فراخوان داوری هنوز آغاز نشده است/).waitFor();assert.equal(await p.locator('#refApply').count(),0);
+  await schedule(iso(-3600000),iso(3600000));
+  await p.locator('#refresh').click();
   await p.locator('#refApply').waitFor();
   assert.equal(await p.locator('#refApply button').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(131, 186, 255)');
   assert.equal(await p.locator('#matchAppeal button').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(131, 186, 255)');
@@ -46,10 +70,22 @@ async function mockRPC(manager,name,p){
   await p.locator('#refApply input[type=checkbox]').check();
   await p.locator('#refApply button').click();
   await p.locator('#refLetter').waitFor();assert.equal(state,'none');assert.ok((await p.locator('#refLetter').textContent()).includes('آزمایش درخواست'));
+  // A stale letter must be rejected if the server window closes after preview.
+  closesAt=iso(-60000);
+  await p.locator('#refSend').click();
+  await p.getByText('در حال حاضر ثبت درخواست داوری بسته است.',{exact:true}).waitFor();
+  assert.equal(state,'none');assert.equal(await p.locator('#refApply').count(),0);
+  await schedule(iso(-3600000),iso(3600000));
+  await p.locator('#refresh').click();await p.locator('#refApply').waitFor();
+  await p.locator('#refApply textarea').fill('آزمایش درخواست');
+  await p.locator('#refApply input[type=checkbox]').check();await p.locator('#refApply button').click();await p.locator('#refLetter').waitFor();
   await p.locator('#refSend').click();
   await p.locator('#withdrawRef').waitFor();
   assert.equal(state,'pending');
-  await admin.goto(origin+'/account/?manager=1');await admin.locator('[data-ref-approve]').waitFor();
+  await schedule(iso(-172800000),iso(-86400000));
+  await admin.locator('[data-ref-approve]').waitFor();
+  await p.locator('#refresh').click();await p.locator('#withdrawRef').waitFor();
+  assert.equal(await p.locator('#refApply').count(),0);
   await admin.locator('[data-ref-approve] input').check();
   await admin.locator('[data-ref-approve] button').click();
   await admin.locator('[data-ref-revoke]').waitFor();
@@ -88,7 +124,10 @@ async function mockRPC(manager,name,p){
   await ops.locator('[data-ops-form=reply_appeal] button').click();
   assert.equal((await ops.evaluate(()=>window.testPayload)).action,'reply_appeal');
   assert.equal(await ops.locator('[data-ops-form=decide_appeal]').count(),0);
-  state='none';await admin.locator('[data-role=referee]').click();await admin.locator('#refApply input[name=name]').fill('مدیر آزمایشی');await admin.locator('#refApply input[type=checkbox]').check();await admin.locator('#refApply button').click();await admin.locator('#refLetter').waitFor();assert.ok((await admin.locator('#refLetter').textContent()).includes('مدیر آزمایشی'));await admin.locator('#refSend').click();await admin.locator('#withdrawRef').waitFor();assert.equal(state,'pending');
-  assert.deepEqual(errors,[]);await ctx.close();console.log('PASS',browserName,width,'application, approval, role switch, revocation, layout');
+  state='pending';await admin.locator('#refresh').click();await admin.locator('[data-ref-reject]').waitFor();
+  await admin.locator('[data-ref-reject] textarea').fill('رد آزمایشی');await admin.locator('[data-ref-reject] button').click();await admin.getByText('رد شده',{exact:true}).waitFor();assert.equal(state,'rejected');
+  state='pending';await p.locator('#refresh').click();await p.locator('#withdrawRef').waitFor();await p.locator('#withdrawRef').click();await p.getByText('انصراف داده شده',{exact:true}).waitFor();assert.equal(state,'withdrawn');
+  state='none';await schedule(iso(-3600000),iso(3600000));await admin.locator('[data-role=referee]').click();await admin.locator('#refApply input[name=name]').fill('مدیر آزمایشی');await admin.locator('#refApply input[type=checkbox]').check();await admin.locator('#refApply button').click();await admin.locator('#refLetter').waitFor();assert.ok((await admin.locator('#refLetter').textContent()).includes('مدیر آزمایشی'));await admin.locator('#refSend').click();await admin.locator('#withdrawRef').waitFor();assert.equal(state,'pending');
+  assert.deepEqual(errors,[]);await ctx.close();console.log('PASS',browserName,width,'deadline schedule, future/closed/open, stale preview, approval/rejection/withdrawal, role switch, revocation, layout');
  }
 }finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});

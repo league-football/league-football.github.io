@@ -1,7 +1,9 @@
 name: Referee release candidate QA
 on:
   push:
-    branches: ['feature/referee-applications']
+    branches: ['feature/referee-applications', 'feature/automatic-referee-deadlines-20261219']
+  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -30,6 +32,7 @@ jobs:
       - run: psql -v ON_ERROR_STOP=1 -f tests/referee-fixture.sql
       - run: psql -v ON_ERROR_STOP=1 -f migrations/003-private-operations.sql
       - run: psql -v ON_ERROR_STOP=1 -f docs/referee-applications-preview.sql
+      - run: psql -v ON_ERROR_STOP=1 -f migrations/20261219_referee_recruitment_deadline.sql
       - run: psql -v ON_ERROR_STOP=1 -f tests/referee-authorization.sql
   frontend:
     runs-on: ubuntu-24.04

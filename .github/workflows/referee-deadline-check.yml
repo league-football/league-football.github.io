@@ -35,7 +35,7 @@ jobs:
             'prior applications retained': 'delete from league_ops.referee_applications' not in sql.lower(),
             'player application form gated': "d.eligible&&d.recruitment_open&&d.status" in js,
             'manager deadline form present': 'refDeadlineForm' in js,
-            'cache version updated': 'app.js?v=30-referee-auto-deadline' in html,
+            'cache version updated': 'app.js?v=31-referee-auto-deadline' in html,
           }
           for label,ok in tests.items():print(('PASS' if ok else 'FAIL')+': '+label)
           assert all(tests.values())
