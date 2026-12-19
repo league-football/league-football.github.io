@@ -1,0 +1,57 @@
+const {spawn}=require('node:child_process'),path=require('node:path'),fs=require('node:fs'),assert=require('node:assert/strict'),pw=require('playwright');
+const engine=process.env.BROWSER||'chromium',root=path.resolve('qa-preview'),out=path.resolve('qa-preview-evidence');
+const origins=['http://127.0.0.1:8731','http://127.0.0.1:8732'];
+const servers=['mobile','laptop'].map((name,i)=>spawn('python3',[path.join(root,'league-preview-'+name,'start.py'),String(8731+i),'--no-browser'],{stdio:'ignore'}));
+const evidence=[];
+const ready=async url=>{for(let i=0;i<30;i++){try{if((await fetch(url)).ok)return}catch{}await new Promise(r=>setTimeout(r,200))}throw Error('preview server failed: '+url)};
+(async()=>{
+  fs.mkdirSync(out,{recursive:true});
+  await Promise.all(origins.map(ready));
+  const browser=await pw[engine].launch({headless:true});
+  try{
+    for(const width of [320,390,768,1440]){
+      const origin=origins[width<=390?0:1];
+      const ctx=await browser.newContext({viewport:{width,height:900},colorScheme:'dark',serviceWorkers:'block',reducedMotion:'reduce'}),p=await ctx.newPage(),errors=[],outbound=[],missing=[];
+      p.on('pageerror',e=>{errors.push(String(e));console.error('PAGE ERROR',String(e))});
+      p.on('response',r=>{if(r.status()>=400&&r.url().startsWith(origin))missing.push(r.status()+' '+r.url())});
+      await p.route('**/*',r=>{if(new URL(r.request().url()).origin!==origin){outbound.push(r.request().url());console.error('BLOCKED EXTERNAL',r.request().url());return r.abort()}return r.continue()});
+      await p.goto(origin+'/preview-launch.html');
+      await p.frameLocator('iframe').locator('#dashboardPage.active #dashboardStandings .pro-race-card').first().waitFor({state:'attached',timeout:20000});
+      await p.goto(origin+'/?demoRole=player#dashboard');
+      await p.locator('#dashboardPage.active #dashboardStandings .pro-race-card').first().waitFor({state:'attached',timeout:20000});
+      await p.locator('#dashboardPage.active').waitFor({state:'visible'});
+      if(width===390||width===1440)await p.screenshot({path:path.join(out,engine+'-'+width+'-dashboard.png'),fullPage:true});
+      const routes=[];
+      for(const key of ['table','matches','teams','players','profile/demo-p1','team/'+encodeURIComponent('۸/۱'),'contracts','transfers','market','news','draw','rules','support','analytics','settings','notices','seasons','polls','gallery']){
+        await p.evaluate(k=>{location.hash=k},key);
+        const base=key.split('/')[0],expected=({team:'teamDetailPage',profile:'profilePage',settings:'appSettingsPage'})[base]||base+'Page';
+        await p.waitForFunction(([k,id])=>location.hash==='#'+k&&document.querySelector('.page.active')?.id===id,[key,expected]);
+        await p.waitForTimeout(100);
+        const info=await p.evaluate(()=>({page:document.querySelector('.page.active')?.id,over:document.documentElement.scrollWidth-innerWidth}));
+        assert.ok(info.page,'no page '+key);assert.ok(info.over<=3,'horizontal overflow '+width+' '+key+' '+info.over);
+        routes.push({key,page:info.page});
+      }
+      await p.goto(origin+'/account/?demoRole=player#referee');await p.getByText(/مهلت درخواست عضویت در تیم داوری به پایان رسیده است/).waitFor();
+      assert.equal(await p.locator('#refApply').count(),0);
+      if(width===390||width===1440)await p.screenshot({path:path.join(out,engine+'-'+width+'-player-closed.png'),fullPage:true});
+      await p.goto(origin+'/account/?demoRole=manager');await p.locator('#refDeadlineForm').waitFor();
+      const f=p.locator('#refDeadlineForm'),local=delta=>new Date(Date.now()+delta+210*60000).toISOString().slice(0,16);
+      await f.locator('[name=opens_at]').fill(local(-3600000));await f.locator('[name=closes_at]').fill(local(3600000));await f.locator('button').click();await p.getByText('زمان‌بندی ثبت شد.',{exact:true}).waitFor();await p.getByText(/وضعیت ثبت‌نام: باز/).waitFor();
+      if(width===390||width===1440)await p.screenshot({path:path.join(out,engine+'-'+width+'-manager.png'),fullPage:true});
+      await p.goto(origin+'/account/?demoRole=player#referee');await p.locator('#refApply').waitFor();await p.locator('#refApply textarea').fill('نامه ساختگی');await p.locator('#refApply input[type=checkbox]').check();await p.locator('#refApply button').click();await p.locator('#refLetter').waitFor();await p.locator('#refSend').click();await p.locator('#withdrawRef').waitFor();
+      await p.goto(origin+'/account/?demoRole=manager');await p.locator('[data-ref-approve="demo-player"]').waitFor();await p.locator('[data-ref-approve="demo-player"] input').check();await p.locator('[data-ref-approve="demo-player"] button').click();await p.locator('[data-ref-revoke="demo-player"]').waitFor();
+      await p.goto(origin+'/account/?demoRole=captain');await p.locator('[data-role=captain]').click();await p.locator('#panel h2').first().waitFor();
+      await p.goto(origin+'/account/?demoRole=referee#referee');await p.locator('#refereeCenter a[href="/#operations"]').waitFor();
+      await p.goto(origin+'/?demoRole=manager#admin');await p.locator('#adminPage.active').waitFor();
+      await p.goto(origin+'/?demoRole=referee#operations');await p.locator('#operationsPage.active').waitFor();
+      await p.goto(origin+'/assistant/?demoRole=player');await p.locator('#workspace').waitFor({timeout:20000});
+      await p.locator('#question').fill('جدول لیگ');await p.locator('#send').click();await p.waitForTimeout(750);
+      await p.goto(origin+'/archive-1405/');await p.locator('#points').waitFor();
+      await p.goto(origin+'/?demoRole=player#dashboard');await p.locator('#dashboardStandings .pro-race-card').first().waitFor({state:'attached'});
+      await ctx.setOffline(true);assert.equal(await p.evaluate(()=>navigator.onLine),false);await p.waitForTimeout(150);assert.ok(await p.locator('#dashboardPage').isVisible());await ctx.setOffline(false);
+      assert.deepEqual(errors,[],'runtime JS errors');assert.deepEqual(outbound,[],'outbound requests from isolated preview');assert.deepEqual(missing,[],'missing assets');
+      evidence.push({browser:engine,width,routes,deadline:'passed',offline:'view remains readable',errors,outbound,missing});
+      await ctx.close();console.log('PASS isolated complete preview',engine,width,routes.length,'routes, roles and deadline');
+    }
+  }finally{await browser.close()}
+})().then(()=>{fs.writeFileSync(path.join(out,engine+'.json'),JSON.stringify(evidence,null,2))}).catch(e=>{console.error(e);process.exitCode=1}).finally(()=>servers.forEach(s=>s.kill()));

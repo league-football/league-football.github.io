@@ -1,0 +1,50 @@
+\set ON_ERROR_STOP on
+create function public.deadline_login(i int, admin boolean default false) returns void language plpgsql as $$
+begin perform set_config('request.jwt.claims',jsonb_build_object('sub','00000000-0000-0000-0000-00000000000'||i,'session_id','10000000-0000-0000-0000-00000000000'||i,'app_metadata',jsonb_build_object('league_admin',admin))::text,false);end $$;
+create function public.deadline_assert(ok boolean, label text) returns void language plpgsql as $$
+begin if ok is distinct from true then raise exception 'FAIL: %',label; end if; raise notice 'PASS: %',label;end $$;
+create function public.deadline_reject(q text,label text,expected_state text,expected_message text) returns void language plpgsql as $$
+begin begin execute q; exception when others then if SQLSTATE <> expected_state or SQLERRM <> expected_message then raise exception 'FAIL: % unexpected error % %',label,SQLSTATE,SQLERRM; end if; raise notice 'PASS: % (% %)',label,SQLSTATE,SQLERRM;return;end;raise exception 'FAIL: %',label;end $$;
+select public.deadline_assert((select count(*)=2 from public.deadline_preservation_fixture),'nonempty pre-migration fixture');
+select public.deadline_assert((select jsonb_agg(record order by record->>'user_id') from public.deadline_preservation_fixture) = (select jsonb_agg(to_jsonb(a) order by a.user_id::text) from league_ops.referee_applications a),'all preexisting fields survive migration');
+select public.deadline_assert(not has_table_privilege('authenticated','league_ops.referee_recruitment_window','SELECT,INSERT,UPDATE,DELETE'),'window table inaccessible');
+select public.deadline_assert(not has_function_privilege('anon','public.league_referee_application_v1(text,jsonb)','EXECUTE'),'anonymous RPC denied');
+select public.deadline_assert(not has_function_privilege('authenticated','league_ops.referee_application(text,jsonb)','EXECUTE'),'internal bypass denied by ACL');
+set role authenticated;
+select public.deadline_login(2);
+select public.deadline_assert(public.league_referee_application_v1('mine','{}')->>'recruitment_open'='false','closed status');
+select public.deadline_reject($q$select public.league_referee_application_v1('apply','{}')$q$,'closed application denied','22023','referee recruitment is closed');
+select public.deadline_reject($q$select public.league_referee_application_v1('preview','{}')$q$,'closed preview denied','22023','referee recruitment is closed');
+select public.deadline_reject($q$select league_ops.referee_application('apply','{}')$q$,'direct internal API denied','42501','permission denied for function referee_application');
+select public.deadline_reject($q$select public.league_referee_application_v1('set_deadline','{}')$q$,'non-manager cannot schedule','42501','manager required');
+select public.deadline_login(1,true);
+select public.deadline_assert(public.league_referee_application_v1('settings','{}')->>'open'='false','manager sees closed recruitment');
+select public.deadline_assert(public.league_referee_application_v1('set_deadline',jsonb_build_object('opens_at',now()-interval '1 day','closes_at',now()+interval '1 day'))->>'open'='true','manager reopens');
+select public.deadline_login(2);
+select public.deadline_assert(public.league_referee_application_v1('mine','{}')->>'recruitment_open'='true','player sees reopened recruitment');
+select public.deadline_assert(public.league_referee_application_v1('preview','{}') ? 'letter','preview works while open');
+select public.deadline_assert(public.league_referee_application_v1('apply',jsonb_build_object('consent',true,'confirmed_letter',public.league_referee_application_v1('preview','{}')->>'letter'))->>'status'='pending','player submits while open');
+select public.deadline_login(1,true);
+select public.deadline_reject($q$select public.league_referee_application_v1('set_deadline','{"opens_at":null,"closes_at":null}')$q$,'null dates rejected','P0001','invalid date range');
+select public.deadline_reject($q$select public.league_referee_application_v1('set_deadline','{"opens_at":"infinity","closes_at":"infinity"}')$q$,'nonfinite dates rejected','P0001','invalid date range');
+select public.deadline_reject($q$select public.league_referee_application_v1('set_deadline','{"opens_at":"2027-01-02T00:00:00Z","closes_at":"2027-01-01T00:00:00Z"}')$q$,'inverted range rejected','P0001','invalid date range');
+select public.deadline_login(2,true);
+select public.deadline_reject($q$select public.league_referee_application_v1('settings','{}')$q$,'forged manager claim denied','42501','manager required');
+select public.deadline_login(1,true);
+begin;
+select public.deadline_assert(public.league_referee_application_v1('set_deadline',jsonb_build_object('opens_at',now(),'closes_at',now()+interval '1 day'))->>'open'='true','exact opening included');
+select public.deadline_assert(public.league_referee_application_v1('set_deadline',jsonb_build_object('opens_at',now()-interval '1 day','closes_at',now()))->>'open'='false','exact closing excluded');
+select public.deadline_assert(public.league_referee_application_v1('set_deadline',jsonb_build_object('opens_at',now()+interval '1 day','closes_at',now()+interval '2 days'))->>'open'='false','future opening closed');
+rollback;
+reset role;
+select public.deadline_assert((select jsonb_agg(record order by record->>'user_id') from public.deadline_preservation_fixture) = (select jsonb_agg(to_jsonb(a) order by a.user_id::text) from league_ops.referee_applications a where a.user_id::text in (select record->>'user_id' from public.deadline_preservation_fixture)),'schedule changes preserve prior requests exactly');
+set role authenticated;
+select public.deadline_login(1,true);
+select public.deadline_assert(public.league_referee_application_v1('set_deadline',jsonb_build_object('opens_at',now()-interval '2 days','closes_at',now()-interval '1 day'))->>'open'='false','manager closes window');
+select public.deadline_assert(public.league_referee_application_v1('approve','{"id":"00000000-0000-0000-0000-000000000003","consent":true}')->>'status'='approved','prior application approved while closed');
+select public.deadline_assert(public.league_referee_application_v1('reject','{"id":"00000000-0000-0000-0000-000000000002","decision":"Synthetic decision"}')->>'status'='rejected','pending application rejected while closed');
+select public.deadline_login(4);
+select public.deadline_assert(public.league_referee_application_v1('mine','{}')->>'status'='pending','previous request visible while closed');
+select public.deadline_assert(public.league_referee_application_v1('withdraw','{}')->>'status'='withdrawn','previous request can withdraw while closed');
+reset role;
+select public.deadline_assert((select count(*)=3 from league_ops.referee_applications),'all three applications retained');
