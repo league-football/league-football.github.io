@@ -1593,18 +1593,48 @@ function renderWeeklyMatchEditor(finish){
  publishBtn.onclick=async()=>{if(!draft.length)return;const n=copy(state);const all=n.league.weeklyFixtures||[];if(draft.some(m=>all.some(x=>x.date===m.date&&Number(x.slot)===m.slot))){invalidate();message('برنامه تغییر کرده؛ دوباره قرعه بزنید.');return}n.league.weeklyFixtures=all.concat(draft);const published=fixtureWeek(draft[0].date);n.league.activeFixtureWeek=published>activeFixtureWeek()?published:activeFixtureWeek();n.league.weeklyDrawSettings=readSettings();if(await finish(n))draft=[]};
 }
 
+
+// Offline public snapshot: never store authenticated data or private account fields.
+const OFFLINE_KEY='league-public-offline-v1';
+function savePublicOfflineSnapshot(){
+ if(session||!state?.league)return;
+ try{
+  const keys=['meta','teams','players','weeklyFixtures','statuses','removedPlayers','rules','matches','transfers','goals','goalScorers','news','history','fixtures','awards','standings','seasons','champions','notices'];
+  const publicLeague={};for(const k of keys)if(Object.prototype.hasOwnProperty.call(state.league,k))publicLeague[k]=state.league[k];
+  const publicProfiles={};
+  for(const [id,p] of Object.entries(state.profiles||{})){
+   if(!p||typeof p!=='object')continue;
+   publicProfiles[id]={};
+   for(const k of ['name','nickname','number','team','position','secondPosition','foot','joined','price','firstTeam','previous','biggestTransfer','lastTransfer','captainHistory','cups','goals'])if(Object.prototype.hasOwnProperty.call(p,k))publicProfiles[id][k]=p[k];
+  }
+  localStorage.setItem(OFFLINE_KEY,JSON.stringify({state:{league:publicLeague,profiles:publicProfiles},savedAt:Date.now()}));
+ }catch(e){console.warn('Public offline snapshot unavailable',e)}
+}
+function readPublicOfflineSnapshot(){
+ try{const data=JSON.parse(localStorage.getItem(OFFLINE_KEY)||'null');return data?.state?.league?.teams&&data?.state?.league?.players&&data?.state?.profiles?data:null}catch{return null}
+}
+function showOfflineReadOnly(){
+ if(document.getElementById('league-offline-banner'))return;
+ const el=document.createElement('div');el.id='league-offline-banner';el.setAttribute('role','status');
+ el.style.cssText='position:fixed;bottom:12px;left:12px;right:12px;z-index:99999;background:#102b45;color:white;padding:10px 16px;border:1px solid #6cc3ed;border-radius:12px;text-align:center;font:600 13px sans-serif;max-width:560px;margin:auto';
+ el.textContent='📴 حالت آفلاین: اطلاعات ذخیره‌شده نمایش داده می‌شوند؛ ثبت و ویرایش تا اتصال اینترنت غیرفعال است.';
+ document.body.appendChild(el);
+}
+if('serviceWorker' in navigator&&location.protocol==='https:')window.addEventListener('load',()=>navigator.serviceWorker.register('/offline-sw.js',{scope:'/'}).catch(()=>{}));
+
 async function start(){
  window.LeagueNext?.init(pages);attachNav();attachAppTools();attachConnectionEvents();
  try{
   if(preview){state=copy(window.LEAGUE_PREVIEW);try{const old=JSON.parse(localStorage.getItem('league-v4-private-preview'));if(old?.league&&old?.profiles)state=old}catch{}}
   else if(online){
-   if(connectionOffline())throw Error('offline');
+   if(connectionOffline()){const cached=readPublicOfflineSnapshot();if(cached){state=cached.state;renderAll();routePage();showOfflineReadOnly();setConnection('boot',true);return;}throw Error('offline')}
    client=window.supabase.createClient(config.url,config.anonKey,{auth:{detectSessionInUrl:false,flowType:'implicit'}});
    await initLeagueAuth();connectionAuthReady=true;void syncAssistantNav();client.auth.onAuthStateChange((event,s)=>{if(event==='SIGNED_OUT'||event==='USER_DELETED'||s?.user?.id!==session?.user?.id)hideAssistantNav();else if(event==='TOKEN_REFRESHED')setTimeout(()=>void syncAssistantNav(),0)});window.addEventListener('focus',()=>void syncAssistantNav());
-   await fetchState();
+   await fetchState();savePublicOfflineSnapshot();
   }else throw Error('ارتباط با سرویس لیگ برقرار نیست.');
   renderAll();routePage();setConnection('boot',false);startConnectionTimers();
  }catch(err){
+  const cached=readPublicOfflineSnapshot();if(!state&&cached){state=cached.state;try{renderAll();routePage();showOfflineReadOnly();setConnection('boot',true);return}catch(e){console.warn('Offline render failed',e)}}
   if(!connectionFlags.league)setConnection('boot',true);
   if(connectionAuthReady&&location.hash.startsWith('#admin'))routePage();
   renderConnection();
