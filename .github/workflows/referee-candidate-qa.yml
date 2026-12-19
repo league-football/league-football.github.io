@@ -42,6 +42,7 @@ jobs:
         with:
           node-version: '22'
       - run: node --check account/app.js && node --check league-next-expansion.js && node --check league-expansion.js
+      - run: for f in tests/assistant-*.cjs tests/username-change-unit.mjs; do node "$f" || exit 1; done
       - run: |
           node <<'JS'
           const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
