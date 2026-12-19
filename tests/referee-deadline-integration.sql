@@ -20,5 +20,5 @@ select public.deadline_assert(public.league_referee_application_v1('mine','{}')-
 select public.deadline_assert(public.league_referee_application_v1('preview','{}') ? 'letter','preview works while open');
 select public.deadline_login(1,true);
 select public.deadline_reject($q$select public.league_referee_application_v1('set_deadline','{"opens_at":null,"closes_at":null}')$q$,'null dates rejected');
-select public.deadline_assert((select count(*)=0 from league_ops.referee_applications),'existing application data untouched');
 reset role;
+select public.deadline_assert((select count(*)=0 from league_ops.referee_applications),'existing application data untouched');
