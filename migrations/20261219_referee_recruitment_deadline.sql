@@ -44,13 +44,16 @@ begin
       if not (args ? 'opens_at' and args ? 'closes_at') then raise exception 'dates required'; end if;
       new_open := (args->>'opens_at')::timestamptz;
       new_close := (args->>'closes_at')::timestamptz;
-      if new_open >= new_close then raise exception 'invalid date range'; end if;
+      if new_open is null or new_close is null or new_open >= new_close then raise exception 'invalid date range'; end if;
       update league_ops.referee_recruitment_window
       set opens_at=new_open,closes_at=new_close,updated_at=now(),updated_by=who
       where id=1 returning * into w;
     end if;
     return jsonb_build_object('opens_at',w.opens_at,'closes_at',w.closes_at,
       'open',now()>=w.opens_at and now()<w.closes_at,'server_now',now());
+  end if;
+  if op is null or op not in ('settings','set_deadline','preview','apply','mine','list','approve','reject','revoke','withdraw') then
+    raise exception 'unsupported referee operation' using errcode='22023';
   end if;
   if op in ('preview','apply') and not (now()>=w.opens_at and now()<w.closes_at) then
     raise exception 'referee recruitment is closed' using errcode='22023';
