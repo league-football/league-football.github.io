@@ -28,7 +28,7 @@ async function mockRPC(manager,name,p){
 (async()=>{const browser=await pw[browserName].launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE&&browserName==='chromium'?{executablePath:process.env.CHROMIUM_EXECUTABLE,args:['--no-sandbox']}: {})});try{
  for(const width of [320,390,768,1440]){
   state='none';note='';decision='';appeal=null;opensAt=iso(-172800000);closesAt=iso(-86400000);const errors=[];
-  const ctx=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block'});
+  const ctx=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block',colorScheme:'dark'});
   const p=await ctx.newPage(),admin=await ctx.newPage();
   for(const [page,isAdmin] of [[p,false],[admin,true]]){
    page.on('pageerror',e=>errors.push(String(e)));
@@ -44,6 +44,9 @@ async function mockRPC(manager,name,p){
   assert.equal(await p.locator('body').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(11, 18, 32)');
   assert.equal(await p.locator('[data-role=player]').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(131, 186, 255)');
   assert.equal(await p.locator('[data-role=admin]').count(),1);
+  await p.emulateMedia({colorScheme:'light'});await p.waitForFunction(()=>document.documentElement.dataset.theme==='light');
+  assert.equal(await p.locator('body').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(220, 228, 236)');
+  await p.emulateMedia({colorScheme:'dark'});await p.waitForFunction(()=>document.documentElement.dataset.theme==='dark');
   await p.locator('[data-role=referee]').click();
   await p.getByText('⏳ مهلت درخواست عضویت در تیم داوری به پایان رسیده است. درخواست‌های قبلی همچنان قابل بررسی هستند.').waitFor();
   assert.equal(await p.locator('#refApply').count(),0);
