@@ -6,6 +6,9 @@ on:
       - 'migrations/20261219_referee_recruitment_deadline.sql'
       - '.github/workflows/referee-deadline-check.yml'
   workflow_dispatch:
+  push:
+    branches:
+      - 'feature/automatic-referee-deadlines-20261219'
 jobs:
   check:
     runs-on: ubuntu-latest
