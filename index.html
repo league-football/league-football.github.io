@@ -1551,7 +1551,7 @@ function renderRecruitmentEditor(finish){
   entries.slice().reverse().forEach(n=>{const el=document.createElement('div');el.className='editor-item';const status=new Date().toISOString().slice(0,10)>n.recruitment.end?'پایان‌یافته':new Date().toISOString().slice(0,10)<n.recruitment.start?'در انتظار شروع':'فعال';el.textContent=n.title+' · '+n.recruitment.start+' تا '+n.recruitment.end+' · '+status;list.append(el)});
   root.querySelector('form').onsubmit=async e=>{
     e.preventDefault();const form=e.currentTarget,v=Object.fromEntries(new FormData(form));
-    if(!v.title.trim()||!v.text.trim()||!/^\\d{4}-\\d{2}-\\d{2}$/.test(v.start)||!/^\\d{4}-\\d{2}-\\d{2}$/.test(v.end)||v.end<v.start){message('عنوان، توضیحات و بازه زمانی معتبر لازم است.');return}
+    if(!v.title.trim()||!v.text.trim()||!/^\d{4}-\d{2}-\d{2}$/.test(v.start)||!/^\d{4}-\d{2}-\d{2}$/.test(v.end)||v.end<v.start){message('عنوان، توضیحات و بازه زمانی معتبر لازم است.');return}
     const n=copy(state);n.news=Array.isArray(n.news)?n.news:[];
     if(n.news.some(x=>x.category==='فراخوان'&&x.title===v.title.trim()&&x.recruitment?.start===v.start&&x.recruitment?.end===v.end)){message('این فراخوان قبلاً ثبت شده است.');return}
     n.news.push({date:faDate(todayISO()),title:v.title.trim(),category:'فراخوان',text:v.text.trim()+'\\n\\nشروع: '+v.start+' | پایان: '+v.end+'\\nمدیریت لیگ فوتبال',recruitment:{start:v.start,end:v.end}});
