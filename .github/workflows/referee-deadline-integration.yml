@@ -1,0 +1,36 @@
+name: Referee deadline integration
+on:
+  pull_request:
+    paths:
+      - 'migrations/20261219_referee_recruitment_deadline.sql'
+      - 'tests/referee-deadline-integration.sql'
+      - '.github/workflows/referee-deadline-integration.yml'
+  workflow_dispatch:
+jobs:
+  postgres:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: local_test_only
+          POSTGRES_DB: referee_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGPASSWORD: local_test_only
+      PGHOST: localhost
+      PGUSER: postgres
+      PGDATABASE: referee_test
+    steps:
+      - uses: actions/checkout@v4
+      - run: psql -v ON_ERROR_STOP=1 -f tests/referee-fixture.sql
+      - run: psql -v ON_ERROR_STOP=1 -f migrations/003-private-operations.sql
+      - run: psql -v ON_ERROR_STOP=1 -f docs/referee-applications-preview.sql
+      - run: psql -v ON_ERROR_STOP=1 -f migrations/20261219_referee_recruitment_deadline.sql
+      - run: psql -v ON_ERROR_STOP=1 -f tests/referee-deadline-integration.sql
