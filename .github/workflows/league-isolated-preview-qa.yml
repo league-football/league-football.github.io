@@ -1,0 +1,41 @@
+name: Isolated full league previews
+on:
+  pull_request:
+    paths:
+      - 'account/**'
+      - 'tests/league-preview-*'
+      - 'tests/build-league-preview.py'
+      - '.github/workflows/league-isolated-preview-qa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python3 tests/build-league-preview.py
+      - run: npm install --no-save --no-package-lock playwright@1.57.0
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: node tests/league-preview-browser.cjs
+        env:
+          BROWSER: ${{ matrix.browser }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: isolated-preview-evidence-${{ matrix.browser }}
+          path: qa-preview-evidence/
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        if: matrix.browser == 'chromium' && success()
+        with:
+          name: league-private-preview-mobile-and-laptop
+          path: qa-preview/*.zip
