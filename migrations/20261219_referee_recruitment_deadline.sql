@@ -64,5 +64,5 @@ begin
   return payload;
 end;
 $$;
-revoke all on function public.league_referee_application_v1(text,jsonb) from public, anon;
+-- Prevent bypassing the deadline via the old internal RPC entry point.\nrevoke all on function league_ops.referee_application(text,jsonb) from public, anon, authenticated;\nrevoke all on function public.league_referee_application_v1(text,jsonb) from public, anon;
 grant execute on function public.league_referee_application_v1(text,jsonb) to authenticated;
