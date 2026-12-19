@@ -1599,7 +1599,7 @@ const OFFLINE_KEY='league-public-offline-v1';
 function savePublicOfflineSnapshot(){
  if(session||!state?.league)return;
  try{
-  const keys=['meta','teams','players','weeklyFixtures','statuses','removedPlayers','rules','matches','transfers','goals','goalScorers','news','history','fixtures','awards','standings','seasons','champions','notices'];
+  const keys=['meta','teams','players','weeklyFixtures','statuses','removedPlayers','rules','matches','transfers','goals','goalScorers','news','history','fixtures','awards','standings','seasons','champions','notices','activeFixtureWeek','captains','draw23Azar','gameRules','latestTransfers','loans','quickNotes','resultsHistory','schedule8Azar','transferHistory','transferRules','weeklyDrawSettings'];
   const publicLeague={};for(const k of keys)if(Object.prototype.hasOwnProperty.call(state.league,k))publicLeague[k]=state.league[k];
   const publicProfiles={};
   for(const [id,p] of Object.entries(state.profiles||{})){
