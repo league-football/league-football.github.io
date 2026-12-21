@@ -1,5 +1,7 @@
 /* One set of server-backed pins for all news sources. No copied article data is stored. */
 window.LeagueNewsPins=(()=>{
+ const staticNews=Object.freeze([{"news_id":"static:season-start-1405","title":"📢 اطلاعیه آغاز فصل جدید لیگ فوتبال","date":"۱۴۰۵/۱۰/۰۱","category":"اطلاعیه رسمی","text":"با توجه به احتمال بسیار زیاد حضوری‌شدن کلاس‌های مدرسه از روز شنبه هفته آینده، در صورت اعلام رسمی بازگشایی مدارس، فصل جدید لیگ فوتبال از روز یکشنبه آغاز خواهد شد.\n\n🏆 فصل جدید با حضور ۵ یا ۶ تیم جدید برگزار خواهد شد.\n\n📋 اطلاعات تکمیلی درباره تیم‌بندی، قوانین و برنامه مسابقات از طریق سایت رسمی لیگ اعلام خواهد شد.\n\n🌐 https://league-football.github.io/\n\nمدیریت لیگ فوتبال"},{"news_id":"static:season-end-1405","title":"پایان رسمی فصل لیگ فوتبال","date":"۱۴۰۵/۰۹/۲۶","category":"اطلاعیه رسمی","text":"با توجه به تمدید غیرحضوری شدن مدرسه تا پایان آذرماه و موافقت بیش از ۷۰ درصد شرکت‌کنندگان در نظرسنجی، مدیران و مسئولان لیگ فوتبال تصمیم گرفتند فصل فعلی را با نتایج و امتیازات کنونی به پایان برسانند.\nتیم ۸/۲ با ۸۶ امتیاز قهرمان فصل شد. تیم ۸/۱ با ۶۷ و تیم ۸/۳ با ۴۴ امتیاز در رتبه‌های دوم و سوم قرار گرفتند.\nپس از حضوری شدن دائمی مدرسه، فصل جدید با حضور ۵ یا ۶ تیم آغاز خواهد شد.\nمدیریت لیگ فوتبال"}].map(Object.freeze));
+ const publicConfig={"url":"https://tzcmwolpvoygelavuxwz.supabase.co","anonKey":"sb_publishable_hMB2y-crpSpao8340NlDTQ_XrzVu_0j"};
  const keyPattern=/^(static:[a-z0-9-]{1,80}|news:[a-f0-9-]{36}|legacy:[a-f0-9]{32}|call:[a-f0-9]{32})$/;
  let api=null,admin=false,items=[],stamp=null,pending=null,boundary=null,writing=new Set(),available=false;
  const canonical=n=>JSON.stringify([String(n?.date??''),String(n?.title??''),String(n?.category??''),String(n?.text??'')]);
@@ -29,13 +31,28 @@ window.LeagueNewsPins=(()=>{
   if(pin.referee_opens_at){const w=status();if(w.status!=='open'||Date.parse(pin.referee_opens_at)!==w.start)return false}
   return true;
  }
- function info(article){return {title:article.dataset.newsTitle||article.querySelector('h3,h4')?.textContent?.trim()||'خبر لیگ',date:article.dataset.newsDate||article.querySelector('.tag')?.textContent?.trim()||''}}
+ function compact(value){const text=String(value??'').replace(/\s+/g,' ').trim();return text.length>145?text.slice(0,142)+'…':text}
+ function info(article){return {title:article.dataset.newsTitle||article.querySelector('h3,h4')?.textContent?.trim()||'خبر لیگ',date:article.dataset.newsDate||article.querySelector('.tag')?.textContent?.trim()||'',summary:compact(article.querySelector('.news-text,.call-card p')?.textContent||article.querySelector('p')?.textContent||'')}}
+ function catalog(stateNews=[],calls=[]){
+  const map=new Map(staticNews.map(n=>[n.news_id,{title:n.title,date:n.date,summary:compact(n.text)}]));
+  map.set('static:referee-recruitment',{title:'عضویت در تیم داوران لیگ',date:'۱۸ آذر ۱۴۰۵',summary:'فراخوان رسمی ثبت‌نام در تیم داوری لیگ'});
+  if(Array.isArray(stateNews))stateNews.forEach((n,i,all)=>{if(!n||typeof n.title!=='string'||staticNews.some(s=>s.title===n.title))return;const title=n.title==='تعویق مسابقات لیگ فوتبال تا اطلاع ثانوی'?'تعطیلی مسابقات لیگ فوتبال از ۲۱ تا ۲۳ آذر':n.title;map.set(keyFor(n,i,all),{title,date:String(n.date||''),summary:compact(n.text)})});
+  if(Array.isArray(calls))calls.forEach(r=>{if(keyPattern.test(r?.news_key||'')&&r.news_key.startsWith('call:')){let date='';try{date=new Intl.DateTimeFormat('fa-IR-u-ca-gregory',{timeZone:'Asia/Tehran',dateStyle:'medium',timeStyle:'short'}).format(new Date(r.created))}catch{}map.set(r.news_key,{title:String(r.title||'فراخوان لیگ'),date,summary:compact(r.body)})}});
+  return map
+ }
  function articles(){return Array.from(document.querySelectorAll('#newsList [data-news-key],#callsNews [data-news-key]')).filter(a=>keyPattern.test(a.dataset.newsKey||''))}
  function go(key){if(location.hash!=='#news')location.hash='news';const scroll=()=>articles().find(a=>a.dataset.newsKey===key)?.scrollIntoView({block:'start',behavior:'smooth'});requestAnimationFrame(()=>requestAnimationFrame(scroll))}
- function pinList(host,visible){
+ function pinList(host,visible,publicOnly=false){
   if(!host)return;host.hidden=!visible.length;const body=host.querySelector('[data-pinned-items]');if(!body)return;
-  body.replaceChildren(...visible.map(({article,key})=>{const x=document.createElement('button');x.type='button';x.className='league-pinned-link';x.dataset.pinnedKey=key;const icon=document.createElement('span');icon.textContent='📌';icon.setAttribute('aria-hidden','true');const label=document.createElement('span');label.className='league-pinned-label';const details=info(article);const t=document.createElement('strong');t.textContent=details.title;const d=document.createElement('small');d.textContent=details.date;label.append(t);if(details.date)label.append(d);x.append(icon,label);x.addEventListener('click',()=>go(key));return x}))
+  body.replaceChildren(...visible.map(({article,key,details})=>{const x=document.createElement(publicOnly?'a':'button');if(publicOnly)x.href='/?pinned_news='+encodeURIComponent(key)+'#news';else{x.type='button';x.addEventListener('click',()=>go(key))}x.className='league-pinned-link';x.dataset.pinnedKey=key;
+   const icon=document.createElement('span');icon.className='league-pinned-icon';icon.textContent='📌';icon.setAttribute('aria-hidden','true');
+   const label=document.createElement('span');label.className='league-pinned-label';const d=details||info(article);const t=document.createElement('strong');t.textContent=d.title;label.append(t);
+   if(d.date){const date=document.createElement('small');date.textContent=d.date;label.append(date)}
+   if(d.summary){const summary=document.createElement('span');summary.className='league-pinned-summary';summary.textContent=d.summary;label.append(summary)}
+   x.append(icon,label);return x}))
  }
+ let deepLinkDone=false;
+ function deepLink(){if(deepLinkDone||location.hash!=='#news')return;const key=new URLSearchParams(location.search).get('pinned_news');if(key&&keyPattern.test(key)&&articles().some(a=>a.dataset.newsKey===key)){deepLinkDone=true;go(key)}}
  function notify(text){const e=document.getElementById('leaguePinMessage');if(e)e.textContent=text}
  function menu(article,pinned){
   let m=article.querySelector(':scope > .league-news-actions');
@@ -55,7 +72,7 @@ window.LeagueNewsPins=(()=>{
  function render(){
   const nodes=articles(),byKey=new Map(nodes.map(a=>[a.dataset.newsKey,a])),visible=items.filter(pin=>activePin(pin,byKey.get(pin.news_key))).map(pin=>({key:pin.news_key,article:byKey.get(pin.news_key),pin}));
   const keys=new Set(visible.map(x=>x.key));nodes.forEach(a=>menu(a,keys.has(a.dataset.newsKey)));
-  pinList(document.getElementById('leaguePinnedNews'),visible);pinList(document.getElementById('dashboardPinnedNews'),visible);
+  pinList(document.getElementById('leaguePinnedNews'),visible);deepLink();
   clearTimeout(boundary);
   const now=serverNow();let delays=visible.map(x=>x.pin.expires_at?Date.parse(x.pin.expires_at)-now:Infinity);
   for(const a of nodes)if(a.dataset.callEnd){const at=Date.parse(a.dataset.callEnd),base=Date.parse(a.dataset.callServer),received=Number(a.dataset.callReceived);if([at,base,received].every(Number.isFinite)){const d=at-base-(performance.now()-received);if(d>0)delays.push(d)}}
@@ -89,8 +106,40 @@ window.LeagueNewsPins=(()=>{
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();void refresh()}});
   window.addEventListener('focus',()=>{render();void refresh()});window.addEventListener('online',()=>void refresh());window.addEventListener('offline',()=>{available=false;render()});
  }
- document.addEventListener('click',e=>{if(!admin||e.target.closest('a,button,input,textarea,select,summary,details,label,[role=button]'))return;const a=e.target.closest('[data-news-key]');const m=a?.querySelector(':scope > .league-news-actions');if(m&&!(window.getSelection()?.toString()))m.open=!m.open});
+ const controlSelector='a,button,input,textarea,select,summary,details,label,[role=button]';
+ let held=null,suppressUntil=0;
+ function actionMenu(e){if(!admin||!e.target?.closest||e.target.closest(controlSelector))return null;return e.target.closest('[data-news-key]')?.querySelector(':scope > .league-news-actions')||null}
+ function cancelHold(){if(held)clearTimeout(held.timer);held=null}
+ document.addEventListener('pointerdown',e=>{cancelHold();if(!['touch','pen'].includes(e.pointerType))return;const menu=actionMenu(e);if(!menu)return;const current={menu,x:e.clientX,y:e.clientY,id:e.pointerId};current.timer=setTimeout(()=>{if(held!==current||!admin||!menu.isConnected)return;menu.open=true;suppressUntil=performance.now()+1100;held=null},550);held=current},{passive:true});
+ document.addEventListener('pointermove',e=>{if(held&&held.id===e.pointerId&&Math.hypot(e.clientX-held.x,e.clientY-held.y)>10)cancelHold()},{passive:true});
+ for(const event of ['pointerup','pointercancel','scroll'])document.addEventListener(event,cancelHold,{passive:true,capture:true});
+ document.addEventListener('contextmenu',e=>{const m=actionMenu(e);if(m){e.preventDefault();cancelHold();m.open=true;suppressUntil=performance.now()+1100}});
+ document.addEventListener('click',e=>{const m=actionMenu(e);if(m&&performance.now()>=suppressUntil&&!(window.getSelection()?.toString()))m.open=!m.open});
+ function mountPublic(){
+  const host=document.querySelector('[data-public-pin-host]');if(!host)return;
+  let inFlight=null,expiryTimer=null;
+  async function rpc(name){const r=await fetch(publicConfig.url+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:publicConfig.anonKey,'Content-Type':'application/json'},body:'{}',cache:'no-store',credentials:'omit'});if(!r.ok)throw Error('public feed unavailable');return r.json()}
+  function hide(){clearTimeout(expiryTimer);pinList(host,[],true)}
+  function refresh(){if(!navigator.onLine){hide();return Promise.resolve(false)}if(inFlight)return inFlight;
+   const started=performance.now();
+   const run=(async()=>{try{
+    const feed=await rpc('league_news_pins_feed_v1');const server=Date.parse(feed?.server_now);
+    if(!Array.isArray(feed?.items)||!Number.isFinite(server))throw Error('invalid feed');
+    const pins=feed.items.filter(p=>keyPattern.test(p.news_key||''));
+    if(!pins.length){hide();return true}
+    const [league,calls]=await Promise.all([pins.some(p=>/^(news|legacy):/.test(p.news_key))?rpc('get_league'):null,pins.some(p=>p.news_key.startsWith('call:'))?rpc('league_calls_feed'):[]]);
+    const map=catalog(league?.state?.news||[],calls),now=server+Math.max(0,performance.now()-started);
+    const visible=pins.filter(p=>map.has(p.news_key)&&(!p.expires_at||Date.parse(p.expires_at)>now)).map(p=>({key:p.news_key,details:map.get(p.news_key),pin:p}));
+    if(!navigator.onLine){hide();return false}pinList(host,visible,true);clearTimeout(expiryTimer);
+    const next=Math.min(...visible.map(x=>x.pin.expires_at?Date.parse(x.pin.expires_at)-now:Infinity));if(Number.isFinite(next)&&next>0)expiryTimer=setTimeout(()=>{hide();void refresh()},Math.max(50,Math.min(2147483647,Math.ceil(next))));
+    return true
+   }catch{hide();return false}})();inFlight=run;run.finally(()=>{if(inFlight===run)inFlight=null});return run
+  }
+  void refresh();setInterval(()=>{if(!document.hidden)void refresh()},15000);
+  window.addEventListener('focus',()=>void refresh());window.addEventListener('online',()=>void refresh());window.addEventListener('offline',hide);document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refresh()});
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mountPublic,{once:true});else mountPublic();
  window.addEventListener('league-referee-window',render);
  window.addEventListener('league-call-news-rendered',render);
- return {keyFor,newKey,mount,sync,render};
+ return {keyFor,newKey,mount,sync,render,staticNews,catalog};
 })();

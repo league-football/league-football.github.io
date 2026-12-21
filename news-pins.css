@@ -14,3 +14,12 @@
 #leaguePinMessage{font-size:12px;margin:6px 0;color:inherit}
 [data-news-key]{scroll-margin-top:16px}
 .call-news-status{display:inline-block;font-size:12px;font-weight:bold;border:1px solid #6a9cdb66;border-radius:12px;padding:3px 9px;margin:0 0 6px}
+
+/* Shared responsive pin edition, available across league routes. */
+.league-pinned-global{width:100%;max-width:100%;min-width:0;flex-shrink:0;margin:12px 0;background:color-mix(in srgb,var(--ln-panel,var(--panel,var(--card,#162436))) 93%,#235caf)}
+.league-pinned-global [data-pinned-items]{grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr))}
+.league-pinned-link{box-sizing:border-box;min-width:0;max-width:100%;text-decoration:none;align-items:flex-start;color:inherit}
+.league-pinned-icon{flex:0 0 auto;line-height:1.8}
+.league-pinned-label{flex:1;max-width:100%;min-width:0}
+.league-pinned-summary{font-size:12px;line-height:1.6;opacity:.83;overflow-wrap:anywhere}
+@media(max-width:600px){.league-pinned-global{padding:9px;margin:8px 0}.league-pinned-global [data-pinned-items]{grid-template-columns:minmax(0,1fr)}.league-pinned-link{padding:7px 8px}.league-pinned-summary{font-size:11px}}
