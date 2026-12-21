@@ -25,7 +25,7 @@ const rows=()=>pins.map(news_key=>({news_key,pinned_at:now(),expires_at:null,ref
  const a=p.locator('[data-news-key="'+key+'"]'),b=a.locator('.league-pin-toggle');await b.waitFor({state:'attached'});await p.waitForFunction(()=>!document.querySelector('[data-news-key^="news:"] .league-pin-toggle').disabled);
  if(width<600){await a.locator('h3').dispatchEvent('pointerdown',{pointerType:'touch',pointerId:1,clientX:25,clientY:25});await p.waitForTimeout(650);await a.locator('h3').dispatchEvent('pointerup',{pointerType:'touch',pointerId:1});}else await a.locator('h3').click({button:'right'});
  assert.ok(await a.locator('details').evaluate(e=>e.open));await b.click();await p.locator('#leaguePinnedNews [data-pinned-key="'+key+'"]').waitFor();assert.equal(writes,1);
- assert.ok(await p.locator('#leaguePinnedNews').innerText().then(s=>s.includes('متن آزمایشی خبر')));
+ const preview=p.locator('#leaguePinnedNews [data-pinned-key="'+key+'"] .league-pinned-summary');await preview.waitFor({state:'visible',timeout:5000});assert.equal((await preview.textContent()).trim(),'متن آزمایشی خبر','compact pin must include the exact news summary');
  for(const route of ['dashboard','table','news']){await p.evaluate(x=>location.hash=x,route);assert.ok(await p.locator('#leaguePinnedNews').isVisible());assert.ok(await p.locator('#leaguePinnedNews').evaluate(e=>e.scrollWidth<=e.clientWidth+2))}
  await p.locator('#leaguePinnedNews [data-pinned-key="'+key+'"]').click();await p.waitForFunction(()=>location.hash==='#news');
  assert.ok(await p.locator('[data-recruitment=true] .league-pin-toggle').isDisabled());
