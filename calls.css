@@ -1,0 +1,10 @@
+.callbox{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:22px;padding:14px 0}.callbox>*{min-width:0}.callbox label{display:block;margin:8px 0}.callbox input,.callbox textarea{width:100%;min-width:0;background:#0a1930;color:white;border:1px solid #385379;padding:10px;border-radius:10px;font:inherit}.callbox input[type=date],.callbox input[type=time]{direction:ltr;color-scheme:dark}.callbox fieldset{border:0;padding:0;display:grid;grid-template-columns:3fr 2fr;gap:6px;min-width:0}.callbox button{background:#1665db;color:white;margin:6px 0}.callbox button[hidden]{display:none}.callbox output{display:block;color:#ffda79}
+.callbox input[type=checkbox]{width:auto}.call-poster{width:100%;height:auto;border-radius:20px;display:block}.call-card{max-width:620px;margin:16px auto;overflow-wrap:anywhere;line-height:2}.call-card a{color:inherit}.callbox .proof:empty::before{content:"برای ساخت پوستر، اطلاعات را تکمیل و بررسی کنید."}.callbox form{min-width:0}
+:root[data-theme=light] .callbox output{color:var(--account-accent,#245d96)}
+:root[data-theme=light] .callbox input[type=date],:root[data-theme=light] .callbox input[type=time]{color-scheme:light}
+.admin-fold{border:1px solid var(--account-line,#30435e);border-radius:12px;margin:12px 0;background:var(--account-surface,#101b2d);overflow:hidden}
+.admin-fold>summary{cursor:pointer;padding:14px 12px;font-weight:bold;color:var(--account-text,#f4f6fa);min-height:48px}
+.admin-fold[open]>summary{border-bottom:1px solid var(--account-line,#30435e);color:var(--account-accent,#83baff)}
+.admin-fold-body,.admin-fold>#calls{padding:10px 12px}
+.admin-fold .admin-fold{background:var(--account-panel,#152238)}
+@media(max-width:480px){.admin-fold-body,.admin-fold>#calls{padding:8px}.callbox{gap:12px}.callbox fieldset{gap:4px}}

@@ -50,7 +50,7 @@ async function mockRPC(manager,name,p){
   await p.locator('[data-role=referee]').click();
   await p.getByText('⏳ مهلت درخواست عضویت در تیم داوری به پایان رسیده است. درخواست‌های قبلی همچنان قابل بررسی هستند.').waitFor();
   assert.equal(await p.locator('#refApply').count(),0);
-  await admin.goto(origin+'/account/?manager=1');await admin.locator('#refDeadlineForm').waitFor();
+  await admin.goto(origin+'/account/?manager=1');await admin.locator('summary').filter({hasText:'پنل داوری و فراخوان عضویت'}).click();await admin.locator('#refDeadlineForm').waitFor();
   const schedule=async (start,end)=>{
     const from=local(start),to=local(end),oldForm=await admin.locator('#refDeadlineForm').elementHandle();
     await admin.locator('#refDeadlineForm [name=opens_at]').fill(from);

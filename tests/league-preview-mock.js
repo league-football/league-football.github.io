@@ -4,7 +4,7 @@
   const prefix='league-qa-demo-v1:', read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(prefix+key))??fallback}catch{return fallback}},write=(key,value)=>localStorage.setItem(prefix+key,JSON.stringify(value));
   const clone=v=>JSON.parse(JSON.stringify(v));
   const mode=new URLSearchParams(location.search).get('demoRole');
-  if(['player','captain','referee','manager','public'].includes(mode))write('role',mode);
+  if(['player','captain','referee','manager','manager2','public'].includes(mode))write('role',mode);
   const role=()=>read('role','player');
   const teams=['۸/۱','۸/۲','۸/۳'];
   const players=Array.from({length:9},(_,i)=>({id:'demo-p'+(i+1),name:'بازیکن نمونه '+(i+1),team:teams[Math.floor(i/3)],position:['مهاجم','مدافع','دروازه‌بان'][i%3],number:i+1,foot:'راست',price:2+i%4,goals:9-i,cups:0,contract:'دائمی',note:'داده کاملاً ساختگی'}));
@@ -13,11 +13,11 @@
   const fixtures=[{id:'demo-match-1',home:teams[0],away:teams[1],date:day(-2),slot:'2',status:'played',homeScore:2,awayScore:1},{id:'demo-match-2',home:teams[1],away:teams[2],date:day(1),slot:'3',status:'scheduled'},{id:'demo-match-3',home:teams[0],away:teams[2],date:day(2),slot:'4',status:'scheduled'}];
   const initial={league:{meta:{currentPlayersCount:players.length,activeTeamsCount:3,championTarget:100},players,teams:squad,captains:squad.map(t=>({team:t.name,name:t.captain,note:'کاپیتان تأیید شده'})),weeklyFixtures:fixtures,activeFixtureWeek:'',weeklyDrawSettings:{},statuses:[],loans:[],resultsHistory:[],transferHistory:[],latestTransfers:[],removedPlayers:[],quickNotes:['تمام اطلاعات این نسخه ساختگی و مخصوص پیش‌نمایش است.'],gameRules:['قوانین نمایشی لیگ'],transferRules:['نقل‌وانتقال آزمایشی'],schedule8Azar:[],draw23Azar:[]},profiles:{},news:[{date:day(-1),category:'آزمایشی',title:'خبر نمونه لیگ',text:'این خبر فقط برای نمایش رابط بارگذاری شده است.'}],draws:[],support:[],channels:[]};
   const getState=()=>read('state',initial);
-  const who=()=>role()==='manager'?'demo-manager':role()==='captain'?'demo-captain':role()==='referee'?'demo-referee':'demo-player';
+  const who=()=>role()==='manager2'?'demo-manager2':role()==='manager'?'demo-manager':role()==='captain'?'demo-captain':role()==='referee'?'demo-referee':'demo-player';
   const profile=()=>clone(players[role()==='captain'?0:role()==='referee'?6:1]);
-  const user=()=>role()==='public'?null:{id:who(),email:who()+'@example.invalid',email_confirmed_at:'2026-12-01T00:00:00Z',app_metadata:{league_admin:role()==='manager'}};
+  const user=()=>role()==='public'?null:{id:who(),email:who()+'@example.invalid',email_confirmed_at:'2026-12-01T00:00:00Z',app_metadata:{league_admin:['manager','manager2'].includes(role())}};
   const session=()=>user()?{user:user(),access_token:'synthetic-local-session'}:null;
-  const isAdmin=()=>role()==='manager';
+  const isAdmin=()=>['manager','manager2'].includes(role());
   const isCaptain=()=>role()==='captain'?teams[0]:null;
   const applications=()=>read('applications',{'demo-referee':{id:'demo-referee',name:'داور نمونه',team:teams[2],status:'approved',note:'',letter:'نامه نمونه',decision:null},'demo-existing':{id:'demo-existing',name:'داوطلب نمونه',team:teams[1],status:'pending',note:'درخواست ساختگی قبلی',letter:'نامه نمونه',decision:null,can_approve:true}});
   const refActive=()=>role()==='referee'||applications()[who()]?.status==='approved';
@@ -45,13 +45,31 @@
   function dispatch(n,p={}){
     const op=p.op,args=p.args||{};
     switch(n){
+      case 'league_calls_feed':return ok(read('calls',[]).map(r=>({...r,status:Date.now()<Date.parse(r.starts)?'scheduled':Date.now()>=Date.parse(r.ends)?'ended':'active'})));
+      case 'league_calls_publish':{
+        if(!isAdmin())return err('manager required');
+        const r=p.item||{},a=Date.parse(r.starts),b=Date.parse(r.ends),rows=read('calls',[]);
+        if(!r.title?.trim()||!r.body?.trim()||r.title.length>45||r.body.length>1400||!Number.isFinite(a)||!Number.isFinite(b)||a>=b)return err('invalid range','22023');
+        if(rows.some(x=>x.title===r.title&&x.starts===r.starts&&x.ends===r.ends))return err('duplicate','23505');
+        if(r.sync===true){const result=ref('set_deadline',{opens_at:r.starts,closes_at:r.ends});if(result.error)return result}
+        write('calls',[{...r,sync:r.sync===true,created:new Date().toISOString()},...rows]);return ok(null);
+      }
       case 'get_league':return ok({state:getState(),revision:read('revision',1),rankHistory:[]});
       case 'save_league':if(!isAdmin())return err('manager required');if(p.n?.league&&p.n?.profiles){write('state',p.n);write('revision',read('revision',1)+1);return ok({ok:true})}return err('synthetic preview: unsupported save');
       case 'league_market_view':return ok(market());
       case 'league_ops_role':return ok({admin:isAdmin(),referee:refActive(),captain_team:isCaptain()});
       case 'league_ops_view':return ok(ops());
       case 'league_player_account_v1':return op==='view'?ok(account()):err('این عملیات فقط در سامانه آزمایشی واقعی قابل بررسی است.');
-      case 'league_player_enroll_admin':return ok({players:[],can_issue:false,reviewer_configured:true});
+      case 'league_player_enroll_admin':{
+        if(!isAdmin())return err('manager required');
+        const rows=read('enrollment',[{id:'demo-p4',name:'بازیکن نمونه ۴',team:teams[1],login_name:'demo-p4',status:'ready'},{id:'demo-p5',name:'بازیکن نمونه ۵',team:teams[1],login_name:'demo-p5',status:'pending_verification',account_kind:'existing'}]);
+        const issuer=role()==='manager';
+        if(op==='list')return ok({players:rows.map(x=>({...x,can_finalize:!issuer&&x.status==='pending_verification'})),can_issue:issuer,reviewer_configured:true});
+        const row=rows.find(x=>x.id===args.player_id);
+        if(op==='issue'&&issuer&&args.consent&&row&&['ready','issued'].includes(row.status)&&['new','existing'].includes(args.account_kind)){row.status='issued';row.account_kind=args.account_kind;write('enrollment',rows);return ok({code:'0'.repeat(48),login_name:row.login_name,account_kind:row.account_kind})}
+        if(op==='approve'&&!issuer&&args.consent&&row?.status==='pending_verification'){row.status='linked';write('enrollment',rows);return ok({status:'linked'})}
+        return err('synthetic authorization required');
+      }
       case 'league_referee_application_v1':return ref(op,args);
       case 'league_referee_appeal_v1':return ok({items:[],cards:[],fixtures:[]});
       case 'league_assistant_identity_v1':return user()?ok({label:isAdmin()?'مدیر نمونه':profile().name,role:isAdmin()?'مدیر':'بازیکن',team:isAdmin()?null:profile().team}):err('auth');
