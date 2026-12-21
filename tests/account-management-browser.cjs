@@ -46,6 +46,10 @@ function server(isAdmin,name,p){const op=p?.op,args=p?.args||{},success=data=>({
  }
  await admin.goto(origin+'/account/');await admin.locator('[data-role=admin]').click();await admin.getByText('🚩 پنل داوری و فراخوان عضویت',{exact:true}).click();
  const ref=admin.locator('#accountRefereePanel');await ref.locator('[data-account-id=a]').waitFor();
+ assert.equal(await ref.locator('#refDeadlineForm').count(),0);
+ assert.equal(await admin.locator('#calls form').count(),1);
+ assert.equal(await admin.locator('#calls [name=sync]').isChecked(),false);
+ assert.ok(await ref.getByText(/وضعیت ثبت‌نام:/).isVisible());
  assert.equal(await ref.locator('[data-account-id=a] summary').innerText(),'داور آزمایشی اول\nتأیید');
  assert.equal(await ref.locator('[data-account-id=a] [data-account-action=revoke]').isVisible(),false);
  if(width===390||width===1440){
@@ -68,7 +72,7 @@ function server(isAdmin,name,p){const op=p?.op,args=p?.args||{},success=data=>({
  await choose('d','restore_player');await admin.locator('[data-account-id=d] .account-state').filter({hasText:'فعال'}).waitFor();
  await choose('d','remove_player','تست حذف');await admin.locator('[data-account-id=d] .account-state').filter({hasText:/^حذف شده$/}).waitFor();
  assert.deepEqual(actions,['suspend_referee','restore_referee','approve','reject','revoke','suspend_player','restore_player','remove_player']);
- await player.goto(origin+'/account/?player=1');await player.locator('[data-role=player]').waitFor();assert.equal(await player.locator('[data-role=admin]').count(),0);assert.equal(await player.locator('#ordinaryPlayerFold').count(),0);
+ await player.goto(origin+'/account/?player=1');await player.locator('[data-role=player]').waitFor();assert.equal(await player.locator('[data-role=admin]').count(),0);assert.equal(await player.locator('#ordinaryPlayerFold').count(),0);assert.equal(await player.locator('#calls').count(),0);
  assert.equal(await admin.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);assert.deepEqual(errors,[]);
  // Capture collapsed fixture list with actual rendered UI; never production identities.
  await admin.locator('#managePlayerSearch').fill('');

@@ -34,9 +34,13 @@ const ready=async url=>{for(let i=0;i<30;i++){try{if((await fetch(url)).ok)retur
       await p.goto(origin+'/account/?demoRole=player#referee');await p.getByText(/مهلت درخواست عضویت در تیم داوری به پایان رسیده است/).waitFor();
       assert.equal(await p.locator('#refApply').count(),0);
       if(width===390||width===1440)await p.screenshot({path:path.join(out,engine+'-'+width+'-player-closed.png'),fullPage:true});
-      await p.goto(origin+'/account/?demoRole=manager');await p.locator('summary').filter({hasText:'پنل داوری و فراخوان عضویت'}).click();await p.locator('#refDeadlineForm').waitFor();
-      const f=p.locator('#refDeadlineForm'),local=delta=>new Date(Date.now()+delta+210*60000).toISOString().slice(0,16);
-      await f.locator('[name=opens_at]').fill(local(-3600000));await f.locator('[name=closes_at]').fill(local(3600000));await f.locator('button').click();await p.getByText('زمان‌بندی ثبت شد.',{exact:true}).waitFor();await p.getByText(/وضعیت ثبت‌نام: باز/).waitFor();
+      await p.goto(origin+'/account/?demoRole=manager');await p.locator('summary').filter({hasText:'پنل داوری و فراخوان عضویت'}).click();await p.locator('#accountRefereePanel h3').waitFor();
+      assert.equal(await p.locator('#refDeadlineForm').count(),0);
+      await p.locator('#calls').locator('..').locator(':scope > summary').click();
+      const f=p.locator('#calls form'),local=delta=>new Date(Date.now()+delta+210*60000).toISOString().slice(0,16),from=local(-3600000),to=local(3600000);
+      await f.locator('[name=d0]').fill(from.slice(0,10));await f.locator('[name=t0]').fill(from.slice(11));
+      await f.locator('[name=d1]').fill(to.slice(0,10));await f.locator('[name=t1]').fill(to.slice(11));
+      await f.locator('[name=sync]').check();await f.locator('button').click();await p.getByRole('button',{name:'ثبت فراخوان و انتشار خبر'}).click();await p.locator('#calls output').getByText('فراخوان در اخبار ثبت شد.').waitFor();await p.getByText(/وضعیت ثبت‌نام: باز/).waitFor();
       if(width===390||width===1440)await p.screenshot({path:path.join(out,engine+'-'+width+'-manager.png'),fullPage:true});
       await p.goto(origin+'/account/?demoRole=player#referee');await p.locator('#refApply').waitFor();await p.locator('#refApply textarea').fill('نامه ساختگی');await p.locator('#refApply input[type=checkbox]').check();await p.locator('#refApply button').click();await p.locator('#refLetter').waitFor();await p.locator('#refSend').click();await p.locator('#withdrawRef').waitFor();
       await p.goto(origin+'/account/?demoRole=manager');await p.locator('summary').filter({hasText:'پنل داوری و فراخوان عضویت'}).click();await p.locator('[data-account-id="demo-player"]>summary').click();await p.locator('[data-account-id="demo-player"] [data-account-action=approve]').click();await p.locator('.account-action-confirm input[name=confirm]').check();await p.locator('.account-action-confirm form button').first().click();await p.locator('[data-account-id="demo-player"] .account-state').filter({hasText:/^تأیید$/}).waitFor();

@@ -8,6 +8,8 @@ const local=iso=>new Date(Date.parse(iso)+210*60000).toISOString().slice(0,16);
 const mockSDK=`window.supabase={createClient:()=>({auth:{getUser:async()=>({data:{user:{id:window.location.search.includes('manager')?'manager':'captain',email:'synthetic@example.invalid',app_metadata:{}}}}),onAuthStateChange:()=>({}),signOut:async()=>({})},rpc:async(name,p)=>window.__testRPC(name,p)})};`;
 async function mockRPC(manager,name,p){
  if(name==='league_player_account_v1')return {data:manager?{admin:true,linked:false,requests:[]}:{linked:true,admin:true,captain_team:'A',profile:{name:'بازیکن آزمایشی',team:'A',goals:0,cups:0},fixtures:[],contracts:[],requests:[],teams:['A','B','C']}};
+ if(name==='league_calls_feed')return {data:[]};
+ if(name==='league_calls_publish'&&manager){if(p.item.sync){opensAt=p.item.starts;closesAt=p.item.ends;}return {data:{}};}
  if(name==='league_player_enroll_admin')return {data:{players:[],can_issue:false,reviewer_configured:true}};
  if(name==='league_referee_appeal_v1'&&!manager){if(p.op==='submit')appeal={fixture_id:'past',fixture_label:'A – B',category:p.args.category,body:p.args.body,status:'pending'};return {data:{items:appeal?[appeal]:[],fixtures:appeal?[]:[{id:'past',home:'A',away:'B',date:'2026-12-01'}],cards:[{fixture_label:'A – B',yellow:1,red:false}]}}}
  if(name==='league_account_manage_v1'&&p.op==='list_referees')return mockRPC(manager,'league_referee_application_v1',{op:'list'});
@@ -52,16 +54,26 @@ async function mockRPC(manager,name,p){
   await p.locator('[data-role=referee]').click();
   await p.getByText('⏳ مهلت درخواست عضویت در تیم داوری به پایان رسیده است. درخواست‌های قبلی همچنان قابل بررسی هستند.').waitFor();
   assert.equal(await p.locator('#refApply').count(),0);
-  await admin.goto(origin+'/account/?manager=1');await admin.locator('summary').filter({hasText:'پنل داوری و فراخوان عضویت'}).click();await admin.locator('#refDeadlineForm').waitFor();
+  await admin.goto(origin+'/account/?manager=1');await admin.locator('summary').filter({hasText:'پنل داوری و فراخوان عضویت'}).click();await admin.locator('#accountRefereePanel h3').waitFor();
+  assert.equal(await admin.locator('#refDeadlineForm').count(),0);
+  assert.equal(await admin.locator('#calls form').count(),1);
   const schedule=async (start,end)=>{
-    const from=local(start),to=local(end),oldForm=await admin.locator('#refDeadlineForm').elementHandle();
-    await admin.locator('#refDeadlineForm [name=opens_at]').fill(from);
-    await admin.locator('#refDeadlineForm [name=closes_at]').fill(to);
-    await admin.locator('#refDeadlineForm button').click();
-    await admin.waitForFunction(el=>!el.isConnected,oldForm);
-    await admin.waitForFunction(([from,to])=>document.querySelector('#refDeadlineForm [name=opens_at]')?.value===from&&document.querySelector('#refDeadlineForm [name=closes_at]')?.value===to&&document.querySelector('#status')?.textContent.includes('زمان‌بندی ثبت شد'),[from,to]);
+    const from=local(start),to=local(end),f=admin.locator('#calls form'),fold=admin.locator('#calls').locator('..');
+    if(!await fold.evaluate(e=>e.open))await fold.locator(':scope > summary').click();
+    assert.equal(await f.locator('[name=sync]').isChecked(),false);
+    await f.locator('[name=d0]').fill(from.slice(0,10));await f.locator('[name=t0]').fill(from.slice(11));
+    await f.locator('[name=d1]').fill(to.slice(0,10));await f.locator('[name=t1]').fill(to.slice(11));
+    await f.locator('[name=sync]').check();
+    const old=await admin.locator('#accountRefereePanel h3').elementHandle();
+    await f.locator('button').click();
+    await admin.getByRole('button',{name:'ثبت فراخوان و انتشار خبر'}).click();
+    await admin.locator('#calls output').getByText('فراخوان در اخبار ثبت شد.').waitFor();
+    await admin.waitForFunction(e=>!e.isConnected,old);
+    await admin.locator('#accountRefereePanel h3').waitFor();
     assert.equal(opensAt,new Date(from+':00+03:30').toISOString());
     assert.equal(closesAt,new Date(to+':00+03:30').toISOString());
+    assert.equal(await f.locator('[name=sync]').isChecked(),false);
+    assert.equal(await admin.locator('#refDeadlineForm').count(),0);
   };
   await schedule(iso(86400000),iso(172800000));
   await p.locator('#refresh').click();await p.getByText(/فراخوان داوری هنوز آغاز نشده است/).waitFor();assert.equal(await p.locator('#refApply').count(),0);
