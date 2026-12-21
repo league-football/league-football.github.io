@@ -22,3 +22,15 @@
 :root[data-theme=light] .error{color:#982b32}
 :root[data-theme=light] .reviewNotice{background:#e8dfcd;color:#654719;border-color:#bfae8a}
 :root[data-theme=light] article{border-color:var(--account-line)}
+
+/* Account management preview */
+.account-manager{margin:18px 0;padding:16px;border:1px solid rgba(120,160,210,.25);border-radius:16px}
+.account-action-item{margin:9px 0;border:1px solid rgba(130,160,200,.25);border-radius:12px;padding:12px}
+.account-action-item summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;list-style:none}
+.account-action-item summary::-webkit-details-marker{display:none}
+.account-action-item summary span{display:flex;flex-direction:column;gap:4px}
+.account-state{font-size:.77rem;opacity:.72}
+.account-action-body{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.account-action-body button{flex:1 1 190px}
+.account-action-item[hidden]{display:none}
+@media(max-width:600px){.account-manager{padding:10px}.account-action-body{flex-direction:column}.account-action-body button{width:100%;flex:auto}}
