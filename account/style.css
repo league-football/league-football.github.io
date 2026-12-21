@@ -22,3 +22,21 @@
 :root[data-theme=light] .error{color:#982b32}
 :root[data-theme=light] .reviewNotice{background:#e8dfcd;color:#654719;border-color:#bfae8a}
 :root[data-theme=light] article{border-color:var(--account-line)}
+
+
+/* Compact account controls; only the name and status are visible when collapsed. */
+.account-action-item{margin:8px 0;border:1px solid var(--account-line);border-radius:12px;background:var(--account-surface);overflow-wrap:anywhere}
+.account-action-item>summary{cursor:pointer;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none}
+.account-action-item>summary::-webkit-details-marker{display:none}
+.account-action-item>summary::after{content:'⌄';font-size:18px;color:var(--account-accent);flex:none}
+.account-action-item[open]>summary::after{transform:rotate(180deg)}
+.account-action-item>summary>span{display:flex;flex-direction:column;gap:1px}
+.account-action-item .account-state{font-size:11px;color:var(--account-muted)}
+.account-action-body{display:flex;gap:8px;flex-wrap:wrap;padding:0 12px 10px}
+.account-action-body button{flex:1 1 200px;margin:0!important}
+.account-action-confirm{border-top:1px solid var(--account-line);padding:12px}
+.account-action-confirm form{margin:0!important}
+.account-action-result{color:var(--account-accent)}
+@media(max-width:600px){.account-action-body button{flex:1 1 100%}}
+
+.account-team{flex:1 1 100%;color:var(--account-muted)}

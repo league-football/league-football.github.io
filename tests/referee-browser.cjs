@@ -10,6 +10,8 @@ async function mockRPC(manager,name,p){
  if(name==='league_player_account_v1')return {data:manager?{admin:true,linked:false,requests:[]}:{linked:true,admin:true,captain_team:'A',profile:{name:'بازیکن آزمایشی',team:'A',goals:0,cups:0},fixtures:[],contracts:[],requests:[],teams:['A','B','C']}};
  if(name==='league_player_enroll_admin')return {data:{players:[],can_issue:false,reviewer_configured:true}};
  if(name==='league_referee_appeal_v1'&&!manager){if(p.op==='submit')appeal={fixture_id:'past',fixture_label:'A – B',category:p.args.category,body:p.args.body,status:'pending'};return {data:{items:appeal?[appeal]:[],fixtures:appeal?[]:[{id:'past',home:'A',away:'B',date:'2026-12-01'}],cards:[{fixture_label:'A – B',yellow:1,red:false}]}}}
+ if(name==='league_account_manage_v1'&&p.op==='list_referees')return mockRPC(manager,'league_referee_application_v1',{op:'list'});
+ if(name==='league_account_manage_v1'&&p.op==='list_players')return {data:{items:[]}};
  if(name!=='league_referee_application_v1')return {error:{message:'unmocked'}};
  const op=p.op,args=p.args||{};
  if(['preview','apply'].includes(op)&&!timing().recruitment_open)return {error:{code:'22023',message:'referee recruitment is closed'}};
@@ -86,19 +88,18 @@ async function mockRPC(manager,name,p){
   await p.locator('#withdrawRef').waitFor();
   assert.equal(state,'pending');
   await schedule(iso(-172800000),iso(-86400000));
-  await admin.locator('[data-ref-approve]').waitFor();
+  await admin.locator('#accountRefereePanel .account-action-item').waitFor();
   await p.locator('#refresh').click();await p.locator('#withdrawRef').waitFor();
   assert.equal(await p.locator('#refApply').count(),0);
-  await admin.locator('[data-ref-approve] input').check();
-  await admin.locator('[data-ref-approve] button').click();
-  await admin.locator('[data-ref-revoke]').waitFor();
+  await admin.locator('#accountRefereePanel .account-action-item>summary').click();await admin.locator('[data-account-action=approve]').click();
+  await admin.locator('.account-action-confirm input[name=confirm]').check();await admin.locator('.account-action-confirm form button').first().click();
+  await admin.locator('#accountRefereePanel .account-state').filter({hasText:/^تأیید$/}).waitFor();
   assert.equal(state,'approved');
   await p.locator('#refresh').click();await p.locator('#refereeCenter a[href="/#operations"]').waitFor();
   assert.equal(await p.locator('[data-role=player]').count(),1);assert.equal(await p.locator('[data-role=captain]').count(),1);
   await p.locator('[data-role=captain]').click();await p.locator('#panel h2').first().waitFor();
   await p.locator('[data-role=referee]').click();await p.locator('#refereeCenter a[href="/#operations"]').waitFor();
-  await admin.locator('[data-ref-revoke] textarea').fill('دلیل آزمایشی');
-  await admin.locator('[data-ref-revoke] button').click();
+  await admin.locator('#accountRefereePanel .account-action-item>summary').click();await admin.locator('[data-account-action=revoke]').click();await admin.locator('.account-action-confirm textarea').fill('دلیل آزمایشی');await admin.locator('.account-action-confirm input[name=confirm]').check();await admin.locator('.account-action-confirm form button').first().click();
   await admin.getByText('دسترسی داوری غیرفعال شده',{exact:true}).waitFor();assert.equal(state,'revoked');
   await p.locator('#refresh').click();await p.locator('#refereeCenter').getByText('دسترسی داوری غیرفعال شده',{exact:true}).waitFor();
   assert.equal(await p.locator('#refereeCenter a[href="/#operations"]').count(),0);
@@ -127,10 +128,11 @@ async function mockRPC(manager,name,p){
   await ops.locator('[data-ops-form=reply_appeal] button').click();
   assert.equal((await ops.evaluate(()=>window.testPayload)).action,'reply_appeal');
   assert.equal(await ops.locator('[data-ops-form=decide_appeal]').count(),0);
-  state='pending';const old=await admin.locator('#accountRefereePanel').elementHandle();await admin.locator('#refresh').click();await admin.waitForFunction(e=>!e.isConnected,old);await admin.locator('summary').filter({hasText:'پنل داوری و فراخوان عضویت'}).click();await admin.locator('[data-ref-reject]').waitFor();
-  await admin.locator('[data-ref-reject] textarea').fill('رد آزمایشی');await admin.locator('[data-ref-reject] button').click();await admin.getByText('رد شده',{exact:true}).waitFor();assert.equal(state,'rejected');
+  state='pending';const old=await admin.locator('#accountRefereePanel').elementHandle();await admin.locator('#refresh').click();await admin.waitForFunction(e=>!e.isConnected,old);await admin.locator('summary').filter({hasText:'پنل داوری و فراخوان عضویت'}).click();await admin.locator('#accountRefereePanel .account-action-item>summary').click();await admin.locator('[data-account-action=reject]').click();
+  await admin.locator('.account-action-confirm textarea').fill('رد آزمایشی');await admin.locator('.account-action-confirm input[name=confirm]').check();await admin.locator('.account-action-confirm form button').first().click();await admin.getByText('رد شده',{exact:true}).waitFor();assert.equal(state,'rejected');
   state='pending';await p.locator('#refresh').click();await p.locator('#withdrawRef').waitFor();await p.locator('#withdrawRef').click();await p.getByText('انصراف داده شده',{exact:true}).waitFor();assert.equal(state,'withdrawn');
   state='none';await schedule(iso(-3600000),iso(3600000));await admin.locator('[data-role=referee]').click();await admin.locator('#refApply input[name=name]').fill('مدیر آزمایشی');await admin.locator('#refApply input[type=checkbox]').check();await admin.locator('#refApply button').click();await admin.locator('#refLetter').waitFor();assert.ok((await admin.locator('#refLetter').textContent()).includes('مدیر آزمایشی'));await admin.locator('#refSend').click();await admin.locator('#withdrawRef').waitFor();assert.equal(state,'pending');
   assert.deepEqual(errors,[]);await ctx.close();console.log('PASS',browserName,width,'deadline schedule, future/closed/open, stale preview, approval/rejection/withdrawal, role switch, revocation, layout');
  }
 }finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});
+

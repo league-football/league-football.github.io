@@ -70,6 +70,7 @@
         if(op==='approve'&&!issuer&&args.consent&&row?.status==='pending_verification'){row.status='linked';write('enrollment',rows);return ok({status:'linked'})}
         return err('synthetic authorization required');
       }
+      case 'league_account_manage_v1':if(!isAdmin())return err('manager required');if(op==='list_referees')return ref('list',args);if(op==='list_players')return ok({items:[]});return err('unsupported');
       case 'league_referee_application_v1':return ref(op,args);
       case 'league_referee_appeal_v1':return ok({items:[],cards:[],fixtures:[]});
       case 'league_assistant_identity_v1':return user()?ok({label:isAdmin()?'مدیر نمونه':profile().name,role:isAdmin()?'مدیر':'بازیکن',team:isAdmin()?null:profile().team}):err('auth');
@@ -96,3 +97,4 @@
     const a=document.createElement('a');a.textContent='تغییر حساب آزمایشی';a.href='/preview-launch.html';a.target='_top';a.style.color='#fff';banner.append(a);document.body.prepend(banner);
   });
 })();
+

@@ -12,8 +12,8 @@ const ready=async()=>{for(let i=0;i<50;i++){try{if((await fetch(origin)).ok)retu
    const ctx=await browser.newContext({viewport:{width,height:900},timezoneId:'Asia/Tehran',serviceWorkers:'block',reducedMotion:'reduce'}),p=await ctx.newPage(),errors=[],outbound=[],missing=[];
    p.on('pageerror',e=>errors.push(String(e)));p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
    p.on('response',r=>{if(r.status()>=400&&r.url().startsWith(origin))missing.push(r.status()+' '+r.url())});await p.route('**/*',r=>{if(new URL(r.request().url()).origin!==origin){outbound.push(r.request().url());return r.abort()}return r.continue()});
-   await p.goto(origin+'/account/?demoRole=manager');await folds(p).first().waitFor();assert.equal(await folds(p).count(),3);assert.equal(await p.locator('#panel > section > details[open]').count(),0);
-   for(let i=0;i<3;i++){await folds(p).nth(i).locator(':scope > summary').click();assert.ok(await folds(p).nth(i).evaluate(e=>e.open));await folds(p).nth(i).locator(':scope > summary').click();assert.equal(await folds(p).nth(i).evaluate(e=>e.open),false)}
+   await p.goto(origin+'/account/?demoRole=manager');await folds(p).first().waitFor();assert.equal(await folds(p).count(),4);assert.equal(await p.locator('#panel > section > details[open]').count(),0);
+   for(let i=0;i<4;i++){await folds(p).nth(i).locator(':scope > summary').click();assert.ok(await folds(p).nth(i).evaluate(e=>e.open));await folds(p).nth(i).locator(':scope > summary').click();assert.equal(await folds(p).nth(i).evaluate(e=>e.open),false)}
    await folds(p).nth(1).locator(':scope > summary').click();await p.locator('#newIssue').waitFor();await p.locator('#issuePlayer').selectOption('demo-p4');await p.locator('#issueKind').selectOption('existing');await p.locator('#newIssue input[name=consent]').check();await p.locator('#issueButton').click();await p.locator('#issuedCard').waitFor();assert.equal(await p.locator('#newCode').innerText(),'0'.repeat(48));await folds(p).nth(1).locator(':scope > summary').click();
    await openCalls(p);await form(p).waitFor();assert.equal(await form(p).locator('[name=sync]').isChecked(),false);
    assert.equal(await p.locator('.callbox').evaluate(e=>getComputedStyle(e).display),'grid');
@@ -40,3 +40,4 @@ const ready=async()=>{for(let i=0;i<50;i++){try{if((await fetch(origin)).ok)retu
    console.log('PASS',width,'3 collapsible panels, invalid date, preview, publish, no schedule change, persisted, two managers, synthetic invitation and review, player denied, news poster; zero console/network errors');await ctx.close();
  }}finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>server.kill());
+
