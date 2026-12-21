@@ -34,7 +34,7 @@ window.LeagueCalls=(()=>{
  <small>تاریخ میلادی · ساعت تهران</small>
  ${['شروع','پایان'].map((s,i)=>`<fieldset><label>${s}<input required type="date" name="d${i}" value="2026-12-2${i?5:0}"></label><label>ساعت<input required type="time" name="t${i}"></label></fieldset>`).join('')}
  <label>توضیحات<textarea name="body" required maxlength="1400" rows="4">بازیکنان دارای حساب تأییدشده می‌توانند درخواست عضویت در تیم داوری را ثبت کنند. درخواست‌ها توسط مدیران بررسی می‌شوند و عضویت در تیم داوری فقط پس از تأیید نهایی معتبر خواهد بود.</textarea></label>
- <label><input style="width:auto" type="checkbox" name="sync" checked> هم‌زمان بازهٔ ثبت‌نام داوری را تغییر بده</label>
+ <label><input style="width:auto" type="checkbox" name="sync"> هم‌زمان بازهٔ ثبت‌نام داوری را تغییر بده (اختیاری؛ پیش‌فرض خاموش)</label>
  <button>بررسی پیش از ثبت</button><output role="status"></output></form>
  <div><div class="proof">برای ساخت پوستر، هر دو ساعت را وارد کن.</div><button hidden type="button">ثبت فراخوان و انتشار خبر</button></div></div><h3>فراخوان‌های ثبت‌شده</h3><div class="history"></div>`
  const f=el.querySelector('form'),proof=el.querySelector('.proof'),save=proof.nextElementSibling,msg=f.querySelector('output'),history=el.querySelector('.history')
