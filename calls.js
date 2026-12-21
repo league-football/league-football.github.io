@@ -24,9 +24,39 @@ window.LeagueCalls=(()=>{
  }
  async function news(el,api){
  if(!el)return;
- const {data,error}=await api.rpc('league_calls_feed')
- if(error)throw error
- replace(el,...data.map(card))
+ let rows=[],signature='',received=0,timer,pending=null;
+ function update(){
+  clearTimeout(timer);let next=Infinity;
+  for(let i=0;i<rows.length;i++){
+   const r=rows[i],a=el.children[i];if(!a)continue;
+   const server=Date.parse(r.server_now),start=Date.parse(r.starts),end=Date.parse(r.ends),now=server+Math.max(0,performance.now()-received);
+   const usable=Number.isFinite(now)&&navigator.onLine,stage=!usable?'unknown':now>=end?'ended':now<start?'scheduled':'active';
+   a.dataset.callServer=usable?r.server_now:'';a.dataset.callReceived=String(received);
+   const w=window.LeagueRefereeNews?.status?.();
+   const linkedClosed=r.sync&&stage==='active'&&(w?.status!=='open'||w.start!==start);
+   const badge=a.querySelector('.call-news-status');
+   if(badge)badge.textContent=linkedClosed?'ثبت‌نام داوری بسته است':({unknown:'وضعیت زمان‌بندی نامشخص',ended:'پایان‌یافته',scheduled:'در انتظار شروع',active:'فعال'}[stage]);
+   if(usable){if(start>now)next=Math.min(next,start-now);if(end>now)next=Math.min(next,end-now)}
+  }
+  window.dispatchEvent(new Event('league-call-news-rendered'));
+  if(Number.isFinite(next))timer=setTimeout(()=>{update();void reload()},Math.min(2147483647,Math.max(50,Math.ceil(next))));
+ }
+ async function reload(){
+  if(pending)return pending;
+  const started=performance.now();const run=(async()=>{
+   try{const {data,error}=await api.rpc('league_calls_feed');if(error||!Array.isArray(data))throw error||Error('invalid calls');
+    const sig=JSON.stringify(data.map(({news_key,title,body,starts,ends,sync,created})=>[news_key,title,body,starts,ends,sync,created]));
+    rows=data;received=started;
+    if(sig!==signature){signature=sig;replace(el,...data.map(r=>{const a=card(r),h=document.createElement('h3'),badge=document.createElement('span');h.textContent=r.title;badge.className='call-news-status';a.prepend(h,badge);a.dataset.newsKey=r.news_key||'';a.dataset.newsTitle=r.title;a.dataset.newsDate=r.created?date(r.created):'';a.dataset.callStart=r.starts;a.dataset.callEnd=r.ends;a.dataset.recruitment=String(!!r.sync);return a}))}
+   }catch{rows=rows.map(r=>({...r,server_now:null}));}
+   update();
+  })();pending=run;try{await run}finally{if(pending===run)pending=null}
+ }
+ await reload();
+ const poll=setInterval(()=>{if(!el.isConnected){clearInterval(poll);clearTimeout(timer);return}if(!document.hidden){update();void reload()}},15000);
+ window.addEventListener('focus',()=>{update();void reload()});
+ window.addEventListener('online',()=>void reload());window.addEventListener('offline',update);
+ window.addEventListener('league-referee-window',update);
  }
  function mount(el,api,after){
  el.innerHTML=`
@@ -55,3 +85,4 @@ window.LeagueCalls=(()=>{
  }
  return {mount,news}
 })()
+

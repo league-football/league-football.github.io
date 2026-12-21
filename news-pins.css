@@ -1,0 +1,16 @@
+.league-pinned-news[hidden],.league-news-actions[hidden]{display:none!important}
+.league-pinned-news{margin:0 0 14px;padding:12px;border:1px solid #6a9cdb66;border-radius:13px;background:color-mix(in srgb,var(--ln-panel,#162436) 93%,#235caf)}
+.league-pinned-news h4{margin:0 0 8px;font-size:14px;color:inherit}
+.league-pinned-news [data-pinned-items]{display:grid;gap:7px}
+.league-pinned-link{display:flex;align-items:center;text-align:right;gap:9px;width:100%;min-height:44px;background:transparent;color:inherit;font:inherit;border:1px solid #7899bd44;border-radius:8px;padding:7px 10px;cursor:pointer}
+.league-pinned-link:hover,.league-pinned-link:focus-visible{background:#75aafa20}
+.league-pinned-label{display:grid;gap:1px;min-width:0;overflow-wrap:anywhere}
+.league-pinned-label strong{font-size:13px;color:inherit;line-height:1.55}.league-pinned-label small{font-size:11px;opacity:.72}
+.league-news-actions{padding:7px 0 0;margin-top:8px;border-top:1px solid #8199b42b}
+.league-news-actions summary{cursor:pointer;min-height:35px;font-size:12px;font-weight:bold;display:flex;align-items:center;gap:6px;color:inherit}
+.league-news-actions summary::before{content:'⋯';color:#82baff;font-size:22px}
+.league-news-actions .league-pin-toggle{display:block;width:100%;max-width:340px;min-height:42px;padding:8px 10px;background:#1a477f;border:1px solid #6e9ad0;border-radius:8px;color:#fff;font:inherit;cursor:pointer;text-align:right}
+.league-pin-toggle:disabled{opacity:.5;cursor:default}
+#leaguePinMessage{font-size:12px;margin:6px 0;color:inherit}
+[data-news-key]{scroll-margin-top:16px}
+.call-news-status{display:inline-block;font-size:12px;font-weight:bold;border:1px solid #6a9cdb66;border-radius:12px;padding:3px 9px;margin:0 0 6px}
