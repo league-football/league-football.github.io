@@ -127,7 +127,7 @@ async function mockRPC(manager,name,p){
   await ops.locator('[data-ops-form=reply_appeal] button').click();
   assert.equal((await ops.evaluate(()=>window.testPayload)).action,'reply_appeal');
   assert.equal(await ops.locator('[data-ops-form=decide_appeal]').count(),0);
-  state='pending';await admin.locator('#refresh').click();await admin.locator('[data-ref-reject]').waitFor();
+  state='pending';const old=await admin.locator('#accountRefereePanel').elementHandle();await admin.locator('#refresh').click();await admin.waitForFunction(e=>!e.isConnected,old);await admin.locator('summary').filter({hasText:'پنل داوری و فراخوان عضویت'}).click();await admin.locator('[data-ref-reject]').waitFor();
   await admin.locator('[data-ref-reject] textarea').fill('رد آزمایشی');await admin.locator('[data-ref-reject] button').click();await admin.getByText('رد شده',{exact:true}).waitFor();assert.equal(state,'rejected');
   state='pending';await p.locator('#refresh').click();await p.locator('#withdrawRef').waitFor();await p.locator('#withdrawRef').click();await p.getByText('انصراف داده شده',{exact:true}).waitFor();assert.equal(state,'withdrawn');
   state='none';await schedule(iso(-3600000),iso(3600000));await admin.locator('[data-role=referee]').click();await admin.locator('#refApply input[name=name]').fill('مدیر آزمایشی');await admin.locator('#refApply input[type=checkbox]').check();await admin.locator('#refApply button').click();await admin.locator('#refLetter').waitFor();assert.ok((await admin.locator('#refLetter').textContent()).includes('مدیر آزمایشی'));await admin.locator('#refSend').click();await admin.locator('#withdrawRef').waitFor();assert.equal(state,'pending');
