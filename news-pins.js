@@ -47,8 +47,6 @@ window.LeagueNewsPins=(()=>{
   body.replaceChildren(...visible.map(({article,key,details})=>{const x=document.createElement(publicOnly?'a':'button');if(publicOnly)x.href='/?pinned_news='+encodeURIComponent(key)+'#news';else{x.type='button';x.addEventListener('click',()=>go(key))}x.className='league-pinned-link';x.dataset.pinnedKey=key;
    const icon=document.createElement('span');icon.className='league-pinned-icon';icon.textContent='📌';icon.setAttribute('aria-hidden','true');
    const label=document.createElement('span');label.className='league-pinned-label';const d=details||info(article);const t=document.createElement('strong');t.textContent=d.title;label.append(t);
-   if(d.date){const date=document.createElement('small');date.textContent=d.date;label.append(date)}
-   if(d.summary){const summary=document.createElement('span');summary.className='league-pinned-summary';summary.textContent=d.summary;label.append(summary)}
    x.append(icon,label);return x}))
  }
  let deepLinkDone=false;

@@ -1,7 +1,7 @@
 name: Sitewide news pins QA
 on:
   push:
-    branches: ['preview/sitewide-news-pins-20261222']
+    branches: ['preview/sitewide-news-pins-20261222', 'preview/compact-news-pins-20261222']
 permissions:
   contents: read
 jobs:
