@@ -1,0 +1,19 @@
+name: Season 2 variable team UI acceptance
+on:
+  push:
+    branches: ['preview/season2-development-20261222']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python3 tests/build-league-preview.py
+      - run: npm install --no-save --no-package-lock playwright@1.57.0
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/season2-variable-teams.cjs

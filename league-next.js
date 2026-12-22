@@ -112,7 +112,7 @@ function linkCard(c){const [title,route,i,desc,count]=c;return '<a class="ln-car
 function createHub(h){
  const el=document.createElement("section");el.className="page ln-hub";el.id=h.id+"Page";el.setAttribute("aria-label",h.title);
  if(h.tone==="gold")el.classList.add("ln-hub-gold");
- el.innerHTML='<header class="ln-hub-head"><span class="ln-hub-emblem">'+icon(h.icon)+'</span><div><small>لیگ فوتبال · فصل ۱۴۰۵</small><h2>'+h.title+'</h2><p>'+h.desc+'</p></div></header>'+
+ el.innerHTML='<header class="ln-hub-head"><span class="ln-hub-emblem">'+icon(h.icon)+'</span><div><small data-current-season-label>لیگ فوتبال · فصل ثبت‌شده</small><h2>'+h.title+'</h2><p>'+h.desc+'</p></div></header>'+
  (h.metrics.length?'<div class="ln-hub-summary" aria-label="خلاصه وضعیت">'+h.metrics.map(k=>'<div class="ln-metric"><strong data-ln-metric="'+k+'">—</strong><small>'+metricNames[k]+'</small></div>').join("")+'</div>':'')+
  '<div class="ln-hub-section-title"><h3>بخش‌های مرکز</h3></div><div class="ln-hub-grid">'+h.cards.map(linkCard).join("")+'</div>';
  q(".shell").append(el);pageMap[h.id]={label:h.title,el:el.id};
@@ -285,7 +285,7 @@ function updateNotices(){
  const ready=typeof noticeReady!=="undefined"&&noticeReady,loading=typeof noticeLoading!=="undefined"&&noticeLoading,error=typeof noticeError!=="undefined"&&noticeError;
  if(refresh)refresh.disabled=loading;
  if(status)status.textContent=error?"ارتباط با سرویس اعلان‌ها برقرار نیست؛ آخرین اطلاعات دریافت‌شده نمایش داده می‌شود.":loading?"در حال دریافت اطلاعیه‌های جدید…":ready?"آخرین خبرها و اعلان‌های رسمی لیگ":"در انتظار دریافت اعلان‌های رسمی…";
- const news=typeof state!=="undefined"&&Array.isArray(state?.news)?state.news:[];
+ const raw=typeof state!=="undefined"&&Array.isArray(state?.news)?state.news:[];const news=window.LeagueNewsPins?.newsRows?window.LeagueNewsPins.newsRows(raw).slice().reverse():raw;
  renderOfficialNews(news);const items=dashboardNoticeData(news,ready?noticeItems:[]);const signature=JSON.stringify(items);
  if(signature===noticeSignature)return;noticeSignature=signature;root.replaceChildren();
  if(!items.length){const p=document.createElement("p");p.className="muted";p.textContent=ready?"اطلاعیه رسمی قابل نمایش ثبت نشده است.":"در انتظار دریافت اطلاعیه‌ها…";root.append(p);return}

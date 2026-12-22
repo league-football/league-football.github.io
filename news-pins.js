@@ -40,6 +40,12 @@ window.LeagueNewsPins=(()=>{
   if(Array.isArray(calls))calls.forEach(r=>{if(keyPattern.test(r?.news_key||'')&&r.news_key.startsWith('call:')){let date='';try{date=new Intl.DateTimeFormat('fa-IR-u-ca-gregory',{timeZone:'Asia/Tehran',dateStyle:'medium',timeStyle:'short'}).format(new Date(r.created))}catch{}map.set(r.news_key,{title:String(r.title||'فراخوان لیگ'),date,summary:compact(r.body)})}});
   return map
  }
+ function newsRows(raw=[]){
+ const titles=new Set(staticNews.map(n=>n.title)),seen=new Set();
+ const normalized=(Array.isArray(raw)?raw:[]).filter(n=>n&&typeof n.title==='string'&&n.title.trim()).map((n,i,a)=>({...n,news_id:keyFor(n,i,a)})).filter(n=>!titles.has(n.title)).reverse();
+ function day(v){const s=String(v??'').replace(/[۰-۹]/g,c=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(c))).replace(/[٠-٩]/g,c=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(c)));const m=s.match(/^(\d{4})[/-](\d{1,2})[/-](\d{1,2})(?:$|T|\s)/);if(!m)return 0;let y=Number(m[1]),a=Number(m[2]),b=Number(m[3]);if(y>=1900){try{const d=new Date(y+'-'+String(a).padStart(2,'0')+'-'+String(b).padStart(2,'0')+'T12:00:00Z');const p=new Intl.DateTimeFormat('en-US-u-ca-persian',{year:'numeric',month:'numeric',day:'numeric',timeZone:'Asia/Tehran'}).formatToParts(d);y=Number(p.find(x=>x.type==='year').value);a=Number(p.find(x=>x.type==='month').value);b=Number(p.find(x=>x.type==='day').value)}catch{return 0}}return a>=1&&a<=12&&b>=1&&b<=31?y*10000+a*100+b:0;}
+ return [...staticNews,...normalized].filter(n=>{if(seen.has(n.news_id))return false;seen.add(n.news_id);return true}).sort((a,b)=>day(b.date)-day(a.date));
+ }
  function articles(){return Array.from(document.querySelectorAll('#newsList [data-news-key],#callsNews [data-news-key]')).filter(a=>keyPattern.test(a.dataset.newsKey||''))}
  function go(key){if(location.hash!=='#news')location.hash='news';const scroll=()=>articles().find(a=>a.dataset.newsKey===key)?.scrollIntoView({block:'start',behavior:'smooth'});requestAnimationFrame(()=>requestAnimationFrame(scroll))}
  function pinList(host,visible,publicOnly=false){
@@ -139,5 +145,5 @@ window.LeagueNewsPins=(()=>{
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mountPublic,{once:true});else mountPublic();
  window.addEventListener('league-referee-window',render);
  window.addEventListener('league-call-news-rendered',render);
- return {keyFor,newKey,mount,sync,render,staticNews,catalog};
+ return {keyFor,newKey,mount,sync,render,staticNews,catalog,newsRows};
 })();

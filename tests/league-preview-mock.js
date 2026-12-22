@@ -1,17 +1,19 @@
 /* Isolated synthetic demo only. Never import from the production site. */
 (() => {
   'use strict';
-  const prefix='league-qa-demo-v1:', read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(prefix+key))??fallback}catch{return fallback}},write=(key,value)=>localStorage.setItem(prefix+key,JSON.stringify(value));
+  const requested=Number(new URLSearchParams(location.search).get('demoTeams')),teamCount=[3,5,6].includes(requested)?requested:([3,5,6].includes(Number(localStorage.getItem('league-qa-team-count')))?Number(localStorage.getItem('league-qa-team-count')):3);
+  localStorage.setItem('league-qa-team-count',String(teamCount));
+  const prefix='league-qa-demo-v2:'+teamCount+':', read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(prefix+key))??fallback}catch{return fallback}},write=(key,value)=>localStorage.setItem(prefix+key,JSON.stringify(value));
   const clone=v=>JSON.parse(JSON.stringify(v));
   const mode=new URLSearchParams(location.search).get('demoRole');
   if(['player','captain','referee','manager','manager2','public'].includes(mode))write('role',mode);
   const role=()=>read('role','player');
-  const teams=['۸/۱','۸/۲','۸/۳'];
-  const players=Array.from({length:9},(_,i)=>({id:'demo-p'+(i+1),name:'بازیکن نمونه '+(i+1),team:teams[Math.floor(i/3)],position:['مهاجم','مدافع','دروازه‌بان'][i%3],number:i+1,foot:'راست',price:2+i%4,goals:9-i,cups:0,contract:'دائمی',note:'داده کاملاً ساختگی'}));
-  const squad=teams.map((name,i)=>({name,points:18-i*5,budget:(8-i*2)+' میلیون تومان',captain:players[i*3].name,cups:0,note:'تیم نمونه'}));
+  const teams=Array.from({length:teamCount},(_,i)=>'۸/'+('۰۱۲۳۴۵۶۷۸۹'[i+1]));
+  const players=Array.from({length:teamCount*3},(_,i)=>({id:'demo-p'+(i+1),name:'بازیکن نمونه '+(i+1),team:teams[Math.floor(i/3)],position:['مهاجم','مدافع','دروازه‌بان'][i%3],number:i+1,foot:'راست',price:2+i%4,goals:9-i,cups:0,contract:'دائمی',note:'داده کاملاً ساختگی'}));
+  const squad=teams.map((name,i)=>({name,points:Math.max(0,18-i*3),budget:(8+i*2)+' میلیون تومان',captain:players[i*3].name,cups:0,note:'تیم نمونه'}));
   const day=n=>new Date(Date.now()+n*86400000).toISOString().slice(0,10);
   const fixtures=[{id:'demo-match-1',home:teams[0],away:teams[1],date:day(-2),slot:'2',status:'played',homeScore:2,awayScore:1},{id:'demo-match-2',home:teams[1],away:teams[2],date:day(1),slot:'3',status:'scheduled'},{id:'demo-match-3',home:teams[0],away:teams[2],date:day(2),slot:'4',status:'scheduled'}];
-  const initial={league:{meta:{currentPlayersCount:players.length,activeTeamsCount:3,championTarget:100},players,teams:squad,captains:squad.map(t=>({team:t.name,name:t.captain,note:'کاپیتان تأیید شده'})),weeklyFixtures:fixtures,activeFixtureWeek:'',weeklyDrawSettings:{},statuses:[],loans:[],resultsHistory:[],transferHistory:[],latestTransfers:[],removedPlayers:[],quickNotes:['تمام اطلاعات این نسخه ساختگی و مخصوص پیش‌نمایش است.'],gameRules:['قوانین نمایشی لیگ'],transferRules:['نقل‌وانتقال آزمایشی'],schedule8Azar:[],draw23Azar:[]},profiles:{},news:[{date:day(-1),category:'آزمایشی',title:'خبر نمونه لیگ',text:'این خبر فقط برای نمایش رابط بارگذاری شده است.'}],draws:[],support:[],channels:[]};
+  const initial={league:{meta:{currentPlayersCount:players.length,activeTeamsCount:teamCount,seasonId:'demo-'+teamCount,seasonTitle:'فصل آزمایشی '+teamCount+' تیمی',seasonStatus:'active',championTarget:100},players,teams:squad,captains:squad.map(t=>({team:t.name,name:t.captain,note:'کاپیتان تأیید شده'})),weeklyFixtures:fixtures,activeFixtureWeek:'',weeklyDrawSettings:{},statuses:[],loans:[],resultsHistory:[],transferHistory:[],latestTransfers:[],removedPlayers:[],quickNotes:['تمام اطلاعات این نسخه ساختگی و مخصوص پیش‌نمایش است.'],gameRules:['قوانین نمایشی لیگ'],transferRules:['نقل‌وانتقال آزمایشی'],schedule8Azar:[],draw23Azar:[]},profiles:{},news:[{date:day(-1),category:'آزمایشی',title:'خبر نمونه لیگ',text:'این خبر فقط برای نمایش رابط بارگذاری شده است.'}],draws:[],support:[],channels:[]};
   const getState=()=>read('state',initial);
   const who=()=>role()==='manager2'?'demo-manager2':role()==='manager'?'demo-manager':role()==='captain'?'demo-captain':role()==='referee'?'demo-referee':'demo-player';
   const profile=()=>clone(players[role()==='captain'?0:role()==='referee'?6:1]);
@@ -78,7 +80,7 @@
       case 'league_assistant_learning_v1':return ok({items:[]});
       case 'league_contracts_view':return ok({admin:isAdmin(),history:[],offers:[],durations:[3,7,14],contracts:[]});
       case 'league_review_view':return ok({admin:isAdmin(),captain_team:isCaptain(),requests:[]});
-      case 'league_seasons_list':return ok({current:{title:'فصل نمایشی',id:'demo-season'},archives:[],drafts:[]});
+      case 'league_seasons_list':return ok({current:{title:getState().league.meta.seasonTitle,id:getState().league.meta.seasonId},archives:[],drafts:[]});
       case 'league_polls_view':return ok({admin:isAdmin(),can_vote:!!user(),polls:[]});
       case 'league_gallery_view':return ok({admin:isAdmin(),images:[]});
       case 'league_sport_records':return ok({current_season:'demo-season',records:[],transfers:[]});
