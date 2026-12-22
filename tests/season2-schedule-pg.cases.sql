@@ -23,6 +23,7 @@ begin
      (league_private.synthetic_match('d','2027-01-02',5,'T5','T5'),'تیم‌های'),
      (league_private.synthetic_match('d','2027-01-02',5,'T5','T99'),'تیم‌های'),
      (league_private.synthetic_match('a','2027-01-02',5,'T2','T5'),'شناسه'),
+     (league_private.synthetic_match('a','2027-01-02',2,'T1','T2'),'شناسه'),
      (league_private.synthetic_match('d','2027-01-02',5,'T2','T5','fake'),'وضعیت')
    ) as v(m,msg) loop
     begin
@@ -43,7 +44,7 @@ begin
    perform league_private.validate_schedule_delta_v2(proposed,jsonb_set(proposed,'{league,weeklyFixtures,3,homeScore}','2'::jsonb,true));accepted:=accepted+1;
   end loop;
  end loop;
- if accepted<>800 or rejected<>2000 then raise exception 'Unexpected case counts % %',accepted,rejected;end if;
+ if accepted<>800 or rejected<>2200 then raise exception 'Unexpected case counts % %',accepted,rejected;end if;
  -- Actual table trigger and transaction rollback.
  initial:=league_private.synthetic_state(6);
  perform league_private.synthetic_save(initial,0);

@@ -20,9 +20,11 @@ test "$(psql -d league_synthetic -Atc 'select revision from league_private.snaps
 test "$(psql -d league_synthetic -Atc 'select count(*) from league_private.audit')" = 2
 echo 'PASS two separate synthetic clients: exactly one commit at revision 1'
 # Restore a synthetic backup in a different database, never export production.
-pg_dump -Fc -d league_synthetic -f /tmp/league-synthetic.dump
+# Use the database container's own matching major-version clients.
+: "${PG_CONTAINER:?Missing ephemeral PostgreSQL container ID}"
+docker exec "$PG_CONTAINER" pg_dump -U postgres -Fc -d league_synthetic > /tmp/league-synthetic.dump
 psql -d postgres -v ON_ERROR_STOP=1 -c 'create database league_restored'
-pg_restore --exit-on-error -d league_restored /tmp/league-synthetic.dump
+docker exec -i "$PG_CONTAINER" pg_restore -U postgres --exit-on-error -d league_restored < /tmp/league-synthetic.dump
 for db in league_synthetic league_restored;do
  psql -d "$db" -Atc 'select id,revision,md5(state::text) from league_private.snapshot;select revision,md5(previous_state::text) from league_private.audit order by revision' > "/tmp/$db.txt"
 done

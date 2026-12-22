@@ -18,3 +18,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: bash tests/season2-schedule-pg.sh
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}

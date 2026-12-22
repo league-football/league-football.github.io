@@ -14,6 +14,15 @@ begin
   if jsonb_typeof(before_rows)<>'array' or jsonb_typeof(after_rows)<>'array' or jsonb_typeof(team_rows)<>'array' then
     raise exception 'ساختار برنامه مسابقات معتبر نیست.' using errcode='22023';
   end if;
+  -- Reject newly introduced duplicate IDs even when copied rows are byte-identical.
+  if exists (
+    select 1 from jsonb_array_elements(after_rows) x
+    group by x.value->>'id'
+    having count(*)>1 and count(*)>(
+      select count(*) from jsonb_array_elements(before_rows) y
+      where y.value->>'id' is not distinct from x.value->>'id'
+    )
+  ) then raise exception 'شناسه مسابقه نامعتبر یا تکراری است.' using errcode='22023';end if;
   for m in select value from jsonb_array_elements(after_rows) loop
     if exists(select 1 from jsonb_array_elements(before_rows) x where x.value=m) then continue; end if;
     fid:=m->>'id'; h:=m->>'home'; a:=m->>'away'; dt:=m->>'date'; z:=m->>'slot'; st:=m->>'status';
