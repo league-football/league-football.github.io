@@ -16,11 +16,13 @@ begin
   end if;
   -- Reject newly introduced duplicate IDs even when copied rows are byte-identical.
   if exists (
-    select 1 from jsonb_array_elements(after_rows) x
-    group by x.value->>'id'
-    having count(*)>1 and count(*)>(
+    select 1 from (
+      select value->>'id' as match_id,count(*) as occurrences
+      from jsonb_array_elements(after_rows) group by value->>'id'
+    ) x
+    where x.occurrences>1 and x.occurrences>(
       select count(*) from jsonb_array_elements(before_rows) y
-      where y.value->>'id' is not distinct from x.value->>'id'
+      where y.value->>'id' is not distinct from x.match_id
     )
   ) then raise exception 'شناسه مسابقه نامعتبر یا تکراری است.' using errcode='22023';end if;
   for m in select value from jsonb_array_elements(after_rows) loop
