@@ -1,0 +1,18 @@
+name: Read-only live news pins verification
+on:
+  push:
+    branches: ['qa/live-news-pins-20261222']
+permissions:
+  contents: read
+jobs:
+  live-public:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install chromium
+      - run: node tests/live-news-pins-readonly.cjs
