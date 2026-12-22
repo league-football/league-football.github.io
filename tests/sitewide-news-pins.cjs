@@ -4,7 +4,7 @@ const host=main.match(/<section class="league-pinned-news league-pinned-global" 
 assert.ok(main.indexOf(host)<main.indexOf('id="dashboardPage"'));assert.equal((main.match(/id="leaguePinnedNews"/g)||[]).length,1);
 const key='news:12345678-1234-1234-1234-123456789abc',call='call:'+'a'.repeat(32);
 const article=(k,t)=>'<article data-news-key="'+k+'" data-news-title="'+t+'" data-news-date="۱۴۰۵/۱۰/۱"><h3>'+t+'</h3><p class="news-text">متن آزمایشی خبر</p></article>';
-const fixture='<!doctype html><html lang="fa" dir="rtl"><meta name="viewport" content="width=device-width, initial-scale=1"><style>*{box-sizing:border-box}body{background:#102035;color:white;font:14px Tahoma;margin:10px}article{padding:14px;border:1px solid #888;margin:10px 0}.page{display:none}.page.active{display:block}'+css+'</style><body>'+host+'<p id="leaguePinMessage"></p><section class="page active" id="dashboardPage">داشبورد</section><section class="page" id="newsPage"><div id="newsList">'+article(key,'خبر جدید نمونه')+article('static:season-start-1405','آغاز فصل جدید لیگ')+'<article data-news-key="static:referee-recruitment" data-recruitment="true"><h3>داوری</h3></article></div><div id="callsNews">'+article(call,'فراخوان نمونه')+'</div></section><section class="page" id="tablePage">جدول لیگ</section><script src="/news-pins.js"></script></body></html>';
+const fixture='<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>*{box-sizing:border-box}body{background:#102035;color:white;font:14px Tahoma;margin:10px}article{padding:14px;border:1px solid #888;margin:10px 0}.page{display:none}.page.active{display:block}'+css+'</style><body>'+host+'<p id="leaguePinMessage"></p><section class="page active" id="dashboardPage">داشبورد</section><section class="page" id="newsPage"><div id="newsList">'+article(key,'خبر جدید نمونه')+article('static:season-start-1405','آغاز فصل جدید لیگ')+'<article data-news-key="static:referee-recruitment" data-recruitment="true"><h3>داوری</h3></article></div><div id="callsNews">'+article(call,'فراخوان نمونه')+'</div></section><section class="page" id="tablePage">جدول لیگ</section><script src="/news-pins.js"></script></body></html>';
 const origin='https://league-football.github.io',now=()=>new Date().toISOString();
 let pins=[],role='manager',writes=0;
 const rows=()=>pins.map(news_key=>({news_key,pinned_at:now(),expires_at:null,referee_opens_at:null}));
@@ -12,10 +12,10 @@ const rows=()=>pins.map(news_key=>({news_key,pinned_at:now(),expires_at:null,ref
  pins=[];role='manager';writes=0;
  const ctx=await browser.newContext({viewport:{width,height:850},serviceWorkers:'block',reducedMotion:'reduce',hasTouch:width<600}),p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(String(e)));
  await p.route('**/*',async r=>{const u=new URL(r.request().url());if(u.origin===origin){
-  if(u.pathname==='/news-pins.js')return r.fulfill({body:source,contentType:'application/javascript'});
-  if(u.pathname==='/news-pins.css')return r.fulfill({body:css,contentType:'text/css'});
-  if(u.pathname==='/fixture')return r.fulfill({body:fixture,contentType:'text/html'});
-  if(['/account/','/assistant/','/archive-1405/'].includes(u.pathname)){const html=fs.readFileSync(u.pathname.slice(1)+'index.html','utf8').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,m=>m.includes('/news-pins.js')?m:'');return r.fulfill({body:html,contentType:'text/html'})}
+  if(u.pathname==='/news-pins.js')return r.fulfill({body:source,contentType:'application/javascript; charset=utf-8'});
+  if(u.pathname==='/news-pins.css')return r.fulfill({body:css,contentType:'text/css; charset=utf-8'});
+  if(u.pathname==='/fixture')return r.fulfill({body:fixture,contentType:'text/html; charset=utf-8'});
+  if(['/account/','/assistant/','/archive-1405/'].includes(u.pathname)){const html=fs.readFileSync(u.pathname.slice(1)+'index.html','utf8').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,m=>m.includes('/news-pins.js')?m:'');return r.fulfill({body:html,contentType:'text/html; charset=utf-8'})}
   return r.fulfill({status:200,body:''});
  }if(u.hostname.endsWith('.supabase.co')){const rpc=u.pathname.split('/').pop(),headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'POST, OPTIONS'};if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers});
  const data=rpc==='league_news_pins_feed_v1'?{server_now:now(),items:rows()}:rpc==='get_league'?{state:{news:[{news_id:key,title:'خبر جدید نمونه',date:'۱۴۰۵/۱۰/۱',text:'متن آزمایشی خبر'}]}}:rpc==='league_calls_feed'?[{news_key:call,title:'فراخوان نمونه',body:'متن فراخوان',created:now()}]:null;
