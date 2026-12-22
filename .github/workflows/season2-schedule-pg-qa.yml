@@ -1,0 +1,20 @@
+name: Season 2 scheduling PostgreSQL QA
+on:
+  push:
+    branches: ['preview/season2-development-20261222']
+permissions:
+  contents: read
+jobs:
+  database:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: synthetic-local-only
+        ports:
+          - 5432:5432
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash tests/season2-schedule-pg.sh
