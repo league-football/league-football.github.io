@@ -16,5 +16,29 @@ function winner(match){
  if(match.penalties&&Number.isSafeInteger(match.penalties.home)&&Number.isSafeInteger(match.penalties.away)&&match.penalties.home!==match.penalties.away&&match.penalties.home>=0&&match.penalties.away>=0)return match.penalties.home>match.penalties.away?match.home:match.away;
  return null;
 }
-return Object.freeze({firstRound,winner});
+function advanceRound(entries,results=[]){
+ if(!Array.isArray(entries)||!Array.isArray(results)||entries.length<1)throw Error('Invalid bracket');
+ const qualified=[],seen=new Set(),used=new Set();
+ for(const entry of entries){
+  if(!entry||typeof entry!=='object')throw Error('Invalid bracket entry');
+  if(entry.bye===true){
+   if(typeof entry.teamId!=='string'||!entry.teamId.trim()||seen.has(entry.teamId))throw Error('Invalid bye');
+   seen.add(entry.teamId);qualified.push(entry.teamId);continue;
+  }
+  if(typeof entry.home!=='string'||typeof entry.away!=='string'||!entry.home.trim()||!entry.away.trim()||entry.home===entry.away||seen.has(entry.home)||seen.has(entry.away))throw Error('Invalid match pairing');
+  seen.add(entry.home);seen.add(entry.away);
+  const candidates=results.filter(m=>m&&m.home===entry.home&&m.away===entry.away);
+  if(candidates.length!==1||!candidates[0].id||used.has(candidates[0].id))return {ready:false,qualified:[],nextEntries:[],champion:null};
+  used.add(candidates[0].id);
+  const team=winner(candidates[0]);
+  if(!team)return {ready:false,qualified:[],nextEntries:[],champion:null};
+  qualified.push(team);
+ }
+ if(qualified.length===1)return {ready:true,qualified,champion:qualified[0],nextEntries:[]};
+ if(qualified.length%2!==0)throw Error('Invalid advancing teams');
+ const nextEntries=[];
+ for(let i=0;i<qualified.length;i+=2)nextEntries.push({home:qualified[i],away:qualified[i+1],status:'pending'});
+ return {ready:true,qualified,champion:null,nextEntries};
+}
+return Object.freeze({firstRound,winner,advanceRound});
 });
