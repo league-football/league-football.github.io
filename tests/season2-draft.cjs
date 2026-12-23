@@ -7,8 +7,12 @@ for(const n of [3,5,6,8,16]){
  for(const gate of [{},{managerApproved:true},{managerApproved:true,testsPassed:true}])ok(()=>assert.throws(()=>S.transition(ready,'active',gate),/gate/));
  const active=S.transition(ready,'active',{managerApproved:true,testsPassed:true,backupVerified:true});ok(()=>assert.equal(active.status,'active'));
  ok(()=>assert.throws(()=>S.transition(active,'draft'),/transition/));
- ok(()=>assert.throws(()=>S.transition(active,'archived',{managerApproved:true}),/gate/));
- const archived=S.transition(active,'archived',{managerApproved:true,backupVerified:true});ok(()=>assert.equal(archived.status,'archived'));
+ ok(()=>assert.throws(()=>S.transition(active,'archived',{managerApproved:true}),/transition/));
+ const paused=S.transition(active,'paused');ok(()=>assert.equal(paused.status,'paused'));
+ ok(()=>assert.throws(()=>S.transition(paused,'closed'),/gate/));
+ const closed=S.transition(paused,'closed',{managerApproved:true});ok(()=>assert.equal(closed.status,'closed'));
+ ok(()=>assert.throws(()=>S.transition(closed,'archived',{managerApproved:true}),/gate/));
+ const archived=S.transition(closed,'archived',{managerApproved:true,backupVerified:true});ok(()=>assert.equal(archived.status,'archived'));
  ok(()=>assert.equal(draft.status,'draft'));
  ok(()=>assert.notEqual(ready.teams[0],draft.teams[0]));
 }
