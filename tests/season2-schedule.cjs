@@ -18,4 +18,13 @@ for(let seed=0;seed<100;seed++){
 }
 assert.throws(()=>S.plan({teams:['x','x'],slots:[],seed:1}));assert.throws(()=>S.plan({teams:teams(5),slots:[{date:'2027-02-30',slot:2}],seed:1}));assert.throws(()=>S.plan({teams:teams(5),slots:[...slots(1),slots(1)[0]],seed:1}));
 for(const slot of [1,6,0,20]){assert.throws(()=>S.validateAddition({teams:teams(5),match:{date:'2027-01-02',slot,home:'team-1',away:'team-2',status:'scheduled'}}),/زنگ نامعتبر/);assert.throws(()=>S.plan({teams:teams(5),slots:[{date:'2027-01-02',slot}],seed:1}),/زنگ نامعتبر/)}
+// M01: planning must honor the same permitted weekdays and periods as manual validation.
+{
+ const t=teams(5), all=slots(3), permittedDay=new Date(all[0].date+'T12:00:00Z').getUTCDay();
+ const result=S.plan({teams:t,slots:all,seed:'allowed-constraints',allowedSlots:[2,4],allowedWeekdays:[permittedDay]});
+ check(result.matches.every(m=>[2,4].includes(m.slot)&&new Date(m.date+'T12:00:00Z').getUTCDay()===permittedDay));
+ check(result.unfilled.some(x=>x.reason==='disallowed-slot'));
+ check(result.unfilled.some(x=>x.reason==='disallowed-weekday'));
+ for(const m of result.matches)check(S.validateAddition({teams:t,existing:result.matches.filter(x=>x!==m),match:m,allowedSlots:[2,4],allowedWeekdays:[permittedDay]}));
+}
 console.log('PASS M01 1000 seeds each for 5 and 6 teams; 300 alternate team-count scenarios; 100 existing-game/holiday scenarios; '+cases+' assertions');
