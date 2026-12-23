@@ -8,7 +8,8 @@
 <div class="grid"><section class="panel"><h2>وضعیت فصل</h2><p id="seasonStatus"></p><p id="roleInfo" class="muted"></p></section><section class="panel"><h2>محدودیت انتشار</h2><p id="releaseStatus"></p></section></div>
 <section class="panel"><h2>جدول لیگ — فقط نتایج رسمی ساختگی</h2><div class="scroll"><table><thead><tr><th>تیم</th><th>بازی</th><th>برد</th><th>مساوی</th><th>باخت</th><th>تفاضل</th><th>امتیاز</th></tr></thead><tbody id="standings"></tbody></table></div></section>
 <div class="grid"><section class="panel"><h2>فرم اخیر تیم اول</h2><p id="recent"></p></section><section class="panel"><h2>جام حذفی</h2><p id="knockout"></p></section><section class="panel"><h2>اخبار فصل</h2><ul id="news"></ul></section><section class="panel"><h2>اعلان‌های نقش انتخابی</h2><ul id="notifications"></ul></section></div>
-</main><script src="../../league-season-draft.js"></script><script src="../../league-season-views.js"></script><script src="../../league-knockout.js"></script><script src="../../league-notices.js"></script><script src="../../league-release-gate.js"></script>
+<div class="grid"><section class="panel"><h2>گردش کار فصل (نمایشی)</h2><p id="lifecycle"></p></section><section class="panel"><h2>قراردادهای ساختگی</h2><p id="contractState"></p></section><section class="panel"><h2>گزارش داوری ساختگی</h2><p id="reportState"></p></section></div>
+</main><script src="../../league-contract-status.js"></script><script src="../../league-report-workflow.js"></script><script src="../../league-season-draft.js"></script><script src="../../league-season-views.js"></script><script src="../../league-knockout.js"></script><script src="../../league-notices.js"></script><script src="../../league-release-gate.js"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -16,6 +17,15 @@ function render(){
  const count=Number($('teamCount').value),role=$('role').value,teams=Array.from({length:count},(_,i)=>({id:'team'+(i+1),name:'تیم آزمایشی '+(i+1),playerIds:['sample'+i],captainId:'sample'+i}));
  const season={id:'synthetic-season',title:'فصل نمایشی',status:'draft',initialPoints:0,initialBudget:10,teams};
  LeagueSeasonDraft.validate(season);
+ const ready=LeagueSeasonDraft.transition(season,'ready');
+ $('lifecycle').textContent='پیش‌نویس ← آماده؛ فعال‌سازی بدون تأیید مدیر و بررسی پشتیبان مسدود است.';
+ try{LeagueSeasonDraft.transition(ready,'active')}catch(e){$('lifecycle').textContent+=' ('+e.message+')'}
+ const contract=LeagueContractStatus.evaluate({id:'synthetic-contract',status:'signed',seasonId:season.id,duration:'fixed',endDate:'2026-12-25'},{today:'2026-12-23',closedSeasons:[],warningDays:3});
+ $('contractState').textContent='وضعیت قرارداد نمایشی: '+contract.status+'؛ '+contract.daysRemaining+' روز تا پایان.';
+ const fixture={id:'synthetic-match',homePlayerIds:['p1'],awayPlayerIds:['p2'],revision:0};
+ const report={id:'synthetic-report',matchId:fixture.id,status:'draft',revision:0,homeScore:1,awayScore:0,goals:[{team:'home',scorerId:'p1'}],cards:[]};
+ const submitted=LeagueReportWorkflow.advance(report,'submitted',{actorRole:'referee',actorId:'synthetic-referee',assignedRefereeId:'synthetic-referee'});
+ $('reportState').textContent='گزارش نمونه: '+submitted.status+'؛ نتیجه تا تأیید مدیر رسمی نمی‌شود.';
  const games=[{id:'sample-game-1',seasonId:season.id,competition:'league',home:'team1',away:'team2',homeScore:2,awayScore:1,status:'played',official:true,date:'2026-12-01'},{id:'sample-game-2',seasonId:season.id,competition:'league',home:'team3',away:'team4',homeScore:0,awayScore:0,status:'played',official:true,date:'2026-12-02'}];
  const standings=LeagueSeasonViews.standings(games,season.id,teams.map(t=>t.id));
  $('standings').replaceChildren(...standings.map(x=>{const tr=document.createElement('tr');[teams.find(t=>t.id===x.teamId).name,x.played,x.won,x.drawn,x.lost,x.goalsFor-x.goalsAgainst,x.points].forEach(value=>{const td=document.createElement('td');td.textContent=value;tr.append(td)});return tr}));
