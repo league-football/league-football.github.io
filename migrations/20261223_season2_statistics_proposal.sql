@@ -39,7 +39,7 @@ begin
  'rules',case when sr.rules->'approved'='true' and jsonb_typeof(sr.rules->'publicRules')='array' then sr.rules->'publicRules' else '[]'::jsonb end,
  'completeFixtureHistory',sr.rules->'completeFixtureHistory'='true'::jsonb and exists(select 1 from league_seasons.release_certificates c where c.season_id=sid),
  'awardPositions',case when sr.rules->'approved'='true' and jsonb_typeof(sr.rules->'awardPositions')='array' then sr.rules->'awardPositions' else '[]'::jsonb end,
- 'permissions',jsonb_build_object('manageAwards',adm and cur and sr.status='active' and sr.rules->'approved'='true' and jsonb_typeof(sr.rules->'awardPositions')='array' and sr.rules->>'awardWeekBasis'='season_start'), 'asOf',statement_timestamp());
+ 'permissions',jsonb_build_object('manageAwards',adm and cur and sr.status='active' and sr.rules->'approved'='true' and jsonb_typeof(sr.rules->'awardPositions')='array' and jsonb_array_length(sr.rules->'awardPositions')>0 and sr.rules->>'awardWeekBasis'='season_start'), 'asOf',statement_timestamp());
 end $$;
 revoke all on function league_seasons.stats_read(text) from public,anon,authenticated;
 grant execute on function league_seasons.stats_read(text) to anon,authenticated;

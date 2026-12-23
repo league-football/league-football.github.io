@@ -1,0 +1,27 @@
+<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><title>Synthetic match roster UI QA</title><body><main id="root"></main><pre id="result">RUNNING</pre><script src="../league-match-roster-ui.js"></script><script>
+(async()=>{
+ const root=document.querySelector('#root'),res=document.querySelector('#result'),check=(x,msg)=>{if(!x)throw Error(msg)};
+ const tick=()=>new Promise(r=>setTimeout(r,25));const click=async text=>{const b=[...root.querySelectorAll('button')].find(x=>x.textContent===text);check(b,'Missing '+text);b.click();for(let i=0;i<5;i++)await tick();};
+ let role='manager',calls=[],A={teamId:'A',revision:0,status:'none',lineup:[],roster:[{id:'p1',name:'Synthetic A',eligible:null,attendance:'unknown'},{id:'p2',name:'Synthetic absent',eligible:true,attendance:'absent'}]},B={teamId:'B',revision:0,status:'none',lineup:[],roster:[{id:'p3',name:'Synthetic B',eligible:true,attendance:'unknown'}]};
+ const data=()=>({role,status:'scheduled',editable:true,teams:role==='manager'?[A,B]:role==='captain'?[A]:[A,B].map(t=>({teamId:t.teamId,status:t.status==='approved'?'approved':'not-approved',lineup:t.status==='approved'?t.lineup:[]}))});
+ const client={rpc:async(n,p)=>{if(n==='league_match_roster_v2_view')return {data:data()};const {op,args}=p;calls.push({op,args});if(args.expectedRevision!==A.revision)return {error:{message:'stale'}};
+ if(op==='eligibility')A.roster[0].eligible=args.eligible;
+ if(op==='attendance')A.roster[0].attendance=args.status;
+ if(op==='submit-lineup'){A.lineup=args.players.map(p=>({...p,name:'Synthetic A'}));A.status='submitted';}
+ if(op==='approve-lineup')A.status='approved';
+ A.revision++;return {data:data()};}};
+ const mount=()=>LeagueMatchRosterUI.mount(root,{client,seasonId:'synthetic',matchId:'m1',role});
+ let view=mount();await view.ready;
+ root.querySelector('select').value='yes';root.querySelector('input[type=text]').value='Verified eligibility';await click('ثبت صلاحیت');check(A.revision===1&&A.roster[0].eligible,'eligibility write');
+ view.destroy();role='captain';view=mount();await view.ready;check(!root.textContent.includes('Synthetic B'),'other team visibility');
+ const attendance=root.querySelector('details select');attendance.value='present';await click('ثبت حضور');check(A.revision===2&&A.roster[0].attendance==='present','attendance write');
+ const checkboxes=[...root.querySelectorAll('input[type=checkbox]')];check(checkboxes.length===2&&checkboxes[1].disabled,'absent player selectable');checkboxes[0].checked=true;
+ await click('ارسال ترکیب برای مدیر');check(A.status==='submitted'&&A.revision===3,'submitted');
+ check(calls.at(-1).args.expectedRevision===2&&calls.at(-1).args.players.length===1,'lineup CAS');
+ view.destroy();role='manager';view=mount();await view.ready;
+ const why=[...root.querySelectorAll('label')].find(x=>x.textContent.includes('دلیل بررسی ترکیب')).querySelector('input');why.value='Verified lineup';
+ await click('تأیید ترکیب');check(A.status==='approved'&&A.revision===4,'approval');
+ view.destroy();role='referee';view=mount();await view.ready;check(root.textContent.includes('Synthetic A'),'approved lineup missing');check(!root.textContent.includes('Synthetic absent')&&!root.textContent.includes('Synthetic B'),'private roster leaked');check(root.querySelectorAll('button').length===1,'referee write controls');
+ res.textContent='PASS normalized match roster UI';
+})().catch(err=>document.querySelector('#result').textContent='FAIL '+err.message);
+</script></body></html>

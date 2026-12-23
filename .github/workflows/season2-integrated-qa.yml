@@ -17,7 +17,7 @@ jobs:
       - run: npm install --no-save --no-package-lock @electric-sql/pglite@0.3.14
       - run: |
           set -e
-          for f in tests/season2-{core-pg,matchops-pglite,statistics-pglite,account-postgres,experience-pg,public-privacy-pg,restore-pg,integrated-lifecycle-pg,cup-bracket-pglite,legacy-role-regression}.mjs tests/account-management-postgres.mjs; do node "$f"; done
+          for f in tests/season2-{core-pg,matchops-pglite,statistics-pglite,account-postgres,experience-pg,notice-account-bridge-pg,public-privacy-pg,restore-pg,integrated-lifecycle-pg,cup-bracket-pglite,match-roster-pglite,account-normalized-pg,legacy-role-regression}.mjs tests/account-management-postgres.mjs; do node "$f"; done
   native-concurrency:
     runs-on: ubuntu-latest
     services:
@@ -64,4 +64,4 @@ jobs:
       - run: python3 tests/build-league-preview.py
       - run: |
           set -e
-          for f in tests/season2-variable-teams.cjs tests/season2-preview-browser.cjs tests/season2-lab-browser.cjs tests/season2-role-ui-browser.cjs tests/season2-core-manager-integrated.mjs tests/season2-account-browser.cjs tests/season2-statistics-browser.cjs tests/season2-experience-browser.cjs tests/season2-cup-browser.cjs; do node "$f"; done
+          for f in tests/season2-variable-teams.cjs tests/season2-preview-browser.cjs tests/season2-lab-browser.cjs tests/season2-role-ui-browser.cjs tests/season2-core-manager-integrated.mjs tests/season2-account-browser.cjs tests/season2-account-normalized-browser.cjs tests/season2-normalized-ops-preview-browser.cjs tests/season2-statistics-browser.cjs tests/season2-experience-browser.cjs tests/season2-cup-browser.cjs; do node "$f"; done

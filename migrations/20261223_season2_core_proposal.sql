@@ -145,6 +145,7 @@ declare pending boolean:=false;
 begin
  if to_regclass('league_seasons.match_v2') is not null then execute 'select exists(select 1 from league_seasons.match_v2 where season_id=$1 and status in (''scheduled'',''in_progress'',''pending_review'',''postponed''))' into pending using sid;end if;
  if not pending and to_regclass('league_seasons.cup_bracket_v2') is not null then execute 'select exists(select 1 from league_seasons.cup_bracket_v2 where season_id=$1 and status=''active'')' into pending using sid;end if;
+ if not pending and to_regprocedure('league_seasons.normalized_appeals_open(text)') is not null then execute 'select league_seasons.normalized_appeals_open($1)' into pending using sid;end if;
  return pending;
 end $$;
 revoke all on function league_seasons.core_has_open_matches(text) from public,anon,authenticated;
