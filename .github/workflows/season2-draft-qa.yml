@@ -23,3 +23,7 @@ jobs:
       - run: node tests/season2-knockout.cjs
       - run: node tests/season2-revision-guard.cjs
       - run: node tests/season2-draft-roster.cjs
+      - run: node tests/season2-referee-assignments.cjs
+      - run: node tests/season2-bulk-fixtures.cjs
+      - run: node tests/season2-player-stats.cjs
+      - run: node tests/season2-weekly-awards.cjs
