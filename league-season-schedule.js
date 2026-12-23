@@ -10,7 +10,7 @@ const countKey=(date,team)=>JSON.stringify([date,team]);
 const inc=(m,k)=>m.set(k,(m.get(k)||0)+1);
 function seeded(seed){let n=2166136261;for(const c of String(seed)){n=Math.imul(n^c.charCodeAt(0),16777619)>>>0}return ()=>{n=(n+0x6D2B79F5)>>>0;let t=n;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296}}
 function checkTeams(teams){if(!Array.isArray(teams)||teams.length<2||teams.length>64||teams.some(t=>typeof t!=='string'||!t.trim())||new Set(teams).size!==teams.length)throw Error('فهرست تیم‌ها معتبر نیست.')}
-function checkSlot(x){if(!x||!validDate(x.date)||!Number.isInteger(Number(x.slot))||Number(x.slot)<1||Number(x.slot)>20)throw Error('تاریخ یا زنگ نامعتبر است.')}
+function checkSlot(x){if(!x||!validDate(x.date)||!Number.isInteger(Number(x.slot))||Number(x.slot)<2||Number(x.slot)>5)throw Error('تاریخ یا زنگ نامعتبر است.')}
 function inspect(teams,existing){checkTeams(teams);if(!Array.isArray(existing))throw Error('برنامه موجود نامعتبر است.');const daily=new Map(),totals=new Map(),pairs=new Map(),cells=new Set(),last=new Map();
  for(const m of existing){checkSlot(m);cells.add(cellKey(m.date,m.slot));if(!present(m))continue;for(const t of [m.home,m.away]){if(!teams.includes(t))continue;inc(daily,countKey(m.date,t));inc(totals,t);const k=countKey(m.date,t);last.set(k,Math.max(last.get(k)||0,Number(m.slot)))}if(teams.includes(m.home)&&teams.includes(m.away)&&m.home!==m.away&&m.type==='لیگ')inc(pairs,pairKey(m.home,m.away))}
  return {daily,totals,pairs,cells,last}
