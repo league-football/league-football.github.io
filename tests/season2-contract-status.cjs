@@ -11,4 +11,7 @@ eq(C.evaluate(base,{today:'not-date'}).status,'unknown');
 eq(C.dueAlerts([base,base],opts,()=> 'p1').length,1);
 eq(C.dueAlerts([base],{...opts,warningDays:null},()=> 'p1').length,0);
 eq(C.dueAlerts([base],opts,()=>null).length,0);
+eq(C.evaluate({...base,endDate:'2026-02-31'},opts).status,'unknown');
+eq(C.evaluate(base,{...opts,today:'2026-02-31'}).status,'unknown');
+eq(C.evaluate({...base,endDate:'2028-02-29'},opts).status,'active');
 console.log('PASS contract effective-state and alert isolation',n,'assertions');
