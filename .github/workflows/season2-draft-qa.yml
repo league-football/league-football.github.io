@@ -20,3 +20,4 @@ jobs:
       - run: node tests/season2-release-gate.cjs
       - run: node tests/season2-report-workflow.cjs
       - run: node tests/season2-notices.cjs
+      - run: node tests/season2-knockout.cjs
