@@ -9,7 +9,7 @@ function firstRound(teamIds){
  return {bracketSize:size,byes,entries};
 }
 function winner(match){
- if(!match||match.status!=='played'||match.official!==true)return null;
+ if(!match||!['played','approved'].includes(match.status)||match.official!==true||!match.home||!match.away||match.home===match.away)return null;
  const h=match.homeScore,a=match.awayScore;
  if(!Number.isSafeInteger(h)||!Number.isSafeInteger(a)||h<0||a<0)return null;
  if(h>a)return match.home;if(a>h)return match.away;
