@@ -5,7 +5,7 @@ function aggregate(fixtures,seasonId,playerIds){
  const ids=new Set(Array.isArray(playerIds)?playerIds:[]),out=new Map([...ids].map(id=>[id,{playerId:id,appearances:0,goals:0,assists:0,yellow:0,red:0,completeEvents:true}]));
  const latest=new Map();
  for(const m of Array.isArray(fixtures)?fixtures:[]){
-  if(!m||m.seasonId!==seasonId||m.status!=='played'||m.official!==true||!m.id)continue;
+  if(!m||m.seasonId!==seasonId||(m.status!=='played'&&m.status!=='approved')||m.official!==true||!m.id)continue;
   const old=latest.get(m.id);if(!old||(m.revision||0)>(old.revision||0))latest.set(m.id,m);
  }
  for(const m of latest.values()){
