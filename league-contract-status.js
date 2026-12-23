@@ -1,0 +1,31 @@
+/* Read-only contract evaluation; never changes signed records. */
+(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.LeagueContractStatus=api})(typeof globalThis==='object'?globalThis:this,function(){
+'use strict';
+function evaluate(contract,{today,closedSeasons=[],warningDays=null}={}){
+ if(!contract||!/^\d{4}-\d{2}-\d{2}$/.test(today||''))return {status:'unknown',reason:'invalid-input'};
+ if(contract.status==='terminated')return {status:'terminated'};
+ if(contract.status==='replaced')return {status:'replaced'};
+ if(contract.status!=='signed')return {status:'inactive'};
+ if(closedSeasons.includes(contract.seasonId))return {status:'season-ended'};
+ if(contract.duration==='season'&&!contract.endDate)return {status:'active-until-season-end'};
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(contract.endDate||''))return {status:'unknown',reason:'missing-end-date'};
+ const end=Date.parse(contract.endDate+'T00:00:00Z'),now=Date.parse(today+'T00:00:00Z');
+ if(!Number.isFinite(end)||!Number.isFinite(now))return {status:'unknown',reason:'invalid-date'};
+ const days=Math.round((end-now)/86400000);
+ if(days<0)return {status:'expired',daysRemaining:days};
+ if(Number.isInteger(warningDays)&&warningDays>=0&&days<=warningDays)return {status:'expiring',daysRemaining:days};
+ return {status:'active',daysRemaining:days};
+}
+function dueAlerts(contracts,options,recipientFor){
+ if(!Number.isInteger(options.warningDays)||options.warningDays<0)return [];
+ const seen=new Set(),out=[];
+ for(const c of Array.isArray(contracts)?contracts:[]){
+  const state=evaluate(c,options);if(state.status!=='expiring')continue;
+  const recipient=recipientFor(c);if(!recipient)continue;
+  const key=[c.id,c.endDate,recipient].join(':');if(seen.has(key))continue;seen.add(key);
+  out.push({key,recipientId:recipient,contractId:c.id,daysRemaining:state.daysRemaining});
+ }
+ return out;
+}
+return Object.freeze({evaluate,dueAlerts});
+});
