@@ -41,6 +41,11 @@ try{
  ('s2','m3','tt-a','tt-b',current_date+1,2,'league','scheduled',null,null,'${uid(4)}','[]','[]',1,'${uid(1)}'),
  ('s2','hidden','tt-d','tt-e',current_date+2,2,'league','scheduled',null,null,null,'[]','[]',0,'${uid(1)}');
  `);
+ // Optional production adapter projection: current budget is distinct from initial,
+ // official points are computed from approved matches; existing fallback remains labeled.
+ await actor(3);let cap=await summary('captain');assert.equal(cap.team_summary.budget,10);assert.equal(cap.team_summary.budget_basis,'initial');
+ await db.exec(`reset role; create table league_seasons.season_current_budget_v2(season_id text,team_id text,amount numeric);insert into league_seasons.season_current_budget_v2 values('s2','tt-a',7.50);update league_seasons.season_registry set rules='{"approved":true,"win":3,"draw":1,"loss":0,"tieBreakers":["goalDifference"]}' where season_id='s2';`);
+ await actor(3);cap=await summary('captain');assert.equal(Number(cap.team_summary.budget),7.5);assert.equal(cap.team_summary.initial_budget,10);assert.equal(cap.team_summary.budget_basis,'current');assert.equal(cap.team_summary.points,3);assert.equal(cap.team_summary.points_basis,'official');
  await actor(null);await assert.rejects(summary('player'),/permission denied/);
  await actor(2);p=await summary('player');assert.equal(p.normalized,true);assert.equal(p.team_id,'tt-b');assert.equal(p.team,'B');assert.equal(p.appeals.length,1);assert.deepEqual(p.normalized_appeal_choices.map(x=>x.id),['m1']);assert.equal(p.fixtures.some(x=>x.id==='hidden'),false);assert.equal(p.fixtures.find(x=>x.id==='m1').home_score,1);
  let args={fixtureId:'m1',expectedMatchRevision:5,requestKey:'20000000-0000-0000-0000-000000000001',category:'result',body:'Sensitive normalized appeal'};

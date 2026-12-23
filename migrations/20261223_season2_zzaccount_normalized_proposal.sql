@@ -66,7 +66,7 @@ create or replace function public.league_season2_account_view_v1(role_arg text)
 returns jsonb language plpgsql stable security definer set search_path=pg_catalog as $$
 declare who uuid:=league_player_v1.active_uid();sid text;st text;pid text;tid text;tname text;
  snap jsonb; base jsonb; fs jsonb:='[]'; choices jsonb:='[]'; reports jsonb:='[]'; appeals jsonb:='[]';
- counts jsonb:='{}'; my_ref boolean:=false;mgr boolean:=false;team_info jsonb;
+ counts jsonb:='{}'; my_ref boolean:=false;mgr boolean:=false;team_info jsonb; current_budget numeric; official_points bigint;
 begin
  if who is null or who is distinct from auth.uid() then raise exception 'active authenticated session required' using errcode='42501';end if;
  select p.season_id,r.status into sid,st from league_seasons.current_pointer p join league_seasons.season_registry r on r.season_id=p.season_id where p.singleton;
@@ -91,7 +91,13 @@ begin
   -- Legacy contract authority still depends on synchronized captain mapping, so omit it rather than guess.
   if exists(select 1 from league_market.captain_accounts c where c.user_id=who and c.team=tname) then base:=league_season2_accounts.legacy_account_view(role_arg);
   else base:=jsonb_build_object('role',role_arg,'contracts','[]'::jsonb,'counts','{}'::jsonb);end if;
-  select jsonb_build_object('budget',t.initial_budget,'budget_basis','initial','points',t.initial_points,'points_basis','initial') into team_info
+  if to_regclass('league_seasons.season_current_budget_v2') is not null then
+   execute 'select amount from league_seasons.season_current_budget_v2 where season_id=$1 and team_id=$2' into current_budget using sid,tid;
+  end if;
+  begin
+   select (x->>'points')::bigint into official_points from jsonb_array_elements(public.league_match_v2_standings(sid)) x where x->>'teamId'=tid;
+  exception when sqlstate '22023' then official_points:=null;end;
+  select jsonb_build_object('budget',coalesce(current_budget,t.initial_budget),'budget_basis',case when current_budget is null then 'initial' when st in ('closed','archived') then 'final' else 'current' end,'initial_budget',t.initial_budget,'points',coalesce(official_points,t.initial_points),'points_basis',case when official_points is null then 'initial' else 'official' end,'initial_points',t.initial_points) into team_info
    from league_seasons.season_teams t where t.season_id=sid and t.team_id=tid;
  elsif role_arg='referee' then
   my_ref:=exists(select 1 from league_ops.referees ref where ref.user_id=who and ref.active);

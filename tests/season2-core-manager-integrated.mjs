@@ -12,11 +12,16 @@ try {
   await host.locator('input[name=id]').fill('synthetic-'+n);await host.locator('input[name=title]').fill('Synthetic season '+n);
   await host.locator('input[name=startDate]').fill('2026-12-23');
   for(let i=0;i<n;i++){await host.getByText('افزودن تیم',{exact:true}).click();const row=host.locator('[data-season-team="'+i+'"]');await row.locator('input[name=id]').fill('t'+(i+1));await row.locator('input[name=name]').fill('Team '+(i+1));await row.locator('input[name=initialBudget]').fill('0');await row.locator('input[name=initialPoints]').fill('0');await row.locator('select[name=roster]').selectOption('demo-p'+(i+1));await row.locator('select[name=captain]').selectOption('demo-p'+(i+1));}
-  for(const [k,v] of Object.entries({minRoster:'1',championTarget:'100',win:'3',draw:'1',loss:'0',competitionFormat:'single round',tieBreakers:'goalsDifference',allowedSlots:'2,3,4,5',allowedWeekdays:'0,1,2,3,4,6'}))await host.locator('input[name="'+k+'"]').fill(v);
+  for(const [k,v] of Object.entries({minRoster:'1',championTarget:'100',win:'3',draw:'1',loss:'0',competitionFormat:'single round',tieBreakers:'goalDifference',allowedSlots:'2,3,4,5',allowedWeekdays:'0,1,2,3,4,6'}))await host.locator('input[name="'+k+'"]').fill(v);
   for(const [k,v] of Object.entries({budgetCarryover:'none',contractCarryover:'reviewed',suspensionCarryover:'reviewed',legs:'1',penalty:'allowed'}))await host.locator('select[name="'+k+'"]').selectOption(v);
   await host.locator('input[name=approved]').check();
   await host.getByText('ذخیره پیش‌نویس',{exact:true}).click();await host.getByText('عملیات در سرور ثبت شد.',{exact:true}).waitFor();
   assert.equal(await host.locator('[data-season-team]').count(),n);
+  await host.getByText('آماده‌سازی فصل',{exact:true}).click();await host.getByText(/explicit rules, roster, captain and initial values required/).waitFor();
+  await host.locator('select[name=requireApprovedLineups]').selectOption('yes');
+  await host.locator('select[name=awardWeekBasis]').selectOption('season_start');
+  await host.locator('input[name=awardPositions]').fill('FW,GK');
+  await host.getByText('ذخیره پیش‌نویس',{exact:true}).click();await host.getByText('عملیات در سرور ثبت شد.',{exact:true}).waitFor();
   await host.getByText('آماده‌سازی فصل',{exact:true}).click();await host.getByText('فعال‌سازی رسمی فصل',{exact:true}).waitFor();
   await host.getByText('فعال‌سازی رسمی فصل',{exact:true}).click();await host.getByText(/Independent release certificate absent or stale/).waitFor();
   assert.deepEqual(outbound,[]);await context.close();console.log('PASS actual manager seasons page in isolated preview',n,'teams');

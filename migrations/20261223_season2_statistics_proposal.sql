@@ -11,7 +11,7 @@ alter table league_seasons.weekly_awards_v2 enable row level security;
 revoke all on league_seasons.weekly_awards_v2 from public,anon,authenticated;
 -- Dedicated allowlisted stats accessor, private schema implementation, public invoker wrapper.
 create function league_seasons.stats_read(sid text) returns jsonb language plpgsql stable security definer set search_path=pg_catalog as $$
-declare sr league_seasons.season_registry%rowtype; cur boolean; adm boolean; s jsonb; visible boolean; teams jsonb; players jsonb; fixtures jsonb; awards jsonb; honors jsonb;
+declare sr league_seasons.season_registry%rowtype; cur boolean; adm boolean; s jsonb; visible boolean; teams jsonb; players jsonb; fixtures jsonb; awards jsonb; honors jsonb; member_rows jsonb; budget_rows jsonb:='{}'; official_standings jsonb:='[]';
 begin
  select * into sr from league_seasons.season_registry where season_id=sid and status in ('active','paused','closed','archived');
  if not found then return jsonb_build_object('available',false);end if;
@@ -19,12 +19,26 @@ begin
  adm:=coalesce(league_seasons.is_admin(),false) and auth.uid() is not null and league_player_v1.active_uid()=auth.uid();
  select state into s from league_private.snapshot where id=1;
  visible:=adm or coalesce(s->>'publishPlayers','false')='true';
- select coalesce(jsonb_agg(jsonb_build_object('id',t.team_id,'seasonId',sid,'name',t.name,'captainId',case when visible then t.captain_id end,'initialPoints',t.initial_points,'initialBudget',t.initial_budget) order by t.team_id),'[]') into teams from league_seasons.season_teams t where t.season_id=sid;
- -- A current budget is deliberately not inferred from initial budget. Historical names use currently approved public sporting labels only.
- select coalesce(jsonb_agg(jsonb_build_object('id',r.player_id,'seasonId',sid,'teamId',r.team_id,'name',p->>'name','position',p->>'position','public',true) order by r.player_id),'[]') into players
- from league_seasons.season_roster r join lateral (select value p from jsonb_array_elements(case when jsonb_typeof(s#>'{league,players}')='array' then s#>'{league,players}' else '[]' end) where value->>'id'=r.player_id limit 1) q on visible
- where r.season_id=sid and nullif(btrim(p->>'name'),'') is not null;
- select coalesce(jsonb_agg(case when exists(select 1 from jsonb_array_elements(players) p where p->>'id'=t->>'captainId') then t else jsonb_set(t,'{captainId}','null') end order by t->>'id'),'[]') into teams from jsonb_array_elements(teams) t;
+ -- The table RPC is authoritative for adjusted official league points and rank.
+ -- Unsupported/unapproved rules remain unknown rather than recomputed differently.
+ begin official_standings:=public.league_match_v2_standings(sid);exception when sqlstate '22023' then official_standings:='[]';end;
+ -- Optional additive adapter: older isolated component fixtures still expose
+ -- only initial budget and live normalized membership, never inferred balances.
+ if to_regclass('league_seasons.season_current_budget_v2') is not null then
+  execute 'select coalesce(jsonb_object_agg(team_id,amount),''{}''::jsonb) from league_seasons.season_current_budget_v2 where season_id=$1' into budget_rows using sid;
+ end if;
+ if to_regprocedure('league_seasons.market_stats_members_v2(text)') is not null then
+  execute 'select coalesce(jsonb_agg(to_jsonb(r)),''[]''::jsonb) from league_seasons.market_stats_members_v2($1) r' into member_rows using sid;
+ else
+  select coalesce(jsonb_agg(jsonb_build_object('player_id',r.player_id,'team_id',r.team_id,'current_member',true)),'[]') into member_rows from league_seasons.season_roster r where r.season_id=sid;
+ end if;
+ select coalesce(jsonb_agg(jsonb_build_object('id',t.team_id,'seasonId',sid,'name',t.name,'captainId',case when visible then t.captain_id end,'initialPoints',t.initial_points,'initialBudget',t.initial_budget,'budget',budget_rows->t.team_id,'budgetBasis',case when not budget_rows?t.team_id then 'unknown' when sr.status in ('closed','archived') then 'final' else 'current' end) order by t.team_id),'[]') into teams from league_seasons.season_teams t where t.season_id=sid;
+ -- Historical player statistics retain the stable ID after unassignment, but
+ -- former members must not appear in the current team roster or permissions.
+ select coalesce(jsonb_agg(jsonb_build_object('id',r.player_id,'seasonId',sid,'teamId',r.team_id,'currentMember',r.current_member,'name',p->>'name','position',p->>'position','public',true) order by r.player_id),'[]') into players
+ from jsonb_to_recordset(member_rows) r(player_id text,team_id text,current_member boolean) join lateral (select value p from jsonb_array_elements(case when jsonb_typeof(s#>'{league,players}')='array' then s#>'{league,players}' else '[]' end) where value->>'id'=r.player_id limit 1) q on visible
+ where nullif(btrim(p->>'name'),'') is not null;
+ select coalesce(jsonb_agg(case when exists(select 1 from jsonb_array_elements(players) p where p->>'id'=t->>'captainId' and p->'currentMember'='true'::jsonb) then t else jsonb_set(t,'{captainId}','null') end order by t->>'id'),'[]') into teams from jsonb_array_elements(teams) t;
  select coalesce(jsonb_agg(jsonb_build_object('id',m.fixture_id,'seasonId',sid,'revision',m.revision,'competition',m.competition,'date',m.match_date,'slot',m.slot,'home',m.home_team_id,'away',m.away_team_id,'status',m.status,'official',m.status='approved','homeScore',m.home_score,'awayScore',m.away_score,
  'goalCoverage',r.status='approved' and jsonb_array_length(r.goals)=m.home_score+m.away_score and not exists(select 1 from jsonb_array_elements(r.goals) g where coalesce((g->>'ownGoal')::boolean,false)=false and nullif(g->>'scorerId','') is null),
  'assistCoverage',false,'appearanceCoverage',false,'cardCoverage',adm and r.status='approved','eventCoverage',false,
@@ -34,7 +48,7 @@ begin
  from league_seasons.match_v2 m left join lateral (select * from league_seasons.match_report_v2 v where v.season_id=sid and v.fixture_id=m.fixture_id and v.status='approved' order by report_revision desc limit 1) r on m.status='approved' and r.home_score=m.home_score and r.away_score=m.away_score where m.season_id=sid;
  select coalesce(jsonb_agg(jsonb_build_object('seasonId',sid,'week',a.week,'status','approved','lineup',(select coalesce(jsonb_agg(v),'[]') from jsonb_array_elements(a.lineup) v where exists(select 1 from jsonb_array_elements(players) p where p->>'id'=v->>'playerId')),'bestPlayerId',case when exists(select 1 from jsonb_array_elements(players) p where p->>'id'=a.best_player_id) then a.best_player_id end) order by a.week),'[]') into awards from (select distinct on (week) * from league_seasons.weekly_awards_v2 where season_id=sid and status='approved' order by week,revision desc) a where visible;
  select coalesce(jsonb_agg(jsonb_build_object('seasonId',sid,'teamId',team_id,'type',case kind when 'cup' then 'cup_champion' else kind end,'approved',true) order by awarded_at),'[]') into honors from league_seasons.season_honors where season_id=sid;
- return jsonb_build_object('available',true,'season',jsonb_build_object('id',sid,'title',sr.title,'status',sr.status,'current',cur),'teams',teams,'players',players,'fixtures',fixtures,'awards',awards,'honors',honors,'cardsVisible',adm,'pointsRule',case when sr.rules->'approved'='true'::jsonb then jsonb_build_object('win',sr.rules->'win','draw',sr.rules->'draw','loss',sr.rules->'loss') end,
+ return jsonb_build_object('available',true,'season',jsonb_build_object('id',sid,'title',sr.title,'status',sr.status,'current',cur),'teams',teams,'officialStandings',official_standings,'players',players,'fixtures',fixtures,'awards',awards,'honors',honors,'cardsVisible',adm,'pointsRule',case when sr.rules->'approved'='true'::jsonb then jsonb_build_object('win',sr.rules->'win','draw',sr.rules->'draw','loss',sr.rules->'loss') end,
  'tieBreakers',case when sr.rules->'approved'='true' and jsonb_typeof(sr.rules->'tieBreakers')='array' then sr.rules->'tieBreakers' else '[]'::jsonb end,
  'rules',case when sr.rules->'approved'='true' and jsonb_typeof(sr.rules->'publicRules')='array' then sr.rules->'publicRules' else '[]'::jsonb end,
  'completeFixtureHistory',sr.rules->'completeFixtureHistory'='true'::jsonb and exists(select 1 from league_seasons.release_certificates c where c.season_id=sid),

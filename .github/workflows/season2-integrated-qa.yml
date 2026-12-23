@@ -17,7 +17,7 @@ jobs:
       - run: npm install --no-save --no-package-lock @electric-sql/pglite@0.3.14
       - run: |
           set -e
-          for f in tests/season2-{core-pg,matchops-pglite,statistics-pglite,account-postgres,experience-pg,notice-account-bridge-pg,public-privacy-pg,restore-pg,integrated-lifecycle-pg,cup-bracket-pglite,match-roster-pglite,account-normalized-pg,legacy-role-regression}.mjs tests/account-management-postgres.mjs; do node "$f"; done
+          for f in tests/season2-{core-pg,matchops-pglite,statistics-pglite,account-postgres,experience-pg,notice-account-bridge-pg,public-privacy-pg,restore-pg,integrated-lifecycle-pg,cup-bracket-pglite,match-roster-pglite,account-normalized-pg,market-sync-pglite,legacy-role-regression}.mjs tests/account-management-postgres.mjs; do node "$f"; done
   native-concurrency:
     runs-on: ubuntu-latest
     services:

@@ -10,7 +10,7 @@ function project(team,seasonId,matches,standings,roster=[],honors=[]){
  const upcoming=games.filter(m=>m.status==='scheduled'&&belongs(m)).sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))||(a.slot||0)-(b.slot||0)).map(details);
  const rank=arr(standings).findIndex(t=>t.teamId===team.id),members=arr(roster).filter(p=>p.seasonId===seasonId&&p.teamId===team.id&&p.public===true).map(p=>p.playerId);
  return {id:team.id,seasonId,name:team.name,crestUrl:team.publicCrestUrl||null,captainId:members.includes(team.captainId)?team.captainId:null,
- playerIds:members,rank:rank<0?null:arr(standings)[rank].rank??rank+1,played:played.length,budget:Number.isSafeInteger(team.budget)&&team.budget>=0?team.budget:null,initialBudget:Number.isSafeInteger(team.initialBudget)&&team.initialBudget>=0?team.initialBudget:null,upcoming,
+ playerIds:members,rank:rank<0?null:arr(standings)[rank].rank??rank+1,played:played.length,budget:typeof team.budget==='number'&&Number.isFinite(team.budget)&&team.budget>=0&&team.budget<=999999999.99?team.budget:null,budgetBasis:['current','final'].includes(team.budgetBasis)?team.budgetBasis:'unknown',initialBudget:Number.isSafeInteger(team.initialBudget)&&team.initialBudget>=0?team.initialBudget:null,upcoming,
  results:played.filter(Views.official).map(m=>({...details(m),homeScore:m.homeScore,awayScore:m.awayScore})),recent:Views.recent(games,seasonId,team.id),honors:Views.honors(honors,seasonId).filter(x=>x.teamId===team.id)};
 }
 return Object.freeze({project});

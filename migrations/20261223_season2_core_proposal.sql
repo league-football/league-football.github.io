@@ -76,7 +76,17 @@ begin
  return coalesce(jsonb_typeof(v)='object' and v->'approved'='true'::jsonb
  and v->>'budgetCarryover'='none' and v->>'contractCarryover'='reviewed' and v->>'suspensionCarryover'='reviewed'
  and jsonb_typeof(v->'competitionFormat')='string' and char_length(btrim(v->>'competitionFormat')) between 3 and 120
- and jsonb_typeof(v->'tieBreakers')='array' and jsonb_array_length(v->'tieBreakers')>0
+ and jsonb_typeof(v->'tieBreakers')='array' and jsonb_array_length(v->'tieBreakers') between 1 and 3
+ and not exists(select 1 from jsonb_array_elements(v->'tieBreakers') k where jsonb_typeof(k)<>'string' or (k#>>'{}') not in ('goalDifference','goalsFor','wins'))
+ and (select count(distinct k) from jsonb_array_elements(v->'tieBreakers') k)=jsonb_array_length(v->'tieBreakers')
+ -- Explicit decision needed before any lineup/award operation is enabled.
+ and jsonb_typeof(v->'requireApprovedLineups')='boolean'
+ and v->>'awardWeekBasis'='season_start'
+ and jsonb_typeof(v->'awardPositions')='array' and jsonb_array_length(v->'awardPositions') between 1 and 32
+ and not exists(select 1 from jsonb_array_elements(v->'awardPositions') k where jsonb_typeof(k)<>'string' or char_length(k#>>'{}') not between 1 and 40 or btrim(k#>>'{}')<>(k#>>'{}'))
+ and (select count(distinct lower(btrim(k#>>'{}'))) from jsonb_array_elements(v->'awardPositions') k)=jsonb_array_length(v->'awardPositions')
+ -- A separate pair cap is optional; when supplied it must be a supported integer, never silently defaulted.
+ and (v->'maxMeetings' is null or v->'maxMeetings'='null'::jsonb or (jsonb_typeof(v->'maxMeetings')='number' and v->>'maxMeetings'~'^([1-9]|1[0-9]|20)$'))
  and (v->>'minRoster')~'^[1-9][0-9]?$' and (v->>'championTarget')~'^[1-9][0-9]{0,8}$'
  and jsonb_typeof(v->'allowedSlots')='array' and jsonb_array_length(v->'allowedSlots') between 1 and 4 and not exists(select 1 from jsonb_array_elements(v->'allowedSlots') z where jsonb_typeof(z)<>'number' or z::text not in ('2','3','4','5')) and (select count(distinct z) from jsonb_array_elements(v->'allowedSlots') z)=jsonb_array_length(v->'allowedSlots')
  and jsonb_typeof(v->'allowedWeekdays')='array' and jsonb_array_length(v->'allowedWeekdays') between 1 and 7 and not exists(select 1 from jsonb_array_elements(v->'allowedWeekdays') z where jsonb_typeof(z)<>'number' or z::text not in ('0','1','2','3','4','5','6')) and (select count(distinct z) from jsonb_array_elements(v->'allowedWeekdays') z)=jsonb_array_length(v->'allowedWeekdays')
@@ -187,6 +197,8 @@ begin
    if r.status<>'ready' then raise exception 'Invalid transition';end if;next_status:='draft';
   elsif op='activate' then
    if r.status<>'ready' or args->'confirm' is distinct from 'true'::jsonb or args->>'expectedSnapshotRevision' is null or (args->>'expectedSnapshotRevision')::bigint<>s.revision then raise exception 'Activation confirmation or snapshot mismatch';end if;
+   -- Independently revalidate the saved policy even if a stale/legacy ready row and certificate exist.
+   if not league_seasons.core_rules_valid(r.rules) then raise exception 'Explicit approved policy required';end if;
    if r.start_date>(now() at time zone 'Asia/Tehran')::date or (r.end_date is not null and r.end_date<(now() at time zone 'Asia/Tehran')::date) then raise exception 'Season date not active';end if;
    if exists(select 1 from league_seasons.season_registry z where z.status in ('active','paused')) or not exists(select 1 from league_seasons.archives ar where ar.season_id=cur) then raise exception 'Archive previous season before activation';end if;
    if exists(select 1 from jsonb_array_elements(coalesce(s.state#>'{league,weeklyFixtures}','[]')) f where f->>'status'='scheduled') or exists(select 1 from league_market.requests q where q.status in ('seller_pending','admin_pending')) then raise exception 'Unresolved fixtures or market requests';end if;
