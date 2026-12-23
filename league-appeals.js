@@ -6,6 +6,7 @@ function submit(input,{viewerId,match,existing=[]}={}){
  if(!valid(viewerId)||!input||input.ownerId!==viewerId||!valid(input.id)||!valid(input.seasonId)||!valid(input.matchId)||!valid(input.text)||!['result','referee','card'].includes(input.type))throw Error('Invalid appeal or owner');
  if(!match||match.id!==input.matchId||match.seasonId!==input.seasonId)throw Error('Wrong match or season');
  if(existing.some(a=>a.id===input.id))throw Error('Duplicate appeal');
+ if(input.text.trim().length>2000)throw Error('Appeal too long');
  return {id:input.id,ownerId:viewerId,seasonId:input.seasonId,matchId:input.matchId,type:input.type,text:input.text,status:'pending',revision:0,decision:null};
 }
 function decide(appeal,next,{verifiedManager=false,expectedRevision,reason}={}){
