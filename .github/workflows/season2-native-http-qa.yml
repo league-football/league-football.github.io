@@ -11,7 +11,7 @@ jobs:
     timeout-minutes: 10
     services:
       postgres:
-        image: postgres:16
+        image: postgres:17
         env:
           POSTGRES_PASSWORD: synthetic-local-only
         ports:
@@ -55,13 +55,17 @@ jobs:
           fi
           exit "$result"
       - name: Restore full synthetic QA database into separate database
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
         run: |
           set -euo pipefail
           umask 077
-          pg_dump --format=custom --file=/tmp/season2-qa-backup.dump
-          createdb season2_restore
-          pg_restore --exit-on-error --dbname=season2_restore /tmp/season2-qa-backup.dump
-          QUERY="select revision,md5(state::text) from league_private.snapshot where id=1;select count(*) from league_seasons.match_v2;select count(*) from league_seasons.match_appeal_v2;select count(*) from league_player_v1.bindings;select has_function_privilege('anon','public.league_season_core_catalog()','execute');"
+          # Run backup/restore with the matching PostgreSQL major version from the service container.
+          docker exec "$PG_CONTAINER" pg_dump --version
+          docker exec "$PG_CONTAINER" pg_dump -U postgres -d postgres --format=custom > /tmp/season2-qa-backup.dump
+          docker exec "$PG_CONTAINER" createdb -U postgres season2_restore
+          docker exec -i "$PG_CONTAINER" pg_restore -U postgres --exit-on-error --dbname=season2_restore < /tmp/season2-qa-backup.dump
+          QUERY="select revision,md5(state::text) from league_private.snapshot where id=1;select md5(coalesce(jsonb_agg(to_jsonb(t) order by to_jsonb(t)::text)::text,'[]')) from league_seasons.match_v2 t;select md5(coalesce(jsonb_agg(to_jsonb(t) order by to_jsonb(t)::text)::text,'[]')) from league_seasons.match_appeal_v2 t;select md5(coalesce(jsonb_agg(to_jsonb(t) order by to_jsonb(t)::text)::text,'[]')) from league_player_v1.bindings t;select md5(coalesce(jsonb_agg(to_jsonb(t) order by to_jsonb(t)::text)::text,'[]')) from league_seasons.season_roster t;select md5(coalesce(jsonb_agg(to_jsonb(t) order by to_jsonb(t)::text)::text,'[]')) from league_seasons.season_registry t;select has_function_privilege('anon','public.league_season_core_catalog()','execute');"
           psql -X -Atc "$QUERY" > /tmp/season2-qa-before
           psql -X -d season2_restore -Atc "$QUERY" > /tmp/season2-qa-after
           diff -u /tmp/season2-qa-before /tmp/season2-qa-after
