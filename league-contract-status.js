@@ -1,6 +1,10 @@
 /* Read-only contract evaluation; never changes signed records. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.LeagueContractStatus=api})(typeof globalThis==='object'?globalThis:this,function(){
 'use strict';
+function validDate(value){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(value||''))return false;
+ const date=new Date(value+'T00:00:00Z');return Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===value;
+}
 function evaluate(contract,{today,closedSeasons=[],warningDays=null}={}){
  if(!contract||!/^\d{4}-\d{2}-\d{2}$/.test(today||''))return {status:'unknown',reason:'invalid-input'};
  if(contract.status==='terminated')return {status:'terminated'};
@@ -8,7 +12,7 @@ function evaluate(contract,{today,closedSeasons=[],warningDays=null}={}){
  if(contract.status!=='signed')return {status:'inactive'};
  if(closedSeasons.includes(contract.seasonId))return {status:'season-ended'};
  if(contract.duration==='season'&&!contract.endDate)return {status:'active-until-season-end'};
- if(!/^\d{4}-\d{2}-\d{2}$/.test(contract.endDate||''))return {status:'unknown',reason:'missing-end-date'};
+ if(!validDate(contract.endDate))return {status:'unknown',reason:'missing-end-date'};
  const end=Date.parse(contract.endDate+'T00:00:00Z'),now=Date.parse(today+'T00:00:00Z');
  if(!Number.isFinite(end)||!Number.isFinite(now))return {status:'unknown',reason:'invalid-date'};
  const days=Math.round((end-now)/86400000);
