@@ -8,7 +8,7 @@ function preview(fixtures,{seasonId,from,to,action,reason}={}){
  ensure(validDate(from)&&validDate(to)&&from<=to,'Invalid date range');
  ensure(['postponed','cancelled'].includes(action),'Invalid action');
  ensure(typeof reason==='string'&&reason.trim().length>=5,'Official reason required');
- const selected=(Array.isArray(fixtures)?fixtures:[]).filter(m=>m.seasonId===seasonId&&m.date>=from&&m.date<=to);
+ const selected=(Array.isArray(fixtures)?fixtures:[]).filter(m=>m&&m.seasonId===seasonId&&m.date>=from&&m.date<=to);
  return {affected:selected.filter(m=>m.status==='scheduled'||m.status==='in_progress').map(m=>m.id),
  skipped:selected.filter(m=>m.status!=='scheduled'&&m.status!=='in_progress').map(m=>({id:m.id,status:m.status}))};
 }
