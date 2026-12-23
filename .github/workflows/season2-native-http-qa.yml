@@ -1,0 +1,62 @@
+name: Season 2 native HTTP JWT authorization (synthetic only)
+on:
+  push:
+    branches: ['preview/season2-development-20261222']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native-postgrest-jwt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: synthetic-local-only
+        ports:
+          - 5432:5432
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGDATABASE: postgres
+      PGPASSWORD: synthetic-local-only
+      SEASON2_HTTP_TEST_DB: disposable
+      PGRST_JWT_SECRET: synthetic-local-only-jwt-secret-at-least-32-characters
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/season2-http-fixture.mjs
+      - name: Launch local PostgREST
+        run: |
+          docker run --detach --rm --name season2-postgrest \
+            --network host \
+            -e PGRST_DB_URI=postgres://authenticator:synthetic-http-only@127.0.0.1:5432/postgres \
+            -e PGRST_DB_SCHEMAS=public \
+            -e PGRST_DB_ANON_ROLE=anon \
+            -e PGRST_JWT_SECRET \
+            -e PGRST_SERVER_HOST=127.0.0.1 \
+            postgrest/postgrest:v12.2.3
+      - run: node tests/season2-postgrest-http.mjs
+      - name: Restore full synthetic QA database into separate database
+        run: |
+          set -euo pipefail
+          umask 077
+          pg_dump --format=custom --file=/tmp/season2-qa-backup.dump
+          createdb season2_restore
+          pg_restore --exit-on-error --dbname=season2_restore /tmp/season2-qa-backup.dump
+          QUERY="select revision,md5(state::text) from league_private.snapshot where id=1;select count(*) from league_seasons.match_v2;select count(*) from league_seasons.match_appeal_v2;select count(*) from league_player_v1.bindings;select has_function_privilege('anon','public.league_season_core_catalog()','execute');"
+          psql -X -Atc "$QUERY" > /tmp/season2-qa-before
+          psql -X -d season2_restore -Atc "$QUERY" > /tmp/season2-qa-after
+          diff -u /tmp/season2-qa-before /tmp/season2-qa-after
+          rm -f /tmp/season2-qa-backup.dump
+          echo 'PASS full disposable database backup/restore and key role permissions, no production data.'
+
+      - if: failure()
+        run: docker logs season2-postgrest || true
+      - if: always()
+        run: docker stop season2-postgrest || true

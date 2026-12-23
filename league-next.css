@@ -731,3 +731,17 @@ html[data-league-next] .page .card:has(#captainsList):is(.ln-hub-head){backgroun
 @media(max-width:349px){.experience-dashboard{grid-template-columns:minmax(0,1fr)}.experience-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.experience-notice-row{display:grid;grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){.experience-dashboard *, .experience-private *{scroll-behavior:auto!important;transition:none!important}}
 [data-experience-duplicate="yes"]{display:none!important}
+
+/* Normalized season operation and cup controls are scoped to their new host. */
+html[data-league-next] :is(.season2-ops,#cupBracketContent){display:grid;gap:12px;min-width:0;max-width:100%;overflow-wrap:anywhere;text-align:start}
+html[data-league-next] :is(.season2-ops,#cupBracketContent) :is(section,details,fieldset,article){min-width:0;margin:6px 0;padding:12px;border:1px solid var(--ln-line);border-radius:14px;background:var(--ln-surface)}
+html[data-league-next] :is(.season2-ops,#cupBracketContent)>section{background:var(--ln-panel)}
+html[data-league-next] :is(.season2-ops,#cupBracketContent) :is(button,select,input:not([type=checkbox]),textarea){font:inherit;color:var(--ln-text);background:var(--ln-raised);border:1px solid var(--ln-line);border-radius:10px;min-height:44px;max-width:100%;padding:8px 12px;margin:4px 0;box-sizing:border-box}
+html[data-league-next] :is(.season2-ops,#cupBracketContent) button{cursor:pointer;color:var(--ln-text);font-weight:600;white-space:normal;text-align:center}
+html[data-league-next] :is(.season2-ops,#cupBracketContent) :is(button,select,input,textarea):focus-visible{outline:2px solid var(--ln-accent);outline-offset:2px}
+html[data-league-next] :is(.season2-ops,#cupBracketContent) label{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0;color:var(--ln-muted)}
+html[data-league-next] :is(.season2-ops,#cupBracketContent) label:has(input:not([type=checkbox]),select,textarea){display:grid;grid-template-columns:minmax(0,1fr);max-width:580px}
+html[data-league-next] :is(.season2-ops,#cupBracketContent) summary{cursor:pointer;font-weight:700;color:var(--ln-accent);min-height:36px;padding:4px}
+html[data-league-next] :is(.season2-ops,#cupBracketContent) [role=status]{color:var(--ln-muted);min-height:1em}
+@media (min-width:900px){html[data-league-next] .season2-ops{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}html[data-league-next] :is(.season2-ops,#cupBracketContent) label:has(input:not([type=checkbox]),select,textarea){grid-template-columns:minmax(100px,.65fr) minmax(0,1fr);align-items:center}}
+@media (max-width:600px){html[data-league-next] :is(.season2-ops,#cupBracketContent) :is(button,select,textarea,input:not([type=checkbox])){width:100%}html[data-league-next] :is(.season2-ops,#cupBracketContent) :is(section,details,fieldset,article){padding:9px}}
