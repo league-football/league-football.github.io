@@ -6,7 +6,7 @@ function validDate(value){
  const date=new Date(value+'T00:00:00Z');return Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===value;
 }
 function evaluate(contract,{today,closedSeasons=[],warningDays=null}={}){
- if(!contract||!/^\d{4}-\d{2}-\d{2}$/.test(today||''))return {status:'unknown',reason:'invalid-input'};
+ if(!contract||!validDate(today))return {status:'unknown',reason:'invalid-input'};
  if(contract.status==='terminated')return {status:'terminated'};
  if(contract.status==='replaced')return {status:'replaced'};
  if(contract.status!=='signed')return {status:'inactive'};
