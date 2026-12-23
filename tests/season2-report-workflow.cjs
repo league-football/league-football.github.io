@@ -1,0 +1,20 @@
+const assert=require('node:assert/strict'),W=require('../league-report-workflow.js');let n=0;function yes(f){f();n++}
+const match={id:'m1',homePlayerIds:['h1'],awayPlayerIds:['a1'],revision:0,status:'scheduled'};
+const report={id:'r1',matchId:'m1',status:'draft',revision:0,homeScore:1,awayScore:0,goals:[{team:'home',scorerId:'h1'}],cards:[{type:'yellow',playerId:'a1'}]};
+yes(()=>assert.equal(W.validate(report,match),true));
+yes(()=>assert.throws(()=>W.validate({...report,goals:[{team:'home',scorerId:'outsider'}]},match),/scorer/));
+yes(()=>assert.throws(()=>W.validate({...report,homeScore:2},match),/mismatch/));
+yes(()=>assert.throws(()=>W.validate({...report,cards:[{type:'red',playerId:'outsider'}]},match),/card/));
+yes(()=>assert.throws(()=>W.advance(report,'approved',{actorRole:'manager',managerVerified:true}),/transition/));
+yes(()=>assert.throws(()=>W.advance(report,'submitted',{actorRole:'referee',actorId:'bad',assignedRefereeId:'ref'}),/authorization/));
+const submitted=W.advance(report,'submitted',{actorRole:'referee',actorId:'ref',assignedRefereeId:'ref'});
+yes(()=>assert.equal(submitted.status,'submitted'));
+yes(()=>assert.throws(()=>W.advance(submitted,'approved',{actorRole:'manager',managerVerified:false}),/manager/));
+yes(()=>assert.throws(()=>W.advance(submitted,'rejected',{actorRole:'manager',managerVerified:true}),/Reason/));
+const approved=W.advance(submitted,'approved',{actorRole:'manager',managerVerified:true});
+const applied=W.applyApproved(match,approved,0);yes(()=>assert.equal(applied.homeScore,1));
+yes(()=>assert.equal(applied.official,true));
+yes(()=>assert.deepEqual(W.applyApproved(applied,approved,0),applied));
+yes(()=>assert.throws(()=>W.applyApproved({...match,revision:1},approved,0),/conflict/));
+yes(()=>assert.throws(()=>W.applyApproved(match,submitted,0),/Unapproved/));
+console.log('PASS isolated referee report workflow',n,'assertions');
