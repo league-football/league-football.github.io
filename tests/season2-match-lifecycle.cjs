@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),M=require('../league-match-lifecycle.js'),V=require('../league-season-views.js');
-let m={id:'m',seasonId:'s2',status:'scheduled',revision:0,home:'a',away:'b',homeScore:1,awayScore:0};
+let m={id:'m',seasonId:'s2',competition:'league',status:'scheduled',revision:0,home:'a',away:'b',homeScore:1,awayScore:0};
 assert.throws(()=>M.change(m,'approved',{verifiedManager:true,expectedRevision:0}),/Invalid/);
 assert.throws(()=>M.change(m,'in_progress',{expectedRevision:0}),/Unauthorized/);
 m=M.change(m,'in_progress',{assignedReferee:true,expectedRevision:0});
