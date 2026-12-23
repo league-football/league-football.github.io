@@ -9,4 +9,8 @@ assert.throws(()=>A.decide(a,'accepted',{expectedRevision:0,reason:'Reviewed'}),
 const b=A.decide(a,'rejected',{verifiedManager:true,expectedRevision:0,reason:'Insufficient evidence'});
 assert.equal(b.revision,1);assert.equal(b.status,'rejected');assert.throws(()=>A.decide(b,'accepted',{verifiedManager:true,expectedRevision:1,reason:'No'}),/conflict/);
 assert.throws(()=>A.submit({...input,text:'x'.repeat(2001)},{viewerId:'p1',match}),/too long/);
+const visible=A.view(b,{viewerId:'p1'});
+visible.decision.reason='tampered';
+assert.equal(b.decision.reason,'Insufficient evidence');
+assert.equal(A.view(b,{viewerId:'p2'}),null);
 console.log('PASS appeal owner isolation, deduplication, decision and revision guards');
