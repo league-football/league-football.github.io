@@ -17,4 +17,6 @@ yes(()=>assert.equal(applied.official,true));
 yes(()=>assert.deepEqual(W.applyApproved(applied,approved,0),applied));
 yes(()=>assert.throws(()=>W.applyApproved({...match,revision:1},approved,0),/conflict/));
 yes(()=>assert.throws(()=>W.applyApproved(match,submitted,0),/Unapproved/));
+yes(()=>assert.throws(()=>W.applyApproved({...match,seasonId:'s2'},{...approved,seasonId:'s1'},0),/Invalid match/));
+yes(()=>assert.throws(()=>W.applyApproved({...match,status:'cancelled'},approved,0),/Invalid match status/));
 console.log('PASS isolated referee report workflow',n,'assertions');
