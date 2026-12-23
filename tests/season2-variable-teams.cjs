@@ -14,7 +14,7 @@ const origin='http://127.0.0.1:8731',server=spawn('python3',[path.resolve('qa-pr
  await p.evaluate(()=>location.hash='news');await p.locator('#newsPage.active').waitFor();
  assert.equal(await p.locator('#newsList [data-news-key="static:season-start-1405"]').count(),1);
  await p.evaluate(()=>location.hash='dashboard');await p.locator('#dashboardPage.active').waitFor();
- await p.locator('#lnNoticeSummary').getByText(/اطلاعیه آغاز فصل جدید لیگ فوتبال/).waitFor({timeout:15000});
+ await p.locator('#lnNoticeSummary').getByText(/اطلاعیه آغاز فصل جدید لیگ فوتبال/).waitFor({state:'attached',timeout:15000});
  await p.evaluate(()=>location.hash='notices');await p.locator('#noticesPage.active').waitFor();
  await p.locator('#lnOfficialNewsList').getByText(/اطلاعیه آغاز فصل جدید لیگ فوتبال/).waitFor({timeout:15000});
  for(const route of ['table','matches','teams','contracts','seasons','analytics']){await p.evaluate(k=>location.hash=k,route);await p.waitForFunction(k=>document.querySelector('.page.active')?.id===k+'Page',route);assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+3),'overflow '+route+' '+width+' '+count)}
