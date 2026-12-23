@@ -21,7 +21,7 @@ create or replace function league_seasons.draft_config_action(op text, args json
 returns jsonb language plpgsql security definer
 set search_path=pg_catalog,league_seasons
 as $$
-declare sid text; ttl text; roster jsonb; rev bigint; rec league_seasons.draft_config%rowtype;
+declare sid text; ttl text; roster jsonb; rev bigint; rec league_seasons.draft_config%rowtype; team jsonb; player jsonb; seen_team text[]:=array[]::text[]; seen_player text[]:=array[]::text[];
 begin
  if auth.uid() is null or not league_seasons.is_admin() then
    raise exception 'Manager permission required' using errcode='42501';
@@ -55,9 +55,20 @@ begin
        revision=revision+1,updated_by=auth.uid(),updated_at=now() where season_id=sid;
    elsif op='ready' then
      if rec.status<>'draft' then raise exception 'Invalid status'; end if;
-     -- Roster integrity is enforced in application and must also be independently
-     -- verified by a staging SQL validation routine before ready is enabled.
-     raise exception 'Ready transition blocked until roster validator is installed';
+     if jsonb_array_length(rec.teams) not between 2 and 64 then raise exception 'Invalid team count'; end if;
+     for team in select value from jsonb_array_elements(rec.teams) loop
+       if jsonb_typeof(team)<>'object' or coalesce(team->>'id','')='' or team->>'id'=any(seen_team) then raise exception 'Invalid or duplicate team'; end if;
+       seen_team:=array_append(seen_team,team->>'id');
+       if jsonb_typeof(team->'playerIds')<>'array' or jsonb_array_length(team->'playerIds')=0 then raise exception 'Empty roster'; end if;
+       if coalesce(team->>'captainId','')='' then raise exception 'Missing captain'; end if;
+       if not exists(select 1 from jsonb_array_elements_text(team->'playerIds') p where p=team->>'captainId') then raise exception 'Captain not in roster'; end if;
+       for player in select value from jsonb_array_elements(team->'playerIds') loop
+         if jsonb_typeof(player)<>'string' or btrim(player#>>'{}')='' or (player#>>'{}')=any(seen_player) then raise exception 'Duplicate or invalid player'; end if;
+         seen_player:=array_append(seen_player,player#>>'{}');
+       end loop;
+     end loop;
+     update league_seasons.draft_config set status='ready',revision=revision+1,
+       updated_by=auth.uid(),updated_at=now() where season_id=sid;
    elsif op='draft' then
      update league_seasons.draft_config set status='draft',revision=revision+1,
        updated_by=auth.uid(),updated_at=now() where season_id=sid;
