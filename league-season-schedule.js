@@ -27,7 +27,7 @@ function validateAddition({teams,existing=[],match,excludedDates=[],allowedSlots
  if([match.home,match.away].some(t=>(s.daily.get(countKey(match.date,t))||0)>=CAP))throw Error('سقف سه بازی هر تیم در روز رعایت نشده است.');
  return true
 }
-function plan({teams,slots,existing=[],excludedDates=[],seed,maxMeetings=null}){
+function plan({teams,slots,existing=[],excludedDates=[],allowedSlots=null,allowedWeekdays=null,seed,maxMeetings=null}){
  checkTeams(teams);if(seed===undefined||seed===null||String(seed)==='')throw Error('شناسه قرعه لازم است.');if(!Array.isArray(slots))throw Error('زنگ‌ها معتبر نیستند.');if(maxMeetings!==null&&(!Number.isInteger(maxMeetings)||maxMeetings<1||maxMeetings>20))throw Error('تعداد رویارویی نامعتبر است.');
  const rng=seeded(seed),s=inspect(teams,existing),options=[],seen=new Set(),matches=[],unfilled=[];
  for(let i=0;i<teams.length;i++)for(let j=i+1;j<teams.length;j++)options.push([teams[i],teams[j]]);
@@ -35,6 +35,8 @@ function plan({teams,slots,existing=[],excludedDates=[],seed,maxMeetings=null}){
   checkSlot(slot);const date=slot.date,k=cellKey(date,slot.slot);
   if(seen.has(k))throw Error('زنگ تکراری است.');seen.add(k);
   if(excludedDates.includes(date)||s.cells.has(k)){unfilled.push({date,slot:Number(slot.slot),reason:excludedDates.includes(date)?'holiday':'occupied'});continue}
+  if(allowedSlots&&!allowedSlots.includes(Number(slot.slot))){unfilled.push({date,slot:Number(slot.slot),reason:'disallowed-slot'});continue}
+  if(allowedWeekdays&&!allowedWeekdays.includes(new Date(date+'T12:00:00Z').getUTCDay())){unfilled.push({date,slot:Number(slot.slot),reason:'disallowed-weekday'});continue}
   const avail=[];
   for(const [a,b] of options){const ka=countKey(date,a),kb=countKey(date,b),pa=s.pairs.get(pairKey(a,b))||0,da=s.daily.get(ka)||0,db=s.daily.get(kb)||0;
    if(da>=CAP||db>=CAP||(maxMeetings!==null&&pa>=maxMeetings))continue;
