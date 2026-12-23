@@ -27,7 +27,8 @@ function advance(report,next,{actorRole,assignedRefereeId,actorId,managerVerifie
 }
 function applyApproved(match,report,expectedRevision){
  ensure(report.status==='approved','Unapproved report');
- ensure(match.id===report.matchId,'Invalid match');
+ ensure(match.id===report.matchId&&(!report.seasonId||report.seasonId===match.seasonId),'Invalid match');
+ ensure(match.status==='pending_review'||match.status==='in_progress'||match.status==='scheduled'||(match.appliedReportId===report.id&&match.appliedReportRevision===report.revision),'Invalid match status');
  if(match.appliedReportId===report.id&&match.appliedReportRevision===report.revision)return {...match};
  ensure(match.revision===expectedRevision,'Revision conflict');
  validate(report,match);
