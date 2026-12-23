@@ -39,4 +39,13 @@ begin
  end;
 end $$;
 SQL
-echo 'PASS isolated PostgreSQL draft RPC lifecycle'
+psql -v ON_ERROR_STOP=1 <<'SQL'
+create or replace function league_seasons.is_admin() returns boolean language sql stable as $ select false $;
+do $ begin
+ begin
+  perform public.league_season_draft_config_action('create','{"id":"blocked","title":"No access","teams":[{},{}]}'::jsonb);
+  raise exception 'Unauthorized manager accepted';
+ exception when sqlstate '42501' then null; end;
+end $;
+SQL
+echo 'PASS isolated PostgreSQL draft RPC lifecycle and unauthorized manager denial'
