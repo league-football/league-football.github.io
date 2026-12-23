@@ -70,11 +70,35 @@ create function league_seasons.core_manager() returns boolean language sql stabl
  select coalesce(auth.uid() is not null and league_player_v1.active_uid() is not distinct from auth.uid() and league_seasons.is_admin(),false)
 $$;
 revoke all on function league_seasons.core_manager() from public,anon,authenticated;
+-- Explicit contract policy: team identifiers belong to this season, never a
+-- previous team name; empty one-step scope is allowed only as an explicit array.
+create function league_seasons.contract_policy_shape_valid(policy jsonb) returns boolean
+language plpgsql immutable set search_path=pg_catalog as $$
+begin
+ return coalesce(jsonb_typeof(policy)='object' and policy->'approved'='true'::jsonb and policy->>'approvalMode'='any-manager'
+ and jsonb_typeof(policy->'durations')='array' and jsonb_array_length(policy->'durations') between 1 and 7
+ and not exists(select 1 from jsonb_array_elements(policy->'durations') v where jsonb_typeof(v)<>'string' or (v#>>'{}') not in ('3','7','14','30','60','90','season'))
+ and (select count(distinct value) from jsonb_array_elements(policy->'durations'))=jsonb_array_length(policy->'durations')
+ and jsonb_typeof(policy->'oneStepTeamIds')='array' and jsonb_array_length(policy->'oneStepTeamIds')<=64
+ and not exists(select 1 from jsonb_array_elements(policy->'oneStepTeamIds') v where jsonb_typeof(v)<>'string' or (v#>>'{}') !~ '^[A-Za-z0-9_-]{1,40}$')
+ and (select count(distinct value) from jsonb_array_elements(policy->'oneStepTeamIds'))=jsonb_array_length(policy->'oneStepTeamIds'),false);
+exception when others then return false;end $$;
+create function league_seasons.contract_policy_v2(sid text) returns jsonb
+language plpgsql stable security definer set search_path=pg_catalog as $$
+declare policy jsonb;
+begin
+ select rules->'contractPolicy' into policy from league_seasons.season_registry where season_id=sid;
+ if not league_seasons.contract_policy_shape_valid(policy) then return null;end if;
+ if exists(select 1 from jsonb_array_elements(policy->'oneStepTeamIds') v where not exists(select 1 from league_seasons.season_teams t where t.season_id=sid and t.team_id=v#>>'{}')) then return null;end if;
+ return policy;
+end $$;
+revoke all on function league_seasons.contract_policy_shape_valid(jsonb),league_seasons.contract_policy_v2(text) from public,anon,authenticated;
 create function league_seasons.core_rules_valid(v jsonb) returns boolean language plpgsql immutable set search_path=pg_catalog as $$
 begin
  -- No implicit defaults or client assertions of completed verification.
  return coalesce(jsonb_typeof(v)='object' and v->'approved'='true'::jsonb
  and v->>'budgetCarryover'='none' and v->>'contractCarryover'='reviewed' and v->>'suspensionCarryover'='reviewed'
+ and league_seasons.contract_policy_shape_valid(v->'contractPolicy')
  and jsonb_typeof(v->'competitionFormat')='string' and char_length(btrim(v->>'competitionFormat')) between 3 and 120
  and jsonb_typeof(v->'tieBreakers')='array' and jsonb_array_length(v->'tieBreakers') between 1 and 3
  and not exists(select 1 from jsonb_array_elements(v->'tieBreakers') k where jsonb_typeof(k)<>'string' or (k#>>'{}') not in ('goalDifference','goalsFor','wins'))
@@ -190,7 +214,7 @@ begin
    update league_seasons.season_registry set title=ttl,start_date=dt,end_date=et,rules=coalesce(args->'rules',r.rules) where season_id=sid;
    if args?'teams' then perform league_seasons.core_write_teams(sid,args->'teams',s.state);end if;
   elsif op='ready' then
-   if r.status<>'draft' or not league_seasons.core_rules_valid(r.rules) then raise exception 'Explicit approved policy required';end if;
+   if r.status<>'draft' or not league_seasons.core_rules_valid(r.rules) or league_seasons.contract_policy_v2(sid) is null then raise exception 'Explicit approved policy required';end if;
    if (select count(*) from league_seasons.season_teams where season_id=sid)<2 or exists(select 1 from league_seasons.season_teams t where t.season_id=sid and (t.captain_id is null or t.initial_budget is null or t.initial_points is null or not exists(select 1 from league_seasons.season_roster p where p.season_id=sid and p.team_id=t.team_id and p.player_id=t.captain_id) or (select count(*) from league_seasons.season_roster p where p.season_id=sid and p.team_id=t.team_id)<(r.rules->>'minRoster')::int)) then raise exception 'Minimum roster, captain and initial values not met';end if;
    next_status:='ready';
   elsif op='draft' then
@@ -198,7 +222,7 @@ begin
   elsif op='activate' then
    if r.status<>'ready' or args->'confirm' is distinct from 'true'::jsonb or args->>'expectedSnapshotRevision' is null or (args->>'expectedSnapshotRevision')::bigint<>s.revision then raise exception 'Activation confirmation or snapshot mismatch';end if;
    -- Independently revalidate the saved policy even if a stale/legacy ready row and certificate exist.
-   if not league_seasons.core_rules_valid(r.rules) then raise exception 'Explicit approved policy required';end if;
+   if not league_seasons.core_rules_valid(r.rules) or league_seasons.contract_policy_v2(sid) is null then raise exception 'Explicit approved policy required';end if;
    if r.start_date>(now() at time zone 'Asia/Tehran')::date or (r.end_date is not null and r.end_date<(now() at time zone 'Asia/Tehran')::date) then raise exception 'Season date not active';end if;
    if exists(select 1 from league_seasons.season_registry z where z.status in ('active','paused')) or not exists(select 1 from league_seasons.archives ar where ar.season_id=cur) then raise exception 'Archive previous season before activation';end if;
    if exists(select 1 from jsonb_array_elements(coalesce(s.state#>'{league,weeklyFixtures}','[]')) f where f->>'status'='scheduled') or exists(select 1 from league_market.requests q where q.status in ('seller_pending','admin_pending')) then raise exception 'Unresolved fixtures or market requests';end if;

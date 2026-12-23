@@ -1,0 +1,84 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {PGlite} from '@electric-sql/pglite';
+for(const teamCount of [5,6]){const db=new PGlite();try{
+const ids=Object.fromEntries(['mgr','mgr2','capA','capB','p3','p5','outsider'].map((k,i)=>[k,'00000000-0000-0000-0000-00000000000'+(i+1)]));
+const {mgr,mgr2,capA,capB,p3,p5,outsider}=ids;
+const load=async path=>db.exec(await readFile(new URL('../'+path,import.meta.url),'utf8'));
+await db.exec(`
+create role anon;create role authenticated;create role service_role;
+create schema auth;create schema league_ops;create schema league_player_v1;create schema league_market;create schema league_private;create schema league_seasons;
+grant usage on schema auth,league_market,league_seasons,league_ops to anon,authenticated;
+create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('app.actor',true),'')::uuid$$;
+create function league_player_v1.active_uid() returns uuid language sql stable as $$select case when current_setting('app.stale',true)='true' then null::uuid else auth.uid() end$$;
+create function league_seasons.is_admin() returns boolean language sql stable as $$select auth.uid() in ('${mgr}','${mgr2}')$$;
+create table auth.users(id uuid primary key,email_confirmed_at timestamptz,deleted_at timestamptz,banned_until timestamptz,raw_app_meta_data jsonb,created_at timestamptz default now());
+insert into auth.users(id,email_confirmed_at,deleted_at,banned_until,raw_app_meta_data) select x,now(),null,null,case when x in ('${mgr}','${mgr2}') then '{"league_admin":true}'::jsonb else '{}'::jsonb end from unnest(array['${mgr}','${mgr2}','${capA}','${capB}','${p3}','${p5}','${outsider}']::uuid[]) x;
+create table league_player_v1.bindings(uid uuid primary key,player_id text unique);
+insert into league_player_v1.bindings values('${capA}','a1'),('${capB}','b1'),('${p3}','a3'),('${p5}','b2');
+create table league_player_v1.account_restrictions(uid uuid primary key);
+create table league_ops.referees(user_id uuid primary key,active boolean);
+
+create table league_market.captain_accounts(team text primary key,user_id uuid unique);
+insert into league_market.captain_accounts values('۸/۲','${mgr}'),('Old B','${capB}');
+create function league_ops.role_info() returns table(uid uuid,admin boolean,captain_team text,referee boolean) language sql stable security definer set search_path=pg_catalog as $$select auth.uid(),coalesce((select u.raw_app_meta_data->>'league_admin'='true' from auth.users u where u.id=auth.uid()),false),(select team from league_market.captain_accounts where user_id=auth.uid()),false$$;
+create table league_market.listings(player_id text primary key,seller text,price numeric,created_at timestamptz default now(),actor uuid);
+create table league_market.requests(id uuid primary key default gen_random_uuid(),player_id text,player_name text,buyer text,seller text,price numeric,status text,created_at timestamptz default now(),updated_at timestamptz default now(),buyer_actor uuid,seller_actor uuid,admin_actor uuid);
+create table league_market.events(id bigint generated always as identity primary key,request_id uuid,actor uuid,actor_role text,actor_team text,event text,player_id text,buyer text,seller text,price numeric,created_at timestamptz default now());
+create table league_market.seen(user_id uuid primary key,last_id bigint);
+create table league_private.snapshot(id int primary key,state jsonb,revision bigint,updated_at timestamptz default now());
+create table league_private.audit(id bigint generated always as identity primary key,actor uuid,revision bigint,previous_state jsonb);
+insert into league_private.snapshot values(1,'{"publishPlayers":true,"league":{"meta":{"seasonId":"1405","championTarget":100},"teams":[{"id":"oldA","name":"۸/۲","captain":"Old captain","budget":10,"points":0},{"id":"oldB","name":"Old B","captain":"Old B captain","budget":10,"points":0}],"players":[{"id":"legacy1","name":"Synthetic old player","team":"۸/۲","price":2},{"id":"legacy2","name":"Synthetic old player 2","team":"۸/۲","price":2}],"weeklyFixtures":[]},"profiles":{}}',1,now());
+create table league_seasons.archives(season_id text primary key,title text,archived_at timestamptz default now(),payload jsonb,source_revision bigint,actor uuid);
+
+create table league_seasons.drafts(season_id text primary key);create table league_seasons.draft_config(season_id text primary key);
+-- Reconstructed existing market helpers from read-only definitions; no actual rows.
+create function league_market.num(v text) returns numeric language plpgsql immutable set search_path=pg_catalog as $$declare a text;begin a:=translate(trim(coalesce(v,'')),'۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩٫','01234567890123456789.');if a!~'^[0-9]{1,9}([.][0-9]{1,2})?( میلیون تومان)?$' then return null;end if;return split_part(a,' ',1)::numeric;end$$;
+create function league_market.budget(s jsonb,team_name text) returns numeric language sql immutable set search_path=pg_catalog as $$select league_market.num(t->>'budget') from jsonb_array_elements(s#>'{league,teams}') t where t->>'name'=team_name limit 1$$;
+create function league_market.player(s jsonb,pid text) returns jsonb language sql immutable set search_path=pg_catalog as $$select case when p is null then null else p||coalesce(s->'profiles'->pid,'{}'::jsonb)||jsonb_build_object('id',pid,'base_team',p->>'team','base_name',p->>'name') end from (select x p from jsonb_array_elements(s#>'{league,players}') x where x->>'id'=pid limit 1) q$$;
+create function league_market.eligible(s jsonb,p jsonb) returns boolean language sql immutable set search_path=pg_catalog as $$select coalesce(p is not null and p->>'team'=p->>'base_team' and league_market.num(p->>'price') is not null and exists(select 1 from jsonb_array_elements(s#>'{league,teams}') t where t->>'name'=p->>'team') and not exists(select 1 from jsonb_array_elements(s#>'{league,teams}') t where t->>'name'=p->>'team' and t->>'captain' in (p->>'name',p->>'base_name')) and coalesce(p->>'contract','') not like '%قرض%' and not exists(select 1 from jsonb_array_elements(coalesce(s#>'{league,loans}','[]'::jsonb)) l where l->>'player' in (p->>'name',p->>'base_name') and coalesce(l->>'state','') !~ '(پایان|تمام|بازگشت|لغو|منقضی|خاتمه)'),false)$$;
+`);
+for(const f of ['20261203000500_league_contracts.sql','20261203000600_primary_contract_approval.sql','20261203000700_contract_release_clause.sql','20261203000800_release_clause_scope_fix.sql','20261203000900_integer_release_clause.sql','20261203001100_activate_release_clause.sql','20261203001000_captain_sale.sql'])await load('supabase/migrations/'+f);
+for(const p of ['20261223_season2_core_proposal.sql','20261223_season2_captain_adapter_proposal.sql','20261223_season2_matchops_proposal.sql','20261223_season2_zmatch_roster_proposal.sql','20261223_season2_zzzmarket_sync_proposal.sql','20261223_season2_zzzzmarket_session_guard_proposal.sql','20261224_season2_contract_policy_guard_proposal.sql'])await load('migrations/'+p);
+const root=()=>db.exec('reset role');const q=async(sql,params=[]) => (await db.query(sql,params)).rows;
+const actor=async(id,stale=false)=>{await root();await db.query("select set_config('app.actor',$1,false),set_config('app.stale',$2,false)",[id||'',stale?'true':'false']);await db.exec(id?'set role authenticated':'set role anon');};
+const contract=async(op,args={})=>(await q('select public.league_contracts_action($1,$2) d',[op,args]))[0].d;
+const view=async()=> (await q('select public.league_contracts_view() d'))[0].d;
+const archive=async id=>(await q('select public.league_season_private($1) d',[id]))[0].d;
+const consent={player_consent:true,captain_consent:true};
+// Actual repository legacy primary manager and hardcoded 8/2 one-step exception.
+await actor(mgr);assert.equal((await view()).one_step,true);assert.equal((await view()).can_approve,true);await contract('sign_once',{player:'legacy1',duration:'7',...consent});
+await actor(mgr2);assert.equal((await view()).can_approve,false);await assert.rejects(contract('sign_once',{player:'legacy2',duration:'7',...consent}),/فقط مدیر اول/);
+await actor(mgr,true);await assert.rejects(contract('offer',{player:'legacy2',duration:'7'}),/Verified active account/);await assert.rejects(view(),/Verified active account/);
+await root();await db.exec("insert into league_seasons.archives(season_id,title,payload) values('1405','Historical fixture','{\"private\":\"SYNTHETIC PRIVATE ARCHIVE\"}')");
+await actor(mgr);assert.equal((await archive('1405')).private,'SYNTHETIC PRIVATE ARCHIVE');await actor(mgr,true);await assert.rejects(archive('1405'),/Verified active manager/);await actor(outsider);await assert.rejects(archive('1405'),/Verified active manager/);await root();
+const teams=Array.from({length:teamCount},(_,i)=>({id:'team'+(i+1),name:i===0?'۸/۲':i===1?'B':'Team '+(i+1),captainId:'c'+(i+1),captainUid:i===0?mgr:i===1?mgr2:i===2?capA:i===3?capB:i===4?p3:p5,playerId:'m'+(i+1),initialBudget:10}));
+const players=teams.flatMap((t,i)=>[{id:t.captainId,name:'Captain '+(i+1),team:t.name,price:2},{id:t.playerId,name:'Player '+(i+1),team:t.name,price:2}]);
+// Artificial activation state only. The dedicated 5/6 fixture tests certificate gate.
+await db.query("select set_config('app.actor',$1,false),set_config('app.stale','false',false)",[mgr]);
+await db.exec("delete from league_market.captain_accounts;delete from league_player_v1.bindings");
+for(const t of teams){await db.query('insert into league_market.captain_accounts values($1,$2)',[t.name,t.captainUid]);await db.query('insert into league_player_v1.bindings values($1,$2)',[t.captainUid,t.captainId]);}
+await db.query("insert into league_seasons.season_registry(season_id,title,status,start_date,rules,actor) values('s2','Synthetic next','active',current_date-2,'{}',$1)",[mgr]);
+for(const t of teams){await db.query("insert into league_seasons.season_teams(season_id,team_id,name,captain_id,initial_budget,initial_points) values('s2',$1,$2,$3,10,0)",[t.id,t.name,t.captainId]);await db.query("insert into league_seasons.season_roster values('s2',$1,$3),('s2',$2,$3)",[t.captainId,t.playerId,t.id]);await db.query("insert into league_seasons.season_initial_ledger(season_id,team_id,kind,amount,actor) values('s2',$1,'budget',10,$2)",[t.id,mgr]);}
+await db.exec("insert into league_seasons.current_pointer values(true,'s2')");
+const state={publishPlayers:true,profiles:{},league:{meta:{seasonId:'s2',seasonStatus:'active',championTarget:100},weeklyFixtures:[],teams:teams.map((t,i)=>({id:t.id,name:t.name,captain:'Captain '+(i+1),budget:10,points:0})),players}};
+await db.query('update league_private.snapshot set state=$1::jsonb,revision=revision+1 where id=1',[JSON.stringify(state)]);
+// No implicitly approved policy, even though legacy primary manager and old name match.
+await actor(mgr);let v=await view();assert.equal(v.policy_required,true);assert.equal(v.one_step,false);assert.equal(v.can_approve,false);assert.deepEqual(v.durations,[]);await assert.rejects(contract('sign_once',{player:'m1',duration:'7',...consent}),/approved normalized contract policy/);
+await root();assert.equal((await q("select count(*) n from league_contracts.contracts where season_id='s2'"))[0].n,0);
+const invalid={approved:true,approvalMode:'any-manager',durations:['14','season'],oneStepTeamIds:['unknown']};await db.query("update league_seasons.season_registry set rules=jsonb_build_object('contractPolicy',$1::jsonb) where season_id='s2'",[JSON.stringify(invalid)]);assert.equal((await q("select league_seasons.contract_policy_v2('s2') policy"))[0].policy,null);
+const policy={...invalid,oneStepTeamIds:['team2']};await db.query("update league_seasons.season_registry set rules=jsonb_build_object('contractPolicy',$1::jsonb) where season_id='s2'",[JSON.stringify(policy)]);
+await actor(mgr);v=await view();assert.equal(v.can_approve,true);assert.equal(v.one_step,false);assert.deepEqual(v.durations,['14','season']);await assert.rejects(contract('sign_once',{player:'m1',duration:'14',...consent}),/One-step contract not approved/);
+await actor(mgr2);v=await view();assert.equal(v.can_approve,true);assert.equal(v.one_step,true);assert.deepEqual(v.durations,['14','season']);await assert.rejects(contract('sign_once',{player:'m1',duration:'14',...consent}),/One-step contract not approved/);await assert.rejects(contract('sign_once',{player:'m2',duration:'14',player_consent:true}),/Two recorded consents/);await contract('sign_once',{player:'m2',duration:'14',...consent});
+// Both managers have equal ordinary review; non-manager captain only owns team.
+await actor(capA);await assert.rejects(contract('offer',{player:'m4',duration:'14'}),/same team required/);await assert.rejects(contract('offer',{player:'m3',duration:'3'}),/مدت قرارداد مجاز نیست/);const offer=await contract('offer',{player:'m3',duration:'14',release_clause:2});
+await actor(capB);assert.equal((await view()).offers.some(x=>x.id===offer.id),false);await assert.rejects(contract('approve',{offer:offer.id,...consent}),/Verified manager required/);
+await actor(mgr);await contract('approve',{offer:offer.id,...consent});
+await actor(capB);const offer2=await contract('offer',{player:'m4',duration:'14'});await actor(mgr2);await contract('approve',{offer:offer2.id,...consent});
+await actor(capA);const clause=await contract('offer_clause',{player:'m3',release_clause:3});await actor(mgr2);await contract('approve',{offer:clause.id,...consent});
+await root();assert.equal((await q("select release_clause::int n from league_contracts.contracts where season_id='s2' and player_id='m3' and status='signed'"))[0].n,3);
+assert.equal((await q("select count(*) n from league_contracts.contracts where season_id='1405' and player_id='legacy1'"))[0].n,1);
+await actor(mgr,true);await assert.rejects(contract('offer',{player:'m1',duration:'14'}),/Verified active account/);await assert.rejects(view(),/Verified active account/);await assert.rejects(q('select league_contracts.act_legacy_v1($1,$2)',['offer',{player:'m1',duration:'14'}]),/permission denied/);await assert.rejects(archive('1405'),/Verified active manager/);
+await actor(outsider);await assert.rejects(contract('offer',{player:'m1',duration:'14'}),/Verified manager or stable team captain/);await actor(null);v=await view();assert.equal(v.one_step,false);assert.equal(v.can_approve,false);assert.deepEqual(v.offers,[]);
+console.log('PASS actual legacy 1405 exception, normalized stable team/manager policy, one-step consent, equal manager review, durations, release clauses, stale/guest protection and historical archive',teamCount,'teams');
+}finally{await db.close()}}

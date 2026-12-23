@@ -24,9 +24,10 @@ try {
  await page.locator('input[name=title]').fill('Synthetic season');
  await page.locator('input[name=startDate]').fill('2026-12-23');
  for(let i=0;i<5;i++){await page.getByText('افزودن تیم',{exact:true}).click();const row=page.locator('[data-season-team="'+i+'"]');await row.locator('input[name=id]').fill('t'+(i+1));await row.locator('input[name=name]').fill('Team '+(i+1));await row.locator('input[name=initialBudget]').fill('0');await row.locator('input[name=initialPoints]').fill('0');await row.locator('select[name=roster]').selectOption('p'+(i+1));await row.locator('select[name=captain]').selectOption('p'+(i+1));}
+ await page.locator('select[name=contractApproval]').selectOption('any-manager');await page.locator('input[name=contractDurations]').fill('14,season');await page.locator('select[name=oneStepMode]').selectOption('none');await page.locator('input[name=contractApproved]').check();
  await page.getByText('ذخیره پیش‌نویس',{exact:true}).click();
  await page.getByText('عملیات در سرور ثبت شد.',{exact:true}).waitFor();
- let saved=await page.evaluate(()=>window.saved);assert.equal(saved.teams.length,5);assert.equal(saved.teams[0].initialBudget,0);assert.equal(saved.teams[4].captainId,'p5');
+ let saved=await page.evaluate(()=>window.saved);assert.equal(saved.teams.length,5);assert.equal(saved.teams[0].initialBudget,0);assert.equal(saved.teams[4].captainId,'p5');assert.deepEqual(saved.rules.contractPolicy,{approved:true,approvalMode:'any-manager',durations:['14','season'],oneStepTeamIds:[]});
  page.on('dialog',d=>d.accept());await page.getByText('آماده‌سازی فصل',{exact:true}).click();await page.getByText('فعال‌سازی رسمی فصل',{exact:true}).waitFor();
  await page.getByText('فعال‌سازی رسمی فصل',{exact:true}).click();await page.getByText(/Independent release certificate absent or stale/).waitFor();
  const sent=await page.evaluate(()=>window.calls.find(c=>c.body?.op==='activate').body.args);assert.equal(sent.expectedRevision,1);assert.equal(sent.expectedSnapshotRevision,7);assert.equal(sent.confirm,true);assert.ok(sent.requestKey);

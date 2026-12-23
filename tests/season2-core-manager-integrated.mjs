@@ -22,6 +22,12 @@ try {
   await host.locator('select[name=awardWeekBasis]').selectOption('season_start');
   await host.locator('input[name=awardPositions]').fill('FW,GK');
   await host.getByText('ذخیره پیش‌نویس',{exact:true}).click();await host.getByText('عملیات در سرور ثبت شد.',{exact:true}).waitFor();
+  await host.getByText('آماده‌سازی فصل',{exact:true}).click();await host.getByText(/explicit rules, roster, captain and initial values required/).waitFor();
+  await host.locator('select[name=contractApproval]').selectOption('any-manager');await host.locator('input[name=contractDurations]').fill('14,season');await host.locator('select[name=oneStepMode]').selectOption('selected');await host.locator('input[name=oneStepTeamIds]').fill('unknown-team');await host.locator('input[name=contractApproved]').check();
+  await host.getByText('ذخیره پیش‌نویس',{exact:true}).click();await host.getByText('عملیات در سرور ثبت شد.',{exact:true}).waitFor();
+  await host.getByText('آماده‌سازی فصل',{exact:true}).click();await host.getByText(/explicit rules, roster, captain and initial values required/).waitFor();
+  await host.locator('select[name=oneStepMode]').selectOption('none');
+  await host.getByText('ذخیره پیش‌نویس',{exact:true}).click();await host.getByText('عملیات در سرور ثبت شد.',{exact:true}).waitFor();
   await host.getByText('آماده‌سازی فصل',{exact:true}).click();await host.getByText('فعال‌سازی رسمی فصل',{exact:true}).waitFor();
   await host.getByText('فعال‌سازی رسمی فصل',{exact:true}).click();await host.getByText(/Independent release certificate absent or stale/).waitFor();
   assert.deepEqual(outbound,[]);await context.close();console.log('PASS actual manager seasons page in isolated preview',n,'teams');
