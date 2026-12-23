@@ -27,3 +27,5 @@ jobs:
       - run: node tests/season2-bulk-fixtures.cjs
       - run: node tests/season2-player-stats.cjs
       - run: node tests/season2-weekly-awards.cjs
+      - run: node tests/season2-match-lifecycle.cjs
+      - run: node tests/season2-team-profile.cjs
