@@ -8,4 +8,5 @@ assert.throws(()=>M.change(m,'approved',{assignedReferee:true,expectedRevision:2
 m=M.change(m,'approved',{verifiedManager:true,expectedRevision:2});
 assert.equal(m.official,true);assert.equal(V.standings([m],'s2',['a','b'])[0].points,3);
 assert.throws(()=>M.change(m,'cancelled',{verifiedManager:true,expectedRevision:3}),/Invalid/);
+const rewind={id:'x',status:'pending_review',revision:4,homeScore:1,awayScore:0};assert.throws(()=>M.change(rewind,'in_progress',{assignedReferee:true,expectedRevision:4}),/Unauthorized/);
 console.log('PASS match state transitions and official standings integration');
