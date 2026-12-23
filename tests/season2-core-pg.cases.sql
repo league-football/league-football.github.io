@@ -26,7 +26,7 @@ do $$declare result jsonb;p jsonb;begin
  result:=public.league_season_core_action('create',public.qa_core_payload(6,'s6'));
  if jsonb_array_length(result->'teams')<>6 then raise exception 'create 6';end if;
  begin p:=jsonb_set(public.qa_core_payload(7,'bad'),'{teams,1,playerIds}',jsonb_build_array('p1'));perform public.league_season_core_action('create',p);raise exception 'duplicate accepted';exception when unique_violation then null;end;
- begin perform public.league_season_core_action('ready','{"id":"s5","expectedRevision":99,"requestKey":"20000000-0000-0000-0000-000000000001"}');raise exception 'stale accepted';exception when sqlstate '40001' then null;end;
+ begin perform public.league_season_core_action('ready','{"id":"s5","expectedRevision":99,"requestKey":"20000000-0000-0000-0000-000000000001"}');raise exception 'stale accepted';exception when sqlstate 'PT409' then null;end;
  result:=public.league_season_core_action('ready','{"id":"s5","expectedRevision":0,"requestKey":"20000000-0000-0000-0000-000000000002"}');if result->>'status'<>'ready' then raise exception 'ready';end if;
  begin perform public.league_season_core_action('activate','{"id":"s5","expectedRevision":1,"expectedSnapshotRevision":7,"confirm":true,"requestKey":"20000000-0000-0000-0000-000000000003"}');raise exception 'uncertified activation allowed';exception when raise_exception then if sqlerrm='uncertified activation allowed' then raise;end if;end;
  if public.league_season_core_view('s5') is not null then raise exception 'draft publicly exposed';end if;
@@ -53,10 +53,10 @@ end $$;
 reset role;
 do $$begin if (select count(*) from league_seasons.season_initial_ledger where season_id='s5')<>10 or (select revision from league_private.snapshot where id=1)<>9 or (select count(*) from league_seasons.activation_baseline where season_id='s5')<>1 or not exists(select 1 from league_seasons.archives where season_id='old') then raise exception 'atomic ledger, revision or historical preservation failed';end if;end $$;
 -- A stale legacy writer cannot relabel a newly activated season or reset its status.
-do $$begin begin update league_private.snapshot set state=jsonb_set(state,'{league,meta,seasonId}','"old"') where id=1;raise exception 'stale legacy update accepted';exception when sqlstate '40001' then null;end;end $$;
+do $$begin begin update league_private.snapshot set state=jsonb_set(state,'{league,meta,seasonId}','"old"') where id=1;raise exception 'stale legacy update accepted';exception when sqlstate 'PT409' then null;end;end $$;
 select set_config('app.uid','00000000-0000-0000-0000-000000000001',false);
 set role authenticated;
-do $$begin begin perform public.league_season_core_action('resume','{"id":"s5","expectedRevision":2,"expectedSnapshotRevision":9,"confirm":true,"requestKey":"20000000-0000-0000-0000-000000000006"}');raise exception 'stale second manager accepted';exception when sqlstate '40001' then null;end;end $$;
+do $$begin begin perform public.league_season_core_action('resume','{"id":"s5","expectedRevision":2,"expectedSnapshotRevision":9,"confirm":true,"requestKey":"20000000-0000-0000-0000-000000000006"}');raise exception 'stale second manager accepted';exception when sqlstate 'PT409' then null;end;end $$;
 reset role;
 set role authenticated;
 do $$declare result jsonb;begin

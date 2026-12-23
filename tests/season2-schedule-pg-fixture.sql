@@ -7,7 +7,7 @@ create function league_private.synthetic_save(next_state jsonb, expected bigint)
 declare old league_private.snapshot%rowtype;
 begin
  select * into old from league_private.snapshot where id=1 for update;
- if old.revision is distinct from expected then raise exception 'revision conflict' using errcode='40001';end if;
+ if old.revision is distinct from expected then raise exception 'revision conflict' using errcode='PT409';end if;
  insert into league_private.audit values(old.revision+1,old.state);
  update league_private.snapshot set state=next_state,revision=old.revision+1 where id=1;
  return old.revision+1;

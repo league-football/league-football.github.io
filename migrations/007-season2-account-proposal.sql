@@ -212,7 +212,7 @@ begin
  if s is null or sid is distinct from season_id_arg or exists(select 1 from league_seasons.archives q where q.season_id=sid)
    or exists(select 1 from league_contracts.seasons q where q.season_id=sid and (q.closed_at<=d or q.planned_end<=d)) then raise exception 'season policy unavailable';end if;
  select revision into rev from league_season2_accounts.season_policy q where q.season_id=sid for update;
- if coalesce(rev,0)<>expected_revision then raise exception 'policy revision conflict' using errcode='40001';end if;
+ if coalesce(rev,0)<>expected_revision then raise exception 'policy revision conflict' using errcode='PT409';end if;
  insert into league_season2_accounts.season_policy(season_id,contract_warning_days,revision,changed_by)
  values(sid,warning_days_arg,expected_revision+1,a.uid)
  on conflict(season_id) do update set contract_warning_days=excluded.contract_warning_days,revision=excluded.revision,changed_by=excluded.changed_by,changed_at=clock_timestamp();
@@ -251,7 +251,7 @@ begin
  if snap is null then raise exception 'season state unavailable';end if;
  select * into q from league_ops.referee_appeals where id=appeal_id for update;
  if not found or q.status not in ('pending','reviewing') or expected_updated_at is null or q.updated_at is distinct from expected_updated_at then
-  raise exception 'appeal revision conflict' using errcode='40001';
+  raise exception 'appeal revision conflict' using errcode='PT409';
  end if;
  if q.owner=a.uid or exists(select 1 from league_ops.assignments j where j.fixture_id=q.fixture_id and j.referee=a.uid) then
   raise exception 'independent manager required' using errcode='42501';

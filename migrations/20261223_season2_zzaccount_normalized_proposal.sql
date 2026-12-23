@@ -73,7 +73,7 @@ begin
  if not found then return league_season2_accounts.legacy_account_view(role_arg);end if;
  if st not in ('active','paused','closed','archived') then raise exception 'normalized current season unavailable';end if;
  select state into snap from league_private.snapshot where id=1;
- if snap#>>'{league,meta,seasonId}' is distinct from sid then raise exception 'normalized season snapshot out of sync' using errcode='40001';end if;
+ if snap#>>'{league,meta,seasonId}' is distinct from sid then raise exception 'normalized season snapshot out of sync' using errcode='PT409';end if;
  mgr:=league_seasons.core_manager();
  select b.player_id into pid from league_player_v1.bindings b where b.uid=who;
  select t.team_id,t.name into tid,tname from league_seasons.season_roster r join league_seasons.season_teams t on t.season_id=r.season_id and t.team_id=r.team_id where r.season_id=sid and r.player_id=pid;
@@ -159,7 +159,7 @@ begin
   select * into m from league_seasons.match_v2 v where v.season_id=sid and v.fixture_id=fid;
   if not found or m.status<>'approved' or not ((m.home_roster||m.away_roster) @> jsonb_build_array(pid)) then raise exception 'own completed match required' using errcode='42501';end if;
   expected_match:=(args->>'expectedMatchRevision')::bigint;
-  if expected_match is distinct from m.revision then raise exception 'match revision conflict' using errcode='40001';end if;
+  if expected_match is distinct from m.revision then raise exception 'match revision conflict' using errcode='PT409';end if;
   if exists(select 1 from league_seasons.match_appeal_v2 v where v.season_id=sid and v.fixture_id=fid and v.owner_uid=who) then raise exception 'appeal already submitted' using errcode='23505';end if;
   insert into league_seasons.match_appeal_v2(season_id,fixture_id,owner_uid,player_id,request_key,category,body,filed_match_revision)
    values(sid,fid,who,pid,requestid,category_arg,msg,m.revision) returning * into q;
@@ -172,7 +172,7 @@ begin
   if op='reply' and (m.referee_uid is distinct from who or not league_seasons.match_referee_v2(sid,who,m.home_team_id,m.away_team_id)) then raise exception 'assigned referee required' using errcode='42501';end if;
   if op='decide' and (not league_seasons.core_manager() or m.referee_uid=who) then raise exception 'independent manager required' using errcode='42501';end if;
   expected:=(args->>'expectedRevision')::bigint;expected_match:=(args->>'expectedMatchRevision')::bigint;
-  if expected is distinct from q.revision or expected_match is distinct from m.revision or q.status not in ('pending','reviewing') or m.status<>'approved' then raise exception 'appeal or match revision conflict' using errcode='40001';end if;
+  if expected is distinct from q.revision or expected_match is distinct from m.revision or q.status not in ('pending','reviewing') or m.status<>'approved' then raise exception 'appeal or match revision conflict' using errcode='PT409';end if;
   msg:=btrim(coalesce(args->>'reason',''));
   if char_length(msg) not between 5 and 500 then raise exception 'review reason required' using errcode='22023';end if;
   if op='reply' then

@@ -45,7 +45,7 @@ function bind(section,{api,task,live,refresh,message}){
     args={...args,requestKey:key,fixtureId:v.get('fixture'),expectedMatchRevision:Number(option.dataset.matchRevision),category:v.get('category'),body:v.get('body')};
    }else args={...args,appealId:form.dataset.appeal,expectedRevision:Number(form.dataset.revision),expectedMatchRevision:Number(form.dataset.matchRevision),reason:v.get('reason'),...(op==='decide'?{decision:v.get('decision')}:{})};
    const r=await api.rpc('league_season2_match_appeal_v2',{op,args});
-   if(r.error){if(r.error.code==='40001'){await refresh();message('نسخه اعتراض یا مسابقه تغییر کرده است؛ دوباره بررسی کنید.',true);return}throw r.error}
+   if(r.error){if(['40001','PT409'].includes(r.error.code)){await refresh();message('نسخه اعتراض یا مسابقه تغییر کرده است؛ دوباره بررسی کنید.',true);return}throw r.error}
    if(!r.data?.ok)throw Error('appeal response not confirmed');
    if(live()){await refresh();message('اعتراض یا پاسخ رسمی ثبت شد؛ هیچ نتیجه مسابقه تغییر نکرد.');}
   });

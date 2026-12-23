@@ -193,13 +193,13 @@ const CONFIG={"url":"https://tzcmwolpvoygelavuxwz.supabase.co","anonKey":"sb_pub
   if(!live()||mode!=='admin')return;const v=new FormData(e.target),raw=String(v.get('days')??'');
   if(v.get('confirm')!=='on'||(raw&&!/^\d+$/.test(raw)))return;
   const r=await api.rpc('league_season2_contract_policy_v1',{season_id_arg:form.dataset.season2Policy,expected_revision:Number(form.dataset.expectedRevision),warning_days_arg:raw===''?null:Number(raw)});
-  if(r.error){if(r.error.code==='40001'){await refresh();message('تنظیم فصل تغییر کرده است؛ بازه جدید را بررسی کنید.',true);return}throw r.error}
+  if(r.error){if(['40001','PT409'].includes(r.error.code)){await refresh();message('تنظیم فصل تغییر کرده است؛ بازه جدید را بررسی کنید.',true);return}throw r.error}
   if(live()){await refresh();message('تنظیم هشدار فصل ثبت شد.')}
  }));
  section.querySelectorAll('[data-season2-appeal]').forEach(form=>form.onsubmit=task(async e=>{
   if(!live()||mode!=='admin')return;
   const v=new FormData(e.target),r=await api.rpc('league_season2_appeal_decision_v1',{appeal_id:form.dataset.season2Appeal,expected_updated_at:form.dataset.expectedUpdated,decision_arg:v.get('decision'),reason_arg:v.get('reason')});
-  if(r.error){if(r.error.code==='40001'){await refresh();message('وضعیت اعتراض تغییر کرده است؛ تصمیم جدید را بررسی کنید.',true);return}throw r.error}
+  if(r.error){if(['40001','PT409'].includes(r.error.code)){await refresh();message('وضعیت اعتراض تغییر کرده است؛ تصمیم جدید را بررسی کنید.',true);return}throw r.error}
   if(!live())return;await refresh();message('تصمیم اعتراض ثبت شد؛ هیچ نتیجه مسابقه تغییر نکرد.');
  }));
  };

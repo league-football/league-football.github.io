@@ -157,7 +157,7 @@ begin
   p:=league_seasons.cup_preview_v2(sid,seed_arg,bye_arg);
   if op='preview' then return p;end if;
   if args->'expectedOrder' is distinct from p->'order' or args->'expectedBracketSize' is distinct from p->'bracketSize' or args->'expectedByes' is distinct from p->'byes' or args->'expectedLegs' is distinct from p->'legs' or args->'expectedPenaltyPolicy' is distinct from p->'penaltyPolicy' then
-   raise exception 'Draw preview stale or unconfirmed' using errcode='40001';end if;
+   raise exception 'Draw preview stale or unconfirmed' using errcode='PT409';end if;
   if bid is null or bid!~'^[A-Za-z0-9_-]{1,50}$' then raise exception 'Invalid bracket id' using errcode='22023';end if;
   if exists(select 1 from league_seasons.match_v2 v where v.season_id=sid and v.competition='cup') then raise exception 'Existing cup fixtures must be independently migrated before creating a bracket' using errcode='22023';end if;
   insert into league_seasons.cup_bracket_v2(season_id,bracket_id,seed,seeded_order,bye_policy,legs,penalty_policy,bracket_size,actor)
@@ -183,7 +183,7 @@ begin
   select * into b from league_seasons.cup_bracket_v2 x where x.season_id=sid and x.bracket_id=bid for update;
   if not found or b.status<>'active' then raise exception 'Active cup bracket required' using errcode='22023';end if;
   if coalesce(args->>'expectedRevision','')!~'^(0|[1-9][0-9]{0,15})$' or coalesce(args->>'expectedRound','')!~'^[1-6]$' or (args->>'expectedRevision')::bigint is distinct from b.revision or (args->>'expectedRound')::int is distinct from b.current_round then
-   raise exception 'Bracket revision conflict' using errcode='40001';end if;
+   raise exception 'Bracket revision conflict' using errcode='PT409';end if;
   -- Evaluate every tie before applying any advancement. Incomplete ties leave
   -- the whole round unchanged, including already official ties in that round.
   for t in select * from league_seasons.cup_bracket_tie_v2 x where x.season_id=sid and x.bracket_id=bid and x.round_no=b.current_round order by position loop

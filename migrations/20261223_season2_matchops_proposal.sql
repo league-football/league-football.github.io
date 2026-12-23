@@ -146,7 +146,7 @@ begin
    where v.season_id=sid and v.match_date between lo and hi and (v.status='scheduled' or (v.status='in_progress' and state_target='postponed'));
   if op='bulk-preview' then return jsonb_build_object('affected',selected);end if;
   expected_set:=args->'expected';
-  if expected_set is distinct from selected then raise exception 'Bulk preview stale' using errcode='40001';end if;
+  if expected_set is distinct from selected then raise exception 'Bulk preview stale' using errcode='PT409';end if;
   insert into league_seasons.match_holiday_v2(season_id,day,reason,actor) select sid,lo+n,why,who from generate_series(0,hi-lo) n on conflict(season_id,day) do nothing;
   for m in select * from league_seasons.match_v2 v where v.season_id=sid and exists(select 1 from jsonb_array_elements(selected) e where e->>'id'=v.fixture_id) order by v.fixture_id loop
    old_m:=to_jsonb(m);
@@ -157,7 +157,7 @@ begin
  if op='bulk-create' then
   if jsonb_typeof(args->'fixtures') is distinct from 'array' or jsonb_array_length(args->'fixtures') not between 1 and 128 or length(coalesce(args->>'seed','')) not between 1 and 120 then raise exception 'Invalid draw batch' using errcode='22023';end if;
   select coalesce(jsonb_agg(jsonb_build_object('id',v.fixture_id,'revision',v.revision) order by v.fixture_id collate "C"),'[]') into selected from league_seasons.match_v2 v where v.season_id=sid;
-  if args->'expected' is distinct from selected then raise exception 'Draw preview stale' using errcode='40001';end if;
+  if args->'expected' is distinct from selected then raise exception 'Draw preview stale' using errcode='PT409';end if;
   for g in select value from jsonb_array_elements(args->'fixtures') loop
    if jsonb_typeof(g) is distinct from 'object' or g->>'competition' is distinct from 'league' then raise exception 'Draw supports league fixtures only' using errcode='22023';end if;
    perform public.league_match_v2_action('create',g||jsonb_build_object('seasonId',sid));
@@ -211,7 +211,7 @@ begin
   return jsonb_build_object('referees',coalesce((select jsonb_agg(jsonb_build_object('id',ref.user_id,'label',ref.label,'assignmentCount',(select count(*) from league_seasons.match_v2 v where v.season_id=sid and v.referee_uid=ref.user_id and v.status not in ('cancelled','postponed'))) order by (select count(*) from league_seasons.match_v2 q where q.season_id=sid and q.referee_uid=ref.user_id and q.status not in ('cancelled','postponed')),ref.user_id) from league_ops.referees ref where league_seasons.match_referee_v2(sid,ref.user_id,m.home_team_id,m.away_team_id) and not exists(select 1 from league_seasons.match_v2 v where v.season_id=sid and v.fixture_id<>fid and v.match_date=m.match_date and v.slot=m.slot and v.referee_uid=ref.user_id and v.status not in ('cancelled','postponed'))),'[]'));
  end if;
  expected:=(args->>'expectedRevision')::bigint;
- if expected is distinct from m.revision then raise exception 'Revision conflict' using errcode='40001';end if;
+ if expected is distinct from m.revision then raise exception 'Revision conflict' using errcode='PT409';end if;
  old_m:=to_jsonb(m);
  if op='assign' then
   ref:=(args->>'refereeUid')::uuid;
@@ -267,10 +267,10 @@ begin
  elsif op='review' then
   if m.status<>'pending_review' or length(coalesce(why,'')) not between 5 and 500 or coalesce(args->>'decision','') not in ('approved','rejected','changes-requested') then raise exception 'Invalid review' using errcode='22023';end if;
   select * into r from league_seasons.match_report_v2 v where v.season_id=sid and v.fixture_id=fid and v.status='submitted' order by report_revision desc limit 1 for update;
-  if not found or r.referee_uid is distinct from m.referee_uid then raise exception 'Report stale' using errcode='40001';end if;
+  if not found or r.referee_uid is distinct from m.referee_uid then raise exception 'Report stale' using errcode='PT409';end if;
   if args->>'decision'='approved' and r.home_penalties is not null and m.cup_leg=2 then
    select * into first_leg from league_seasons.match_v2 v where v.season_id=sid and v.cup_tie_id=m.cup_tie_id and v.cup_leg=1;
-   if not found or first_leg.status<>'approved' or r.home_score+first_leg.away_score<>r.away_score+first_leg.home_score then raise exception 'Aggregate changed before approval' using errcode='40001';end if;
+   if not found or first_leg.status<>'approved' or r.home_score+first_leg.away_score<>r.away_score+first_leg.home_score then raise exception 'Aggregate changed before approval' using errcode='PT409';end if;
   end if;
   update league_seasons.match_report_v2 v set status=args->>'decision',reason=why,reviewed_by=who,updated_at=now() where v.season_id=sid and v.fixture_id=fid and v.report_revision=r.report_revision;
   if args->>'decision'='approved' then m.status:='approved';m.home_score:=r.home_score;m.away_score:=r.away_score;m.home_penalties:=r.home_penalties;m.away_penalties:=r.away_penalties;else m.status:='in_progress';end if;

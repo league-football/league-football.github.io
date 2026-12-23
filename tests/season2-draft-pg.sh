@@ -28,7 +28,7 @@ begin
  begin
   perform public.league_season_draft_config_action('ready',jsonb_build_object('id',sid,'expectedRevision',99));
   raise exception 'Stale revision incorrectly accepted';
- exception when sqlstate '40001' then null; end;
+ exception when sqlstate 'PT409' then null; end;
  r:=public.league_season_draft_config_action('ready',jsonb_build_object('id',sid,'expectedRevision',0));
  if r->>'status'<>'ready' or (r->>'revision')::int<>1 then raise exception 'Ready failed'; end if;
  begin

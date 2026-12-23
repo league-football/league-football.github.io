@@ -59,7 +59,7 @@ begin
  d1:=sr.start_date+(wk-1)*7;d2:=d1+6;
  if d1>(now() at time zone 'Asia/Tehran')::date or (sr.end_date is not null and d1>sr.end_date) or not exists(select 1 from league_seasons.match_v2 m where m.season_id=sid and m.match_date between d1 and d2 and m.status='approved') then raise exception 'No approved match for week';end if;
  select * into prev from league_seasons.weekly_awards_v2 where season_id=sid and week=wk order by revision desc limit 1;
- rev:=coalesce(prev.revision,0);if rev<>expect then raise exception 'Award revision conflict' using errcode='40001';end if;
+ rev:=coalesce(prev.revision,0);if rev<>expect then raise exception 'Award revision conflict' using errcode='PT409';end if;
  if op='draft' then
   lineup:=args->'lineup';best:=nullif(btrim(args->>'bestPlayerId'),'');why:=btrim(coalesce(args->>'reason',''));
   if jsonb_typeof(lineup) is distinct from 'array' or jsonb_array_length(lineup) not between 1 and 64 or char_length(why) not between 3 and 500 then raise exception 'Invalid lineup or sporting reason';end if;

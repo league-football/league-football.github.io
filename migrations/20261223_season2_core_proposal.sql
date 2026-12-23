@@ -172,7 +172,7 @@ begin
  else
   select * into r from league_seasons.season_registry where season_id=sid for update;
   expected:=(args->>'expectedRevision')::bigint;
-  if not found or expected is distinct from r.revision then raise exception 'Season revision conflict' using errcode='40001';end if;
+  if not found or expected is distinct from r.revision then raise exception 'Season revision conflict' using errcode='PT409';end if;
   next_rev:=r.revision+1;next_status:=r.status;
   if op='update' then
    if r.status<>'draft' then raise exception 'Return to draft before editing';end if;
@@ -221,7 +221,7 @@ begin
    end if;
    next_status:='archived';
    if cur=sid then
-    if (args->>'expectedSnapshotRevision')::bigint is distinct from s.revision then raise exception 'Snapshot revision conflict' using errcode='40001';end if;
+    if (args->>'expectedSnapshotRevision')::bigint is distinct from s.revision then raise exception 'Snapshot revision conflict' using errcode='PT409';end if;
     update league_seasons.season_registry set status=next_status where season_id=sid;
     update league_private.snapshot set state=jsonb_set(s.state,'{league,meta,seasonStatus}',to_jsonb(next_status)),revision=s.revision+1,updated_at=now() where id=1;
    end if;
@@ -240,7 +240,7 @@ create function league_seasons.core_snapshot_guard() returns trigger language pl
 declare sid text; st text;
 begin
  select p.season_id,r.status into sid,st from league_seasons.current_pointer p join league_seasons.season_registry r using(season_id) where p.singleton;
- if found and (new.state#>>'{league,meta,seasonId}' is distinct from sid or new.state#>>'{league,meta,seasonStatus}' is distinct from st) then raise exception 'Stale or inconsistent season snapshot' using errcode='40001';end if;
+ if found and (new.state#>>'{league,meta,seasonId}' is distinct from sid or new.state#>>'{league,meta,seasonStatus}' is distinct from st) then raise exception 'Stale or inconsistent season snapshot' using errcode='PT409';end if;
  if found and old.state#>>'{league,meta,seasonId}'=sid and new.state#>'{league,weeklyFixtures}' is distinct from old.state#>'{league,weeklyFixtures}' then raise exception 'Normalized season matches use the official match RPC' using errcode='42501';end if;
  return new;
 end $$;

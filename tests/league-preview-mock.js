@@ -71,7 +71,7 @@
       if(x||id===coreCurrent().id||!args.title?.trim()||!args.startDate||!coreTeamValid(args.teams))return err('invalid or duplicate draft','P0001');
       rows[id]={id,title:args.title,startDate:args.startDate,endDate:args.endDate||null,rules:args.rules||{},teams:args.teams,revision:0,status:'draft'};
     }else{
-      if(!x||args.expectedRevision!==x.revision)return err('season revision conflict','40001');
+      if(!x||args.expectedRevision!==x.revision)return err('season revision conflict','PT409');
       if(op==='update'){if(x.status!=='draft'||!coreTeamValid(args.teams))return err('invalid draft','P0001');Object.assign(x,{title:args.title,startDate:args.startDate,endDate:args.endDate,rules:args.rules,teams:args.teams});}
       else if(op==='ready'){if(x.status!=='draft'||!corePolicyValid(x.rules)||!coreTeamValid(x.teams,true)||x.teams.some(t=>t.playerIds.length<x.rules.minRoster))return err('explicit rules, roster, captain and initial values required','P0001');x.status='ready';}
       else if(op==='draft'){if(x.status!=='ready')return err('invalid transition','P0001');x.status='draft';}

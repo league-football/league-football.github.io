@@ -35,7 +35,7 @@ const rr=await success(roster,{sid:'s2',fid:'m3',role_arg:'referee'},referee);as
 const match='league_match_v2_action',args={op:'assign',args:{seasonId:'s2',id:'hidden',expectedRevision:0,refereeUid:uid(4)}};
 for(const t of [undefined,player,captain,referee,forgedClaim,stale])await denied(match,args,t);
 const a=await success(match,args,manager);assert.equal(a.revision,1);
-const old=await rpc(match,args,manager2);assert.ok([400,409].includes(old.status),JSON.stringify(old));
+const old=await rpc(match,args,manager2);assert.equal(old.status,409,JSON.stringify(old));assert.equal(old.body.code,'PT409');console.log('PASS stale manager revision returns HTTP 409 promptly');
 const result=await success(match,{op:'assign',args:{...args.args,expectedRevision:1}},manager2);assert.equal(result.revision,2);
 const appealName='league_season2_match_appeal_v2',appealArgs={seasonId:'s2',fixtureId:'m1',expectedMatchRevision:5,requestKey:randomUUID(),category:'result',body:'SYNTHETIC PRIVATE APPEAL'};
 const ap=await success(appealName,{op:'submit',args:appealArgs},player);assert.equal(ap.revision,0);assert.deepEqual(await success(appealName,{op:'submit',args:appealArgs},player),ap);
@@ -43,7 +43,7 @@ const refereeAppeals=await success(account,{role_arg:'referee'},referee);assert.
 const reply={seasonId:'s2',appealId:ap.appeal_id,expectedRevision:0,expectedMatchRevision:5,reason:'Synthetic neutral referee response'};
 await denied(appealName,{op:'reply',args:reply},captain);assert.equal((await success(appealName,{op:'reply',args:reply},referee)).revision,1);
 const decision={...reply,expectedRevision:1,decision:'approved',reason:'Synthetic manager verified review'};assert.equal((await success(appealName,{op:'decide',args:decision},manager)).revision,2);
-const conflict=await rpc(appealName,{op:'decide',args:decision},manager2);assert.ok([400,409].includes(conflict.status));
+const conflict=await rpc(appealName,{op:'decide',args:decision},manager2);assert.equal(conflict.status,409,JSON.stringify(conflict));assert.equal(conflict.body.code,'PT409');
 const owner=await success(account,{role_arg:'player'},player);assert.equal(owner.normalized_appeals[0].status,'approved');assert.equal(owner.fixtures.find(x=>x.id==='m1').home_score,1);
 console.log('PASS normalized appeal actual HTTP owner/referee/manager privacy and optimistic stale review; official score unchanged.');
 console.log('PASS native PostgreSQL + PostgREST JWT guest/player/captain/referee/two-manager role scope, guest/public view, session revocation, forged metadata/signatures, roster privacy and stale manager revision. Synthetic identities only; NOT GoTrue/hosted Supabase certification.');

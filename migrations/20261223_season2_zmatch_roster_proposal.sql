@@ -163,14 +163,14 @@ begin
  select * into m from league_seasons.match_v2 v where v.season_id=sid and v.fixture_id=fid for update;
  if not found or tid is null or tid not in (m.home_team_id,m.away_team_id) then raise exception 'Participating team required' using errcode='42501';end if;
  if m.status<>'scheduled' or m.match_date<(now() at time zone 'Asia/Tehran')::date then raise exception 'Lineup locked after kickoff' using errcode='22023';end if;
- if coalesce(args->>'expectedRevision','')!~'^(0|[1-9][0-9]{0,15})$' then raise exception 'Expected revision required' using errcode='40001';end if;
+ if coalesce(args->>'expectedRevision','')!~'^(0|[1-9][0-9]{0,15})$' then raise exception 'Expected revision required' using errcode='PT409';end if;
  expected:=(args->>'expectedRevision')::bigint;
  select * into r from league_seasons.match_team_state_v2 x where x.season_id=sid and x.fixture_id=fid and x.team_id=tid for update;
  if not found then
-  if expected<>0 then raise exception 'Roster revision conflict' using errcode='40001';end if;
+  if expected<>0 then raise exception 'Roster revision conflict' using errcode='PT409';end if;
   insert into league_seasons.match_team_state_v2(season_id,fixture_id,team_id,updated_by) values(sid,fid,tid,who) returning * into r;
  end if;
- if expected is distinct from r.revision then raise exception 'Roster revision conflict' using errcode='40001';end if;
+ if expected is distinct from r.revision then raise exception 'Roster revision conflict' using errcode='PT409';end if;
  old_record:=to_jsonb(r);
  if op in ('eligibility','attendance') then
   if pid is null or not exists(select 1 from league_seasons.season_roster x where x.season_id=sid and x.team_id=tid and x.player_id=pid) then raise exception 'Player outside own season team' using errcode='22023';end if;

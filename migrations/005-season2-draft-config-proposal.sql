@@ -43,7 +43,7 @@ begin
    rev:=(args->>'expectedRevision')::bigint;
    if rev is null then raise exception 'Expected revision required'; end if;
    select * into rec from league_seasons.draft_config where season_id=sid for update;
-   if not found or rec.revision<>rev then raise exception 'Draft revision conflict' using errcode='40001'; end if;
+   if not found or rec.revision<>rev then raise exception 'Draft revision conflict' using errcode='PT409'; end if;
    if op='update' then
      if rec.status<>'draft' then raise exception 'Return to draft before editing'; end if;
      ttl:=btrim(coalesce(args->>'title',rec.title));roster:=coalesce(args->'teams',rec.teams);
