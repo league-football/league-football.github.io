@@ -12,6 +12,7 @@ function validate(input){
  const ids=new Set(),captains=new Set(),members=new Set();
  for(const team of input.teams){
   ensure(team&&typeof team.id==='string'&&team.id.trim(),'Invalid team id');
+  ensure(typeof team.captainId==='string'||team.captainId===null||team.captainId===undefined,'Invalid captain');
   ensure(!ids.has(team.id),'Duplicate team');ids.add(team.id);
   ensure(Array.isArray(team.playerIds),'Invalid roster');
   for(const player of team.playerIds){ensure(typeof player==='string'&&player.trim(),'Invalid player');ensure(!members.has(player),'Player assigned twice');members.add(player)}
