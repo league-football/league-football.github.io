@@ -8,14 +8,14 @@ function jwt(i,admin=false,overrides={},sign=secret){
  const content=b64({alg:'HS256',typ:'JWT'})+'.'+b64({role:'authenticated',sub:uid(i),session_id:sid(i),app_metadata:{league_admin:admin},exp:Math.floor(Date.now()/1000)+3600,...overrides});
  return content+'.'+createHmac('sha256',sign).update(content).digest('base64url');
 }
-const manager=jwt(1,true),manager2=jwt(5,true),player=jwt(2),captain=jwt(3),referee=jwt(4),expired=jwt(1,true,{exp:Math.floor(Date.now()/1000)-5}),invalid=jwt(1,true,{},'incorrect-secret'),stale=jwt(1,true,{session_id:'10000000-0000-0000-0000-000000000099'}),foreignSession=jwt(1,true,{session_id:sid(5)}),forgedUser=jwt(2,false,{user_metadata:{league_admin:true}}),forgedClaim=jwt(2,true),missingClaim=jwt(1,false);
+const manager=jwt(1,true),manager2=jwt(5,true),player=jwt(2),captain=jwt(3),referee=jwt(4),expired=jwt(1,true,{exp:Math.floor(Date.now()/1000)-300}),invalid=jwt(1,true,{},'incorrect-secret'),stale=jwt(1,true,{session_id:'10000000-0000-0000-0000-000000000099'}),foreignSession=jwt(1,true,{session_id:sid(5)}),forgedUser=jwt(2,false,{user_metadata:{league_admin:true}}),forgedClaim=jwt(2,true),missingClaim=jwt(1,false);
 async function rpc(name,args={},token){const response=await fetch(origin+'/rpc/'+name,{method:'POST',headers:{'content-type':'application/json',...(token?{authorization:'Bearer '+token}:{})},body:JSON.stringify(args)});return {status:response.status,body:await response.json()};}
 const success=async(name,args,t)=>{const r=await rpc(name,args,t);assert.equal(r.status,200,JSON.stringify(r));return r.body;};
-const denied=async(name,args,t)=>{const r=await rpc(name,args,t);assert.ok([401,403].includes(r.status),name+': '+JSON.stringify(r));};
+const denied=async(name,args,t,label=name)=>{const r=await rpc(name,args,t);assert.ok([401,403].includes(r.status),label+': '+JSON.stringify(r));};
 let ready=false;for(let i=0;i<60;i++){try{const r=await fetch(origin+'/');if(r.ok){ready=true;break}}catch{}await new Promise(r=>setTimeout(r,500))}assert.ok(ready,'PostgREST readiness');
 const view='league_season_core_view',catalog='league_season_core_catalog',account='league_season2_account_view_v1',roster='league_match_roster_v2_view';
 assert.equal((await success(view,{},null)).id,'s2');
-for(const t of [undefined,player,captain,referee,expired,invalid,stale,foreignSession,forgedUser,forgedClaim,missingClaim,jwt(6)])await denied(catalog,{},t);
+for(const [label,t] of [['anonymous',undefined],['player',player],['captain',captain],['referee',referee],['JWT expired beyond clock tolerance',expired],['invalid signature',invalid],['stale session',stale],['foreign session',foreignSession],['forged user metadata',forgedUser],['forged admin claim',forgedClaim],['missing admin claim',missingClaim],['expired account session',jwt(6)]])await denied(catalog,{},t,label);
 assert.equal((await success(catalog,{},manager)).current.id,'s2');
 assert.equal((await success(catalog,{},manager2)).current.id,'s2');
 await denied(account,{role_arg:'player'},undefined);await denied(account,{role_arg:'admin'},player);
