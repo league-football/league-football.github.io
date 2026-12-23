@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>پیش‌نمایش آزمایشی فصل جدید لیگ</title>
+<style>
+:root{color-scheme:dark;font-family:Tahoma,Arial,sans-serif;background:#081b36;color:#f6f8ff}*{box-sizing:border-box}body{margin:0;padding:24px;line-height:1.7}main{max-width:1080px;margin:auto}h1{font-size:clamp(1.3rem,4vw,2rem);margin:.4em 0}h2{font-size:1.1rem}header,.panel{background:#102d52;border:1px solid #456b9c;border-radius:15px;padding:18px;margin:12px 0}.warn{background:#5b3715;color:#fff4d4;border-radius:8px;padding:12px;font-weight:bold}.controls{display:flex;flex-wrap:wrap;gap:12px;align-items:end}label{display:grid;gap:5px}select,button{background:#f4f8ff;color:#081b36;border:0;border-radius:9px;padding:10px;font-size:1rem;min-height:44px}button{cursor:pointer}button:focus-visible,select:focus-visible{outline:3px solid #f5bf51}table{border-collapse:collapse;width:100%;min-width:500px}th,td{border-bottom:1px solid #4d678a;text-align:right;padding:10px}th{color:#f7d17c}.scroll{overflow-x:auto}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px}.muted{color:#bfd1e7}.tag{display:inline-block;border-radius:8px;padding:2px 9px;background:#244d7c}ul{padding-right:22px}@media(max-width:420px){body{padding:10px}header,.panel{padding:12px}}
+</style></head><body><main>
+<header><div class="warn">محیط نمایشی با داده‌های ساختگی — بدون اتصال به پایگاه داده و بدون امکان انتشار یا فعال‌سازی فصل</div><h1>پیش‌نمایش فصل جدید لیگ فوتبال</h1><p class="muted">برای بازبینی طراحی و محاسبات ۵ و ۶ تیمی توسط مدیر. این صفحه داده واقعی هیچ دانش‌آموزی را نمایش نمی‌دهد.</p></header>
+<section class="panel controls"><label>تعداد تیم‌ها<select id="teamCount"><option value="5">۵ تیم</option><option value="6">۶ تیم</option></select></label><label>نمایش نقش<select id="role"><option value="guest">مهمان</option><option value="player">بازیکن</option><option value="captain">کاپیتان</option><option value="referee">داور</option><option value="manager">مدیر (نمایشی)</option></select></label><button id="reset">بازنشانی داده‌های ساختگی</button></section>
+<div class="grid"><section class="panel"><h2>وضعیت فصل</h2><p id="seasonStatus"></p><p id="roleInfo" class="muted"></p></section><section class="panel"><h2>محدودیت انتشار</h2><p id="releaseStatus"></p></section></div>
+<section class="panel"><h2>جدول لیگ — فقط نتایج رسمی ساختگی</h2><div class="scroll"><table><thead><tr><th>تیم</th><th>بازی</th><th>برد</th><th>مساوی</th><th>باخت</th><th>تفاضل</th><th>امتیاز</th></tr></thead><tbody id="standings"></tbody></table></div></section>
+<div class="grid"><section class="panel"><h2>فرم اخیر تیم اول</h2><p id="recent"></p></section><section class="panel"><h2>جام حذفی</h2><p id="knockout"></p></section><section class="panel"><h2>اخبار فصل</h2><ul id="news"></ul></section><section class="panel"><h2>اعلان‌های نقش انتخابی</h2><ul id="notifications"></ul></section></div>
+</main><script src="../../league-season-draft.js"></script><script src="../../league-season-views.js"></script><script src="../../league-knockout.js"></script><script src="../../league-notices.js"></script><script src="../../league-release-gate.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+function render(){
+ const count=Number($('teamCount').value),role=$('role').value,teams=Array.from({length:count},(_,i)=>({id:'team'+(i+1),name:'تیم آزمایشی '+(i+1),playerIds:['sample'+i],captainId:'sample'+i}));
+ const season={id:'synthetic-season',title:'فصل نمایشی',status:'draft',initialPoints:0,initialBudget:10,teams};
+ LeagueSeasonDraft.validate(season);
+ const games=[{id:'sample-game-1',seasonId:season.id,competition:'league',home:'team1',away:'team2',homeScore:2,awayScore:1,status:'played',official:true,date:'2026-12-01'},{id:'sample-game-2',seasonId:season.id,competition:'league',home:'team3',away:'team4',homeScore:0,awayScore:0,status:'played',official:true,date:'2026-12-02'}];
+ const standings=LeagueSeasonViews.standings(games,season.id,teams.map(t=>t.id));
+ $('standings').replaceChildren(...standings.map(x=>{const tr=document.createElement('tr');[teams.find(t=>t.id===x.teamId).name,x.played,x.won,x.drawn,x.lost,x.goalsFor-x.goalsAgainst,x.points].forEach(value=>{const td=document.createElement('td');td.textContent=value;tr.append(td)});return tr}));
+ $('recent').textContent=LeagueSeasonViews.recent(games,season.id,'team1','league').map(x=>x.result+' ('+x.goalsFor+'–'+x.goalsAgainst+')').join('، ')||'بدون بازی رسمی';
+ const bracket=LeagueKnockout.firstRound(teams.map(t=>t.id));$('knockout').textContent=bracket.byes+' تیم استراحت، '+bracket.entries.filter(x=>!x.bye).length+' مسابقه در دور اول';
+ $('seasonStatus').textContent='پیش‌نویس؛ فعال‌سازی غیرفعال است. '+count+' تیم ساختگی.';
+ $('roleInfo').textContent='نقش '+({guest:'مهمان',player:'بازیکن',captain:'کاپیتان',referee:'داور',manager:'مدیر'}[role])+' صرفاً برای نمایش است؛ این صفحه هیچ مجوز واقعی نمی‌دهد.';
+ const gate=LeagueReleaseGate.evaluate({});$('releaseStatus').textContent=gate.allowed?'آماده انتشار':'انتشار مسدود: '+gate.pending.length+' مورد بدون تأیید کامل و '+gate.missing.length+' کنترل نهایی';
+ const notices=LeagueNotices.news([{id:'n1',seasonId:season.id,title:'خبر نمونه فصل جدید',body:'خبر ساختگی',status:'published',publishedAt:'2026-12-01'}],season.id,'2026-12-23');
+ $('news').replaceChildren(...notices.map(x=>{const li=document.createElement('li');li.textContent=x.title;return li}));
+ const events=[{id:'all1',audience:'all',type:'fixture',publicTitle:'برنامه آزمایشی'},{id:'mgr1',audience:'manager',type:'review',publicTitle:'درخواست بررسی ساختگی'},{id:'team1',audience:'team',teamId:'team1',type:'match',publicTitle:'خبر تیم آزمایشی'}];
+ const visible=LeagueNotices.notifications(events,{id:'sample',teamIds:['player','captain'].includes(role)?['team1']:[],verifiedManager:role==='manager'});
+ $('notifications').replaceChildren(...visible.map(x=>{const li=document.createElement('li');li.textContent=x.title;return li}));
+}
+$('teamCount').addEventListener('change',render);$('role').addEventListener('change',render);$('reset').addEventListener('click',()=>{$('teamCount').value='5';$('role').value='guest';render()});render();
+</script></body></html>
