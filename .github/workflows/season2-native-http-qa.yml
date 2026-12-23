@@ -41,7 +41,19 @@ jobs:
             -e PGRST_JWT_SECRET \
             -e PGRST_SERVER_HOST=127.0.0.1 \
             postgrest/postgrest:v12.2.3
-      - run: node tests/season2-postgrest-http.mjs
+      - name: Run HTTP role and security assertions
+        shell: bash
+        run: |
+          set +e
+          node tests/season2-postgrest-http.mjs > /tmp/season2-http-report.txt 2>&1
+          result=$?
+          cat /tmp/season2-http-report.txt
+          { echo '### Synthetic HTTP assertions'; echo '```text'; tail -n 40 /tmp/season2-http-report.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$result" -ne 0 ]; then
+            diagnostic=$(tail -n 30 /tmp/season2-http-report.txt | tr '\n' ' ' | cut -c1-1600)
+            echo "::error title=Synthetic HTTP assertion failed::$diagnostic"
+          fi
+          exit "$result"
       - name: Restore full synthetic QA database into separate database
         run: |
           set -euo pipefail
