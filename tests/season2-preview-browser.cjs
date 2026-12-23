@@ -12,6 +12,9 @@ const server=spawn('python3',['-m','http.server','8732','--bind','127.0.0.1'],{c
   assert.equal(await page.locator('#standings tr').count(),teams);
   assert.match(await page.locator('#seasonStatus').innerText(),new RegExp(teams+' تیم'));
   assert.match(await page.locator('#releaseStatus').innerText(),/انتشار مسدود/);
+  assert.match(await page.locator('#lifecycle').innerText(),/فعال‌سازی/);
+  assert.match(await page.locator('#contractState').innerText(),/expiring/);
+  assert.match(await page.locator('#reportState').innerText(),/submitted/);
   await page.locator('#role').selectOption('manager');
   assert.equal(await page.locator('#notifications li').count(),2);
   await page.locator('#role').selectOption('guest');
