@@ -3,7 +3,7 @@
 'use strict';
 const arr=v=>Array.isArray(v)?v:[];
 const validScore=v=>Number.isSafeInteger(v)&&v>=0;
-const official=m=>m&&m.status==='played'&&m.official===true&&validScore(m.homeScore)&&validScore(m.awayScore);
+const official=m=>m&&(m.status==='played'||m.status==='approved')&&m.official===true&&validScore(m.homeScore)&&validScore(m.awayScore);
 const scoped=(rows,seasonId)=>arr(rows).filter(x=>x&&x.seasonId===seasonId);
 function fixtures(rows,seasonId,competition){
  const byId=new Map();
