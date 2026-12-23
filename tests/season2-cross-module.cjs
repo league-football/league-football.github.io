@@ -1,8 +1,13 @@
 const assert=require('node:assert/strict');
+const Notices=require('../league-notices.js'),Contracts=require('../league-contract-status.js'),Knockout=require('../league-knockout.js'),Appeals=require('../league-appeals.js'),Roster=require('../league-draft-roster.js');
 const Draft=require('../league-season-draft.js'),Ref=require('../league-referee-assignments.js'),Bulk=require('../league-bulk-fixtures.js'),Match=require('../league-match-lifecycle.js'),Views=require('../league-season-views.js'),Stats=require('../league-player-stats.js'),Team=require('../league-team-profile.js'),Awards=require('../league-weekly-awards.js');
 for(const n of [5,6]){
  const teams=Array.from({length:n},(_,i)=>({id:'t'+i,name:'Team '+i,seasonId:'s2',playerIds:['p'+i],captainId:'p'+i}));
  const season={id:'s2',title:'Synthetic season',status:'draft',teams,initialPoints:0,initialBudget:10};
+ const editable={...season,revision:0};
+ const roster=Roster.edit(editable,{type:'assign',teamId:'t0',playerId:'extra',expectedRevision:0,verifiedManager:true});
+ assert.equal(roster.teams[0].playerIds.includes('extra'),true);
+ assert.equal(season.teams[0].playerIds.includes('extra'),false);
  const ready=Draft.transition(season,'ready');
  assert.throws(()=>Draft.transition(ready,'active'),/gate/);
  const active=Draft.transition(ready,'active',{managerApproved:true,testsPassed:true,backupVerified:true});
@@ -21,6 +26,18 @@ for(const n of [5,6]){
  assert.equal(stat[0].goals,1);
  const profile=Team.project(teams[0],'s2',[m],table,[{seasonId:'s2',teamId:'t0',playerId:'p0',public:true}]);
  assert.equal(profile.played,1);
+ assert.equal(Contracts.dueAlerts([],undefined,()=>null).length,0);
+ assert.equal(Contracts.evaluate({status:'signed',seasonId:'s2',duration:'fixed',endDate:'2026-12-26'},{today:'2026-12-25',warningDays:3}).status,'expiring');
+ const notifications=[{id:'secret',type:'appeal',audience:'person',personId:'p0',publicTitle:'Private'},{id:'staff',type:'report',audience:'manager',publicTitle:'Staff'}];
+ assert.deepEqual(Notices.notifications(notifications,null),[]);
+ assert.deepEqual(Notices.notifications(notifications,{id:'p1'}),[]);
+ assert.equal(Notices.notifications(notifications,{id:'p0'}).length,1);
+ assert.equal(Notices.notifications(notifications,{id:'admin',verifiedManager:true}).length,1);
+ const appeal=Appeals.submit({id:'a'+n,ownerId:'p0',seasonId:'s2',matchId:'m1',type:'result',text:'Please review'},{viewerId:'p0',match:m});
+ assert.equal(Appeals.view(appeal,{viewerId:'p1'}),null);
+ assert.equal(Appeals.view(appeal,{viewerId:'p0'}).status,'pending');
+ assert.equal(Knockout.winner({...m,competition:'cup'}),'t0');
+ assert.equal(Knockout.winner({...m,home:'t0',away:'t0'}),null);
  const award={seasonId:'s2',week:1,status:'draft',revision:0,lineup:[{playerId:'p0',position:'FW'}],bestPlayerId:'p0'};
  assert.equal(Awards.publicView(award),null);
  assert.equal(Awards.publicView(Awards.approve(award,['p0'],{verifiedManager:true,expectedRevision:0})).bestPlayerId,'p0');
