@@ -14,6 +14,7 @@ function validate(input){
   ensure(team&&typeof team.id==='string'&&team.id.trim(),'Invalid team id');
   ensure(typeof team.captainId==='string'||team.captainId===null||team.captainId===undefined,'Invalid captain');
   ensure(!ids.has(team.id),'Duplicate team');ids.add(team.id);
+  ensure(typeof team.name==='string'&&team.name.trim().length>0&&team.name.trim().length<=80,'Invalid team name');
   ensure(Array.isArray(team.playerIds),'Invalid roster');
   for(const player of team.playerIds){ensure(typeof player==='string'&&player.trim(),'Invalid player');ensure(!members.has(player),'Player assigned twice');members.add(player)}
   if(team.captainId!==null&&team.captainId!==undefined){ensure(team.playerIds.includes(team.captainId),'Captain not on roster');ensure(!captains.has(team.captainId),'Captain assigned twice');captains.add(team.captainId)}
