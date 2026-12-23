@@ -25,6 +25,7 @@ function transition(season,next,{managerApproved=false,testsPassed=false,backupV
  validate(season);ensure(allowed[season.status].includes(next),'Invalid season transition');
  if(next==='ready')ensure(season.teams.every(t=>t.playerIds.length>0&&t.captainId),'Missing roster or captain');
  if(next==='active')ensure(managerApproved&&testsPassed&&backupVerified,'Activation gate not met');
+ if(next==='paused')ensure(managerApproved,'Pause gate not met');
  if(next==='closed')ensure(managerApproved,'Closure gate not met');
  if(next==='archived')ensure(managerApproved&&backupVerified,'Archive gate not met');
  return {...season,status:next,teams:season.teams.map(t=>({...t,playerIds:[...t.playerIds]}))};
