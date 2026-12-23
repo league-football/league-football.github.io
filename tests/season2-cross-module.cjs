@@ -7,7 +7,7 @@ for(const n of [5,6]){
  assert.throws(()=>Draft.transition(ready,'active'),/gate/);
  const active=Draft.transition(ready,'active',{managerApproved:true,testsPassed:true,backupVerified:true});
  assert.equal(active.teams.length,n);
- const fixtures=[{id:'m1',seasonId:'s2',date:'2026-12-25',slot:1,home:'t0',away:'t1',status:'scheduled',revision:0,homeScore:2,awayScore:1},
+ const fixtures=[{id:'m1',seasonId:'s2',competition:'league',date:'2026-12-25',slot:1,home:'t0',away:'t1',status:'scheduled',revision:0,homeScore:2,awayScore:1},
  {id:'m2',seasonId:'s2',date:'2026-12-25',slot:2,home:'t2',away:'t3',status:'scheduled',revision:0}];
  const refs=[{id:'r1',seasonId:'s2',approved:true,active:true,teamIds:[]},{id:'r2',seasonId:'s2',approved:true,active:true,teamIds:['t0']}];
  const assignment=Ref.suggest(fixtures,refs);assert.equal(assignment.length,2);
