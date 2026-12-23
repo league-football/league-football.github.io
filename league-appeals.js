@@ -17,7 +17,7 @@ function decide(appeal,next,{verifiedManager=false,expectedRevision,reason}={}){
 }
 function view(appeal,{viewerId,verifiedManager=false}={}){
  if(!appeal)return null;
- if(verifiedManager||viewerId===appeal.ownerId)return {...appeal};
+ if(verifiedManager||viewerId===appeal.ownerId)return {...appeal,decision:appeal.decision?{...appeal.decision}:null};
  return null;
 }
 return Object.freeze({submit,decide,view});
