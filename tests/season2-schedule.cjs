@@ -17,4 +17,5 @@ for(let seed=0;seed<100;seed++){
  check(S.validateAddition({teams:t,existing,match:{...existing[0]}}));
 }
 assert.throws(()=>S.plan({teams:['x','x'],slots:[],seed:1}));assert.throws(()=>S.plan({teams:teams(5),slots:[{date:'2027-02-30',slot:2}],seed:1}));assert.throws(()=>S.plan({teams:teams(5),slots:[...slots(1),slots(1)[0]],seed:1}));
+for(const slot of [1,6,0,20]){assert.throws(()=>S.validateAddition({teams:teams(5),match:{date:'2027-01-02',slot,home:'team-1',away:'team-2',status:'scheduled'}}),/زنگ نامعتبر/);assert.throws(()=>S.plan({teams:teams(5),slots:[{date:'2027-01-02',slot}],seed:1}),/زنگ نامعتبر/)}
 console.log('PASS M01 1000 seeds each for 5 and 6 teams; 300 alternate team-count scenarios; 100 existing-game/holiday scenarios; '+cases+' assertions');
