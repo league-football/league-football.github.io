@@ -17,3 +17,4 @@ jobs:
       - run: node tests/season2-schedule.cjs
       - run: node tests/season2-views.cjs
       - run: node tests/season2-contract-status.cjs
+      - run: node tests/season2-release-gate.cjs
