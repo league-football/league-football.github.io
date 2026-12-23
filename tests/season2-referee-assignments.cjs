@@ -1,0 +1,10 @@
+const assert=require('node:assert/strict'),R=require('../league-referee-assignments.js');
+const match=(id,slot,home,away)=>({id,seasonId:'s2',date:'2026-12-25',slot,home,away,status:'scheduled'});
+const refs=[{id:'r1',seasonId:'s2',approved:true,active:true,teamIds:['a']},{id:'r2',seasonId:'s2',approved:true,active:true,teamIds:[]},{id:'r3',seasonId:'s2',approved:false,active:true,teamIds:[]}];
+assert.equal(R.eligible(refs[0],match('m1',1,'a','b'),[]),false);
+assert.equal(R.eligible(refs[2],match('m1',1,'a','b'),[]),false);
+assert.equal(R.eligible(refs[1],match('m1',1,'a','b'),[]),true);
+const out=R.suggest([match('m1',1,'a','b'),match('m2',1,'c','d'),match('m3',2,'a','c')],refs);
+assert.equal(out[0].refereeId,'r2');assert.equal(out[1].reason,'no-eligible-referee');assert.equal(out[2].refereeId,'r2');
+assert.equal(R.suggest([match('m1',1,'a','b')],[{...refs[1],suspended:true}])[0].refereeId,null);
+console.log('PASS referee eligibility, team conflict, concurrency, shortage');
