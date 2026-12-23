@@ -49,7 +49,8 @@ def build(name,width,port):
     for f in R.iterdir():
         if f.is_file() and (f.name in ('index.html','recovery.html','offline-sw.js','calls.js','calls.css','news-pins.js','news-pins.css','referee-news-status.js') or f.name.startswith(('league-','manifest'))):
             shutil.copy2(f,dest/f.name)
-    for d in ['account','assistant','archive-1405','assets']:shutil.copytree(R/d,dest/d)
+    for d in ['account','assistant','archive-1405','assets','season2-lab']:shutil.copytree(R/d,dest/d)
+    shutil.copy2(R/'season2-lab.js',dest/'season2-lab.js')
     # Client-only local demo. The actual UI source is preserved, including all route renderers.
     shutil.copy2(R/'tests/league-preview-mock.js',dest/'preview-mock.js')
     for f in [dest/'index.html',dest/'account/index.html',dest/'assistant/index.html',dest/'recovery.html']:
