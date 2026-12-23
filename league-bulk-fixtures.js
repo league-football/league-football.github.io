@@ -2,9 +2,10 @@
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.LeagueBulkFixtures=api})(typeof globalThis==='object'?globalThis:this,function(){
 'use strict';
 function ensure(ok,message){if(!ok)throw Error(message)}
+function validDate(v){if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v))return false;const d=new Date(v+'T12:00:00Z');return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===v}
 function preview(fixtures,{seasonId,from,to,action,reason}={}){
  ensure(typeof seasonId==='string'&&seasonId,'Season required');
- ensure(/^\d{4}-\d{2}-\d{2}$/.test(from||'')&&/^\d{4}-\d{2}-\d{2}$/.test(to||'')&&from<=to,'Invalid date range');
+ ensure(validDate(from)&&validDate(to)&&from<=to,'Invalid date range');
  ensure(['postponed','cancelled'].includes(action),'Invalid action');
  ensure(typeof reason==='string'&&reason.trim().length>=5,'Official reason required');
  const selected=(Array.isArray(fixtures)?fixtures:[]).filter(m=>m.seasonId===seasonId&&m.date>=from&&m.date<=to);
