@@ -12,8 +12,8 @@ function news(rows,seasonId,now){
 function notifications(events,viewer){
  const out=[],seen=new Set();
  for(const e of Array.isArray(events)?events:[]){
-  if(!e||!e.id||seen.has(e.id)||viewer.disabledTypes?.includes(e.type))continue;
-  if(e.audience==='person'&&e.personId!==viewer.id)continue;
+  if(!e||!e.id||seen.has(e.id)||!viewer||viewer.disabledTypes?.includes(e.type))continue;
+  if(e.audience==='person'&&(!viewer.id||e.personId!==viewer.id))continue;
   if(e.audience==='team'&&!viewer.teamIds?.includes(e.teamId))continue;
   if(e.audience==='manager'&&!viewer.verifiedManager)continue;
   if(!['all','person','team','manager'].includes(e.audience))continue;
