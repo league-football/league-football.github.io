@@ -1,0 +1,24 @@
+const {spawn}=require('node:child_process'),path=require('node:path'),assert=require('node:assert/strict'),{chromium}=require('playwright');
+const origin='http://127.0.0.1:8734',server=spawn('python3',[path.resolve('qa-preview/league-preview-mobile/start.py'),'8734','--no-browser'],{stdio:'ignore'});let browser;
+(async()=>{for(let i=0;i<60;i++){try{if((await fetch(origin)).ok)break}catch{}await new Promise(r=>setTimeout(r,200))}
+ browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ let metrics=[];
+ for(const [width,count,role] of [[320,5,'public'],[390,6,'player'],[768,5,'captain'],[1440,6,'manager'],[390,6,'referee'],[1440,5,'manager2']]){
+ const ctx=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block'}),p=await ctx.newPage(),outbound=[],errors=[],missing=[];p.on('pageerror',e=>errors.push(String(e)));p.on('response',r=>{if(r.status()>=400&&r.url().startsWith(origin))missing.push(r.status()+' '+r.url())});await p.route('**/*',r=>{if(new URL(r.request().url()).origin!==origin){outbound.push(r.request().url());return r.abort()}return r.continue()});
+ const t=Date.now();await p.goto(origin+'/?demoRole='+role+'&demoTeams='+count+'#dashboard');await p.locator('#experience-dashboard .experience-status[data-status=active]').waitFor({timeout:30000});const cold=Date.now()-t;
+ assert.equal(await p.locator('.experience-standings li').count(),count);assert.ok(await p.locator('#experience-dashboard').isVisible());assert.ok(await p.locator('#experience-status-strip').isVisible());
+ assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+3),'dashboard overflow '+width);
+ await p.evaluate(()=>{location.hash='notices'});await p.locator('#noticesPage.active').waitFor();
+ if(role==='public')assert.ok(await p.locator('#experience-private-notices').isHidden());else{
+  const host=p.locator('#experience-private-notices');await host.locator('.experience-settings').waitFor({timeout:15000});assert.equal(await host.locator('.experience-notice-row').count(),1);
+  await host.getByRole('button',{name:'علامت خوانده‌شده'}).click();await host.getByRole('button',{name:'خوانده شد',exact:true}).waitFor();await host.locator('input[type=checkbox]').first().uncheck();await host.getByRole('button',{name:'ذخیره تنظیمات حساب'}).click();await p.waitForFunction(()=>!document.querySelector('#experience-private-notices input[type=checkbox]').checked&&!document.querySelector('#experience-private-notices form button').disabled);assert.equal(await host.locator('.experience-notice-row').count(),0);
+  await p.locator('#noticePreference').selectOption('off');await p.waitForFunction(()=>window.LeagueExperience.publicSettings()?.publicMode==='off');assert.equal(await p.locator('#noticeList .notice-entry').count(),0);await p.locator('#noticePreference').selectOption('all');await p.waitForFunction(()=>window.LeagueExperience.publicSettings()?.publicMode==='all');await p.locator('#noticeReadAll').click();await p.waitForFunction(()=>window.LeagueExperience.publicSettings()?.publicReadIds?.length===2);assert.equal(await p.locator('#noticeList .notice-entry i').count(),0);
+ }
+ assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+3),'notices overflow '+width);
+ await p.evaluate(()=>{location.hash='dashboard'});await p.waitForFunction(()=>document.querySelector('#dashboardPage').classList.contains('active'));const q=Date.now();await p.reload();await p.locator('#experience-dashboard .experience-status[data-status=active]').waitFor({timeout:30000});const warm=Date.now()-q;
+ if(role==='manager'){for(const status of ['closed','ready','paused','unknown']){await p.evaluate(({count,status})=>{localStorage.setItem('league-qa-demo-v2:'+count+':experience-status',JSON.stringify(status));window.LeagueExperience.refresh(true)}, {count,status});await p.locator('#experience-dashboard .experience-status[data-status='+status+']').waitFor({timeout:15000});assert.equal(await p.locator('.experience-standings li').count(),0);assert.ok(await p.locator('#dashboardSeasonCard').isHidden());assert.ok(await p.locator('#dashboardPage').evaluate(e=>e.classList.contains('experience-not-current')))}}
+ const resourceCount=await p.evaluate(()=>performance.getEntriesByType('resource').length);metrics.push({width,count,role,coldMs:cold,warmMs:warm,resourceCount});
+ assert.deepEqual(errors,[]);assert.deepEqual(missing,[]);assert.deepEqual(outbound,[]);await ctx.close();console.log('PASS actual synthetic experience UI',role,count,'teams',width);
+ }
+ console.log('LOCAL TIMING (synthetic server, wall clock through authoritative dashboard readiness)',JSON.stringify(metrics));
+})().catch(e=>{console.error(e);process.exitCode=1}).finally(async()=>{if(browser)await browser.close();server.kill()});

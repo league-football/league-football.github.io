@@ -8,7 +8,7 @@ function change(match,next,{verifiedManager=false,assignedReferee=false,expected
  if(!verifiedManager&&!(assignedReferee&&((match.status==='scheduled'&&next==='in_progress')||(match.status==='in_progress'&&next==='pending_review'))))throw Error('Unauthorized transition');
  if(['postponed','cancelled'].includes(next)&&(!verifiedManager||typeof reason!=='string'||reason.trim().length<5))throw Error('Official reason required');
  if(next==='approved'&&(!verifiedManager||!Number.isSafeInteger(match.homeScore)||!Number.isSafeInteger(match.awayScore)||match.homeScore<0||match.awayScore<0))throw Error('Approved result required');
- return {...match,status:next,official:next==='approved',revision:match.revision+1,changeReason:reason||null};
+ return {...match,status:next,official:next==='approved',revision:match.revision+1,changeReason:reason||null,...(['postponed','cancelled'].includes(next)?{homeScore:null,awayScore:null}: {})};
 }
 return Object.freeze({change});
 });

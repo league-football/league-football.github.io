@@ -44,6 +44,42 @@
   const ops=()=>({admin:isAdmin(),referee:refActive(),captain_team:isCaptain(),fixtures:fixtures.map(f=>({...f,can_report:refActive()&&f.home!==profile().team&&f.away!==profile().team})),players,referees:[{id:'demo-referee',user_id:'demo-referee',label:'داور نمونه',active:true}],assignments:[],eligibility:[],attendance:[],lineups:[],reports:[],appeals:[]});
   const market=()=>({admin:isAdmin(),captain_team:isCaptain(),listings:[],managed_listings:[],requests:[],events:[],unread:0,published:true});
   const account=()=>({admin:isAdmin(),linked:!isAdmin(),captain_team:isCaptain(),profile:profile(),fixtures,contracts:[],requests:[],teams});
+  // Preview-only season core. Local synthetic records; never production-ready.
+  const coreRecords=()=>read('core-records',{});
+  const coreCurrent=()=>{const l=getState().league;return {id:l.meta.seasonId,title:l.meta.seasonTitle,status:read('experience-status',l.meta.seasonStatus||'unknown'),current:true,revision:null,server_now:new Date().toISOString(),updated_at:'2026-12-01T00:00:00Z',notice_key:'static:season-start-1405',teams:l.teams.map(t=>({id:t.id||t.name,name:t.name})),honors:[]}};
+  const corePublic=(x)=>x&&['draft','ready'].includes(x.status)?null:x?{id:x.id,title:x.title,status:x.status,current:false,revision:x.revision,server_now:new Date().toISOString(),updated_at:null,teams:x.teams.map(t=>({id:t.id,name:t.name,initialBudget:t.initialBudget,initialPoints:t.initialPoints})),honors:[]}:null;
+  const coreTeamValid=(items,ready=false)=>{
+    if(!Array.isArray(items)||items.length>64||ready&&items.length<2)return false;
+    const ids=new Set(),names=new Set(),playersSeen=new Set();
+    for(const t of items){
+      if(!t||!/^[-A-Za-z0-9_]{1,40}$/.test(t.id)||!t.name?.trim()||ids.has(t.id)||names.has(t.name.trim())||!Array.isArray(t.playerIds))return false;
+      ids.add(t.id);names.add(t.name.trim());
+      for(const value of [t.initialBudget,t.initialPoints])if((ready||value!=null)&&(!Number.isSafeInteger(value)||value<0||value>999999999))return false;
+      for(const pid of t.playerIds){if(playersSeen.has(pid)||!players.some(p=>p.id===pid))return false;playersSeen.add(pid);}
+      if((ready||t.captainId!=null)&&!t.playerIds.includes(t.captainId))return false;
+    }return true;
+  };
+  const corePolicyValid=r=>!!r&&r.approved===true&&r.budgetCarryover==='none'&&r.contractCarryover==='reviewed'&&r.suspensionCarryover==='reviewed'&&r.competitionFormat?.trim().length>=3&&Array.isArray(r.tieBreakers)&&r.tieBreakers.length>0&&[r.minRoster,r.championTarget,r.win,r.draw,r.loss].every(Number.isSafeInteger)&&r.minRoster>0&&r.championTarget>0&&[r.win,r.draw,r.loss].every(x=>x>=0)&&Array.isArray(r.allowedSlots)&&r.allowedSlots.length>0&&r.allowedSlots.every(x=>[2,3,4,5].includes(x))&&new Set(r.allowedSlots).size===r.allowedSlots.length&&Array.isArray(r.allowedWeekdays)&&r.allowedWeekdays.length>0&&r.allowedWeekdays.every(x=>Number.isSafeInteger(x)&&x>=0&&x<=6)&&new Set(r.allowedWeekdays).size===r.allowedWeekdays.length&&Array.isArray(r.excludedDates)&&r.excludedDates.every(x=>typeof x==='string'&&/^\\d{4}-\\d{2}-\\d{2}$/.test(x))&&[1,2].includes(r.cupFormat?.legs)&&['allowed','not-allowed'].includes(r.cupFormat?.penaltyPolicy);
+  function coreAct(op,args){
+    if(!isAdmin())return err('manager required');const rows=coreRecords(),id=args.id,x=rows[id];
+    if(op==='view')return x?ok(x):err('unknown season','P0001');
+    const events=read('core-events',{}),key=who()+':'+args.requestKey;
+    if(!args.requestKey||!/^[-A-Za-z0-9_]{1,40}$/.test(id||''))return err('invalid request','P0001');
+    if(events[key])return events[key].op===op&&JSON.stringify(events[key].args)===JSON.stringify(args)&&x?ok(x):err('request key collision','P0001');
+    if(op==='create'){
+      if(x||id===coreCurrent().id||!args.title?.trim()||!args.startDate||!coreTeamValid(args.teams))return err('invalid or duplicate draft','P0001');
+      rows[id]={id,title:args.title,startDate:args.startDate,endDate:args.endDate||null,rules:args.rules||{},teams:args.teams,revision:0,status:'draft'};
+    }else{
+      if(!x||args.expectedRevision!==x.revision)return err('season revision conflict','40001');
+      if(op==='update'){if(x.status!=='draft'||!coreTeamValid(args.teams))return err('invalid draft','P0001');Object.assign(x,{title:args.title,startDate:args.startDate,endDate:args.endDate,rules:args.rules,teams:args.teams});}
+      else if(op==='ready'){if(x.status!=='draft'||!corePolicyValid(x.rules)||!coreTeamValid(x.teams,true)||x.teams.some(t=>t.playerIds.length<x.rules.minRoster))return err('explicit rules, roster, captain and initial values required','P0001');x.status='ready';}
+      else if(op==='draft'){if(x.status!=='ready')return err('invalid transition','P0001');x.status='draft';}
+      else if(op==='activate')return err('Independent release certificate absent or stale; synthetic preview cannot activate a real season','P0001');
+      else return err('synthetic preview: unavailable','P0001');
+      x.revision++;
+    }
+    events[key]={op,args};write('core-records',rows);write('core-events',events);return ok(rows[id]);
+  }
   function dispatch(n,p={}){
     const op=p.op,args=p.args||{};
     switch(n){
@@ -72,6 +108,7 @@
         if(op==='approve'&&!issuer&&args.consent&&row?.status==='pending_verification'){row.status='linked';write('enrollment',rows);return ok({status:'linked'})}
         return err('synthetic authorization required');
       }
+      case 'league_season2_account_view_v1': { const r=p.role_arg; if(!user()||r==='admin'&&!isAdmin()||r==='captain'&&!isCaptain()||r==='player'&&isAdmin())return err('role required'); const t=r==='captain'?isCaptain():r==='player'?profile().team:null; return ok({role:r,season_id:getState().league.meta.seasonId,server_day:day(0),team:t,team_summary:t?squad.find(x=>x.name===t):null,contracts:[],fixtures:t?fixtures.filter(f=>f.home===t||f.away===t):[],referee_active:r==='referee'&&refActive(),reports:[],appeals:[],counts:r==='admin'?{referee_applications:Object.values(applications()).filter(x=>x.status==='pending').length,player_requests:0,reports:0,contracts:0,appeals:0}:r==='captain'?{offers:0}:{}}); }
       case 'league_account_manage_v1':if(!isAdmin())return err('manager required');if(op==='list_referees')return ref('list',args);if(op==='list_players')return ok({items:[]});return err('unsupported');
       case 'league_referee_application_v1':return ref(op,args);
       case 'league_referee_appeal_v1':return ok({items:[],cards:[],fixtures:[]});
@@ -80,11 +117,23 @@
       case 'league_assistant_learning_v1':return ok({items:[]});
       case 'league_contracts_view':return ok({admin:isAdmin(),history:[],offers:[],durations:[3,7,14],contracts:[]});
       case 'league_review_view':return ok({admin:isAdmin(),captain_team:isCaptain(),requests:[]});
+      case 'league_stats_read': { const l=getState().league,sid=l.meta.seasonId;if(p.season_arg!==sid)return err('season unavailable');const teamId=n=>'synthetic-team-'+teams.indexOf(n);return ok({available:true,season:{id:sid,title:l.meta.seasonTitle,current:true,status:read('experience-status',l.meta.seasonStatus)},teams:squad.map(t=>({id:teamId(t.name),seasonId:sid,name:t.name,budget:null,initialBudget:null,initialPoints:null})),players:players.map(x=>({id:x.id,seasonId:sid,name:x.name,teamId:teamId(x.team),position:x.position,public:true})),fixtures:fixtures.map(f=>({...f,seasonId:sid,home:teamId(f.home),away:teamId(f.away),competition:'league',revision:0,official:f.status==='played'})),pointsRule:null,tieBreakers:[],cardsVisible:false,completeFixtureHistory:false,awardPositions:[],awards:[],honors:[],permissions:{manageAwards:false},asOf:new Date().toISOString()}); }
+      case 'league_season_core_view':return ok(!p.id_arg||p.id_arg===coreCurrent().id?coreCurrent():corePublic(coreRecords()[p.id_arg]));
+      case 'league_season_core_catalog':return isAdmin()?ok({snapshotRevision:read('revision',1),current:coreCurrent(),seasons:Object.values(coreRecords()).map(x=>({id:x.id,title:x.title,status:x.status,revision:x.revision})),players:players.map(({id,name,team})=>({id,name,team}))}):err('manager required');
+      case 'league_season_core_action':return coreAct(op,args);
+      case 'league_experience_notice_v1':{
+        if(!user())return err('authentication required');const key='experience-notice:'+who(),saved=read(key,{settings:{enabled:true,review:true,contractDays:0,publicMode:'all',favorite:'',publicReadIds:[]},read:[]});const settings=saved.settings;
+        const rows=[{id:'review:synthetic-'+who(),kind:'review',createdAt:'2026-12-01T00:00:00Z',read:saved.read.includes('review:synthetic-'+who())}];
+        if(op==='settings'){if(typeof args.enabled!=='boolean'||typeof args.review!=='boolean'||![0,1,3,7].includes(args.contractDays))return err('invalid settings');saved.settings={...settings,enabled:args.enabled,review:args.review,contractDays:args.contractDays};write(key,saved)}
+        else if(op==='public_settings'){if(args.mode&& !['all','favorite','off'].includes(args.mode)||args.favorite&&!teams.includes(args.favorite))return err('invalid setting');saved.settings={...settings,...(args.mode?{publicMode:args.mode}:{}),...(args.favorite!==undefined?{favorite:args.favorite}:{})};write(key,saved)}
+        else if(op==='ack_public'){if(settings.publicMode!=='off'){saved.settings={...settings,publicReadIds:settings.publicMode==='all'?[1,2]:[2]};write(key,saved)}}
+        else if(op==='ack'){if(!settings.enabled||!settings.review||!rows.some(x=>x.id===args.id))return err('event not available');saved.read=[...new Set([...saved.read,args.id])];write(key,saved)}
+        else if(op!=='view')return err('invalid operation');return ok({settings:saved.settings,items:saved.settings.enabled&&saved.settings.review?rows.map(x=>({...x,read:saved.read.includes(x.id)})):[]});}
       case 'league_seasons_list':return ok({current:{title:getState().league.meta.seasonTitle,id:getState().league.meta.seasonId},archives:[],drafts:[]});
       case 'league_polls_view':return ok({admin:isAdmin(),can_vote:!!user(),polls:[]});
       case 'league_gallery_view':return ok({admin:isAdmin(),images:[]});
       case 'league_sport_records':return ok({current_season:'demo-season',records:[],transfers:[]});
-      case 'league_notices':case 'league_value_history':return ok([]);
+      case 'league_notices':return ok([{id:1,kind:'result',home:teams[0],away:teams[1],created_at:'2026-12-01T00:00:00Z'},{id:2,kind:'notice',home:null,away:null,created_at:'2026-12-02T00:00:00Z'}]);case 'league_value_history':return ok([]);
       default:return err('عملیات خارج از محدوده شبیه‌سازی است؛ هیچ داده واقعی تغییر نکرد.');
     }
   }

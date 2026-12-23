@@ -9,14 +9,18 @@ function evaluate(contract,{today,closedSeasons=[],warningDays=null}={}){
  if(!contract||!validDate(today))return {status:'unknown',reason:'invalid-input'};
  if(contract.status==='terminated')return {status:'terminated'};
  if(contract.status==='replaced')return {status:'replaced'};
- if(contract.status!=='signed')return {status:'inactive'};
+ if(contract.status==='transferred')return {status:'transferred'};
+ if(contract.status==='season_end')return {status:validDate(contract.endDate)&&contract.closedOn===contract.endDate?'expired':'season-ended'};
+ if(!['signed','active'].includes(contract.status))return {status:'inactive'};
+ if(contract.startDate!=null&&(!validDate(contract.startDate)||(validDate(contract.endDate)&&contract.endDate<=contract.startDate)))return {status:'unknown',reason:'invalid-start-date'};
+ if(validDate(contract.startDate)&&contract.startDate>today)return {status:'not-started'};
  if(closedSeasons.includes(contract.seasonId))return {status:'season-ended'};
  if(contract.duration==='season'&&!contract.endDate)return {status:'active-until-season-end'};
  if(!validDate(contract.endDate))return {status:'unknown',reason:'missing-end-date'};
  const end=Date.parse(contract.endDate+'T00:00:00Z'),now=Date.parse(today+'T00:00:00Z');
  if(!Number.isFinite(end)||!Number.isFinite(now))return {status:'unknown',reason:'invalid-date'};
  const days=Math.round((end-now)/86400000);
- if(days<0)return {status:'expired',daysRemaining:days};
+ if(days<=0)return {status:'expired',daysRemaining:days};
  if(Number.isInteger(warningDays)&&warningDays>=0&&days<=warningDays)return {status:'expiring',daysRemaining:days};
  return {status:'active',daysRemaining:days};
 }

@@ -1,0 +1,67 @@
+name: Season 2 integrated candidate acceptance (not release approval)
+on:
+  push:
+    branches: ['preview/season2-development-20261222']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  synthetic-database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock @electric-sql/pglite@0.3.14
+      - run: |
+          set -e
+          for f in tests/season2-{core-pg,matchops-pglite,statistics-pglite,account-postgres,experience-pg,public-privacy-pg,restore-pg,integrated-lifecycle-pg,cup-bracket-pglite,legacy-role-regression}.mjs tests/account-management-postgres.mjs; do node "$f"; done
+  native-concurrency:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: synthetic-local-only
+        ports:
+          - 5432:5432
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGDATABASE: postgres
+      PGPASSWORD: synthetic-local-only
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash tests/season2-concurrent-pg.sh
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock terser@5.44.0
+      - run: node tests/build-league-runtime.cjs --check
+      - run: |
+          set -e
+          for f in tests/season2-*.cjs; do case "$f" in *browser*|*perf*|*variable-teams*) continue;; esac; node "$f"; done
+          for f in tests/assistant-*.cjs tests/username-change-unit.mjs; do node "$f"; done
+  isolated-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright@1.57.0
+      - run: npx playwright install --with-deps chromium
+      - run: python3 tests/build-league-preview.py
+      - run: |
+          set -e
+          for f in tests/season2-variable-teams.cjs tests/season2-preview-browser.cjs tests/season2-lab-browser.cjs tests/season2-role-ui-browser.cjs tests/season2-core-manager-integrated.mjs tests/season2-account-browser.cjs tests/season2-statistics-browser.cjs tests/season2-experience-browser.cjs tests/season2-cup-browser.cjs; do node "$f"; done

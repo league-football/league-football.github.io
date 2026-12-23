@@ -2,7 +2,7 @@ const {spawn}=require('node:child_process'),path=require('node:path'),assert=req
 const root=path.resolve(__dirname,'..'),origin='http://127.0.0.1:8732';
 const server=spawn('python3',['-m','http.server','8732','--bind','127.0.0.1'],{cwd:root,stdio:'ignore'});
 (async()=>{for(let i=0;i<80;i++){try{if((await fetch(origin)).ok)break}catch{}await new Promise(r=>setTimeout(r,150))}
- const browser=await chromium.launch();
+ const browser=await chromium.launch(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox','--disable-dev-shm-usage']}: {});
  try{for(const width of [320,390,768,1440])for(const teams of [5,6]){
   const context=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block'}),page=await context.newPage(),errors=[],outbound=[];
   page.on('pageerror',e=>errors.push(String(e)));

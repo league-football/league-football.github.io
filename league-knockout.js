@@ -40,5 +40,22 @@ function advanceRound(entries,results=[]){
  for(let i=0;i<qualified.length;i+=2)nextEntries.push({home:qualified[i],away:qualified[i+1],status:'pending'});
  return {ready:true,qualified,champion:null,nextEntries};
 }
-return Object.freeze({firstRound,winner,advanceRound});
+// Aggregate score follows the home/away side in each leg, not the original
+// match label. The policy must be explicit; no away-goal rule is invented.
+function resolveTie({home,away,legs=2,penaltyPolicy}={},matches=[]){
+ if(typeof home!=='string'||typeof away!=='string'||home===away||![1,2].includes(legs)||!['allowed','not-allowed'].includes(penaltyPolicy))throw Error('Approved tie policy required');
+ if(!Array.isArray(matches)||matches.length!==legs)return null;
+ if(new Set(matches.map(m=>m?.id)).size!==legs||matches.some(m=>!m?.id||!['played','approved'].includes(m.status)||m.official!==true||!Number.isSafeInteger(m.homeScore)||m.homeScore<0||!Number.isSafeInteger(m.awayScore)||m.awayScore<0))return null;
+ let h=0,a=0;
+ for(let i=0;i<legs;i++){const m=matches[i];const expectedHome=i===0?home:away,expectedAway=i===0?away:home;
+  if(m.home!==expectedHome||m.away!==expectedAway)return null;
+  h+=m.home===home?m.homeScore:m.awayScore;a+=m.home===away?m.homeScore:m.awayScore;
+ }
+ if(h!==a)return h>a?home:away;
+ if(penaltyPolicy!=='allowed')return null;
+ const last=matches[legs-1],p=last.penalties;
+ if(!p||!Number.isSafeInteger(p.home)||p.home<0||!Number.isSafeInteger(p.away)||p.away<0||p.home===p.away)return null;
+ return p.home>p.away?last.home:last.away;
+}
+return Object.freeze({firstRound,winner,advanceRound,resolveTie});
 });

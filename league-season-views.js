@@ -8,12 +8,11 @@ const scoped=(rows,seasonId)=>arr(rows).filter(x=>x&&x.seasonId===seasonId);
 function fixtures(rows,seasonId,competition){
  const byId=new Map();
  for(const x of scoped(rows,seasonId)){
-  if(competition&&x.competition!==competition)continue;
   if(x.id===undefined||x.id===null)continue;
   const prev=byId.get(x.id),revision=Number.isSafeInteger(x.revision)?x.revision:0,old=Number.isSafeInteger(prev?.revision)?prev.revision:0;
   if(!prev||revision>old)byId.set(x.id,x);
  }
- return [...byId.values()];
+ return [...byId.values()].filter(x=>!competition||x.competition===competition);
 }
 function standings(rows,seasonId,teamIds,rule={win:3,draw:1,loss:0}){
  const ids=[...new Set(arr(teamIds))], table=new Map(ids.map(id=>[id,{teamId:id,played:0,won:0,drawn:0,lost:0,goalsFor:0,goalsAgainst:0,points:0}]));
@@ -27,7 +26,7 @@ function standings(rows,seasonId,teamIds,rule={win:3,draw:1,loss:0}){
  return [...table.values()].sort((a,b)=>b.points-a.points||(b.goalsFor-b.goalsAgainst)-(a.goalsFor-a.goalsAgainst)||b.goalsFor-a.goalsFor||String(a.teamId).localeCompare(String(b.teamId)));
 }
 function recent(rows,seasonId,teamId,competition,limit=5){
- return fixtures(rows,seasonId,competition).filter(m=>official(m)&&(m.home===teamId||m.away===teamId)).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(b.id).localeCompare(String(a.id))).slice(0,Math.max(0,Math.min(5,limit))).map(m=>{const gf=m.home===teamId?m.homeScore:m.awayScore,ga=m.home===teamId?m.awayScore:m.homeScore;return {fixtureId:m.id,result:gf>ga?'W':gf<ga?'L':'D',goalsFor:gf,goalsAgainst:ga,date:m.date}});
+ return fixtures(rows,seasonId,competition).filter(m=>official(m)&&(m.home===teamId||m.away===teamId)).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(b.kickoffTime||'').localeCompare(String(a.kickoffTime||''))||(Number(b.slot)||0)-(Number(a.slot)||0)||String(b.id).localeCompare(String(a.id))).slice(0,Math.max(0,Math.min(5,limit))).map(m=>{const gf=m.home===teamId?m.homeScore:m.awayScore,ga=m.home===teamId?m.awayScore:m.homeScore;return {fixtureId:m.id,result:gf>ga?'W':gf<ga?'L':'D',goalsFor:gf,goalsAgainst:ga,date:m.date}});
 }
 function honors(rows,seasonId){return scoped(rows,seasonId).filter(x=>x.approved===true).map(x=>({seasonId:x.seasonId,type:x.type,teamId:x.teamId,playerId:x.playerId||null}));}
 function publicTeam(team){if(!team)return null;return {id:team.id,name:team.name,seasonId:team.seasonId,crestUrl:team.publicCrestUrl||null};}

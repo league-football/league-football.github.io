@@ -1,6 +1,11 @@
 const assert=require('node:assert/strict'),C=require('../league-contract-status.js');const base={id:'1',status:'signed',seasonId:'s1',duration:'fixed',endDate:'2026-12-25'};let n=0;function eq(x,y){assert.deepEqual(x,y);n++}
 const opts={today:'2026-12-23',closedSeasons:[],warningDays:3};
 eq(C.evaluate(base,opts).status,'expiring');eq(C.evaluate(base,{...opts,warningDays:1}).status,'active');eq(C.evaluate(base,{...opts,today:'2026-12-26'}).status,'expired');
+eq(C.evaluate(base,{...opts,today:'2026-12-25'}).status,'expired');
+eq(C.evaluate({...base,status:'transferred'},opts).status,'transferred');
+eq(C.evaluate({...base,startDate:'2026-12-24'},opts).status,'not-started');
+eq(C.evaluate({...base,startDate:'2026-12-26'},opts).status,'unknown');
+eq(C.evaluate({...base,status:'season_end',closedOn:base.endDate},opts).status,'expired');
 eq(C.evaluate(base,{...opts,closedSeasons:['s1']}).status,'season-ended');
 eq(C.evaluate({...base,status:'terminated'},opts).status,'terminated');
 eq(C.evaluate({...base,status:'replaced'},opts).status,'replaced');

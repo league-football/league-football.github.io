@@ -1,0 +1,16 @@
+const {spawn}=require('node:child_process'),path=require('node:path'),assert=require('node:assert/strict'),{chromium}=require('playwright');
+const origin='http://127.0.0.1:8731';const server=spawn('python3',[path.resolve('qa-preview/league-preview-mobile/start.py'),'8731','--no-browser'],{stdio:'ignore'});
+(async()=>{for(let i=0;i<60;i++){try{if((await fetch(origin)).ok)break}catch{}await new Promise(r=>setTimeout(r,200))}
+const b=await chromium.launch(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox','--disable-dev-shm-usage']}:{});try{
+for(const width of [390,1440])for(const teams of [5,6]){
+const ids=new Set();for(const role of ['public','player','captain','referee','manager','manager2']){
+const ctx=await b.newContext({viewport:{width,height:900},serviceWorkers:'block'}),p=await ctx.newPage(),outbound=[],errors=[];
+p.on('pageerror',e=>errors.push(String(e)));await p.route('**/*',r=>{if(new URL(r.request().url()).origin!==origin){outbound.push(r.request().url());return r.abort()}return r.continue()});
+await p.goto(origin+'/account/?demoRole='+role+'&demoTeams='+teams);await p.waitForFunction(()=>window.supabase&&document.querySelector('#panel,[name=password]'));
+const info=await p.evaluate(async()=>{const api=window.supabase.createClient();const user=(await api.auth.getUser()).data.user;const account=await api.rpc('league_player_account_v1',{op:'view',args:{}});const manage=await api.rpc('league_account_manage_v1',{op:'list_players',args:{}});return {id:user?.id||null,account:account.data,error:account.error,manage:!manage.error}});
+if(role==='public'){assert.equal(info.id,null);assert.equal(info.manage,false)}else{assert.ok(info.id&&!ids.has(info.id));ids.add(info.id);assert.equal(info.manage,role.startsWith('manager'));await p.locator('[data-role]').first().waitFor();assert.equal(await p.locator('[data-role=admin]').count(),role.startsWith('manager')?1:0);assert.equal(await p.locator('[data-role=captain]').count(),role==='captain'?1:0);if(role==='referee'){await p.locator('[data-role=referee]').click();await p.locator('#refereeCenter').waitFor()}}
+assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+3),'account overflow '+role+' '+width);assert.deepEqual(errors,[]);assert.deepEqual(outbound,[]);await ctx.close();}
+assert.equal(ids.size,5);
+const ctx=await b.newContext({viewport:{width,height:900},serviceWorkers:'block'}),p=await ctx.newPage(),outbound=[];await p.route('**/*',r=>{if(new URL(r.request().url()).origin!==origin){outbound.push(r.request().url());return r.abort()}return r.continue()});await p.goto(origin+'/?demoRole=player&demoTeams='+teams+'#matches');await p.locator('#matchesPage.active #schedule8Azar [data-match-center]').first().waitFor();await p.locator('#matchesPage.active #schedule8Azar [data-match-center]').first().click();await p.locator('#matchCenterPage.active #matchCenterContent h2').waitFor();assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+3));assert.deepEqual(outbound,[]);await ctx.close();console.log('PASS isolated full UI and five distinct mock identities',teams,'teams',width);
+}
+}finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>server.kill());

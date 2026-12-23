@@ -1,0 +1,35 @@
+<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><title>Isolated match operations browser QA</title><body><main id="root"></main><pre id="result">RUNNING</pre><script src="../league-match-ops-ui.js"></script><script>
+(async()=>{
+ const root=document.querySelector('#root'),res=document.querySelector('#result'),check=(x,msg)=>{if(!x)throw Error(msg)};
+ const tick=()=>new Promise(r=>setTimeout(r,25));const click=async text=>{const b=[...root.querySelectorAll('button')].find(x=>x.textContent===text);check(b,'Missing '+text);b.click();for(let i=0;i<5;i++)await tick();};
+ const buttonMatch=()=>[...root.querySelectorAll('li button')][0];let m={id:'match1',seasonId:'synthetic',home:'A',away:'B',status:'scheduled',official:false,revision:0,competition:'league',date:'2026-12-27',slot:2},report=null,actor='manager',calls=[];
+ const client={rpc:async(name,params)=>{
+  if(name==='league_match_v2_list')return {data:[{...m}]};
+  const {op,args}=params;calls.push({op,args});
+  if(op==='private-report'){if(actor==='other')return {error:{message:'Permission denied'}};return {data:{match:{...m},report}}}
+  if(op==='referee-suggestions')return {data:{referees:[{id:'ref1',label:'Synthetic referee',assignmentCount:0}]}};
+  if(args.expectedRevision!==m.revision)return {error:{message:'Stale revision'}};
+  if(op==='assign'){m={...m,revision:m.revision+1};return {data:m};}
+  if(op==='start'){m={...m,status:'in_progress',revision:m.revision+1};return {data:m};}
+  if(op==='live-score'){m={...m,liveHomeScore:args.homeScore,liveAwayScore:args.awayScore,revision:m.revision+1};return {data:m};}
+  if(op==='submit'||op==='save-draft'){report={home_score:args.homeScore,away_score:args.awayScore,goals:args.goals,cards:args.cards,notes:args.notes,status:op==='submit'?'submitted':'draft'};m={...m,status:op==='submit'?'pending_review':'in_progress',revision:m.revision+1};return {data:m};}
+  if(op==='review'){m={...m,status:'approved',official:true,homeScore:report.home_score,awayScore:report.away_score,revision:m.revision+1};return {data:m};}
+  return {error:{message:'Not allowed in test'}};
+ }};
+ const mount=roles=>LeagueMatchOpsUI.mount(root,{client,seasonId:'synthetic',roles,teams:[{id:'A',name:'A'},{id:'B',name:'B'}],players:[]});
+ let view=mount({manager:true});await view.ready;buttonMatch().click();await tick();await tick();
+ await click('تخصیص داور');check(calls.at(-1).op==='referee-suggestions'||calls.some(c=>c.op==='assign'&&c.args.expectedRevision===0),'assign revision');check(m.revision===1,'assignment revision');
+ view.destroy();actor='referee';view=mount({referee:true});await view.ready;buttonMatch().click();await tick();
+ await click('شروع مسابقه');check(m.status==='in_progress'&&m.revision===2,'start status');
+ const hs=[...root.querySelectorAll('fieldset input[type=number]')][0];hs.value='1';
+ await click('ثبت نتیجه موقت');check(m.liveHomeScore===1&&m.revision===3,'live revision');
+ await click('ذخیره پیش‌نویس');check(report?.status==='draft'&&m.status==='in_progress'&&m.revision===4,'draft status');
+ await click('ارسال برای مدیر');check(m.status==='pending_review'&&m.revision===5,'submitted');
+ view.destroy();actor='manager';view=mount({manager:true});await view.ready;buttonMatch().click();await tick();
+ const why=[...root.querySelectorAll('section input[minlength="5"]')].at(-1);why.value='Verified report';
+ await click('تأیید رسمی');check(m.status==='approved'&&m.official&&m.revision===6,'approved');
+ check(calls.some(c=>c.op==='review'&&c.args.expectedRevision===5&&c.args.reason==='Verified report'),'review revision');
+ view.destroy();actor='other';m={...m,status:'in_progress',revision:7,official:false};view=mount({referee:true});await view.ready;buttonMatch().click();await tick();check(![...root.querySelectorAll('button')].some(b=>b.textContent==='ارسال برای مدیر'),'unauthorized report hidden');
+ res.textContent='PASS match operations browser QA';
+})().catch(err=>document.querySelector('#result').textContent='FAIL '+err.message);
+</script></body></html>

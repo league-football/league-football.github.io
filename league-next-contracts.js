@@ -42,7 +42,7 @@ const c52Label=a=>a==null?'بدون بند فسخ':toFaDigits(String(a))+' می�
 function c52Amount(value){const raw=englishDigits(value).trim();if(!raw)return null;if(!/^([1-9]|1[012])$/.test(raw))throw Error('بند فسخ فقط یکی از اعداد صحیح ۱ تا ۱۲ میلیون است.');return raw}
 function c52Input(value){return '<label>بند فسخ (میلیون تومان مجازی)<select name="release_clause"><option value="" '+(value==null?'selected':'')+'>بدون بند فسخ</option>'+Array.from({length:12},(_,i)=>i+1).map(n=>'<option value="'+n+'" '+(value!=null&&Number(value)===n?'selected':'')+'>'+toFaDigits(n)+' میلیون</option>').join('')+'</select><small class="muted">فقط مبلغ صحیح از ۱ تا ۱۲ میلیون</small></label>'}
 function c52Consent(){return '<label><input type="checkbox" name="player" required> رضایت داوطلبانه بازیکن تأیید شده است.</label><label><input type="checkbox" name="captain" required> موافقت کاپیتان ثبت شده است.</label>'}
-function c47OneStep(p){return c47?.one_step===true&&c47?.can_approve===true&&c47?.captain==='۸/۲'&&p.team===c47.captain;}
+function c47OneStep(p){return c47?.one_step===true&&c47?.can_approve===true&&typeof c47.captain==='string'&&p.team===c47.captain;}
 function c47Card(p,profile=false){
  const h=c47.history.filter(x=>x.player===p.id),c=h.find(x=>x.season===c47.season&&['active','ending'].includes(x.status)),last=c||h[0],o=c47.offers.find(x=>x.player===p.id),allowed=!c47.closed&&(c47.admin||c47.captain===p.team);
  const direct=c47OneStep(p), dates=last?c47DateRange(last):null;

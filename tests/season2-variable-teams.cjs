@@ -1,7 +1,7 @@
 const {spawn}=require('node:child_process'),path=require('node:path'),assert=require('node:assert/strict'),{chromium}=require('playwright');
 const origin='http://127.0.0.1:8731',server=spawn('python3',[path.resolve('qa-preview/league-preview-mobile/start.py'),'8731','--no-browser'],{stdio:'ignore'});
 (async()=>{for(let i=0;i<60;i++){try{if((await fetch(origin)).ok)break}catch{}await new Promise(r=>setTimeout(r,200))}
- const b=await chromium.launch();try{for(const width of [320,390,768,1440])for(const count of [5,6]){
+ const b=await chromium.launch(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox','--disable-dev-shm-usage']}: {});try{for(const width of [320,390,768,1440])for(const count of [5,6]){
  const ctx=await b.newContext({viewport:{width,height:900},serviceWorkers:'block'}),p=await ctx.newPage(),outbound=[],errors=[],missing=[];
  p.on('pageerror',e=>errors.push(String(e)));p.on('response',r=>{if(r.status()>=400&&r.url().startsWith(origin))missing.push(r.status()+' '+r.url())});await p.route('**/*',r=>{if(new URL(r.request().url()).origin!==origin){outbound.push(r.request().url());return r.abort()}return r.continue()});
  await p.goto(origin+'/?demoRole=player&demoTeams='+count+'#dashboard');
