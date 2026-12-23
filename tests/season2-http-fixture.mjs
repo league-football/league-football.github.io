@@ -1,9 +1,22 @@
 // Native fixture for the local-only PostgREST HTTP JWT authorization job.
 // Uses existing synthetic fixture plus actual staged migration definitions.
-// No GoTrue, hosted Supabase, or production certification.
+// Native fixtures; optional disposable GoTrue identity mode, never hosted production certification.
 import fs from 'node:fs';import {execFileSync} from 'node:child_process';
-const read=f=>fs.readFileSync(new URL('../'+f,import.meta.url),'utf8').replace(/^\\set .*$/mg,'');
-const uid=i=>'00000000-0000-0000-0000-00000000000'+i;
+const actual=process.env.SEASON2_HTTP_GOTRUE==='disposable';
+const identities=actual?JSON.parse(fs.readFileSync('/tmp/season2-gotrue-identities.json','utf8')):null;
+const isUuid=s=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
+if(actual&&(!Array.isArray(identities)||identities.length!==6||!identities.every(x=>isUuid(x.uid)&&isUuid(x.sid))))throw Error('Invalid local Auth fixture identities');
+const uid=i=>identities?identities[i-1].uid:'00000000-0000-0000-0000-00000000000'+i;
+const read=f=>{let s=fs.readFileSync(new URL('../'+f,import.meta.url),'utf8').replace(/^\\set .*$/mg,'');
+ if(actual&&f==='tests/referee-fixture.sql'){
+  s=s.replace(/^create role (?:anon|authenticated) nologin;$/mg,'').replace(/^create schema auth;$/m,'')
+   .replace(/^create table auth\.(?:users|sessions)\([^\n]*;$/mg,'')
+   .replace(/^insert into auth\.users[^;]+;$/m,'').replace(/^insert into auth\.sessions[^;]+;$/m,'')
+   .replace(/create function auth\.(jwt|uid)\(/g,'create or replace function auth.$1(');
+  for(let i=1;i<=6;i++)s=s.replaceAll('00000000-0000-0000-0000-00000000000'+i,uid(i));
+ }
+ return s;
+};
 if(process.env.PGHOST!=='127.0.0.1'||process.env.PGDATABASE!=='postgres'||process.env.PGPASSWORD!=='synthetic-local-only'||process.env.SEASON2_HTTP_TEST_DB!=='disposable')throw Error('Explicit disposable local test database required');
 const db={exec:sql=>execFileSync('psql',['-X','-v','ON_ERROR_STOP=1','-q'],{input:sql,stdio:['pipe','inherit','inherit']})};
  await db.exec(read('tests/referee-fixture.sql'));
@@ -18,7 +31,7 @@ const db={exec:sql=>execFileSync('psql',['-X','-v','ON_ERROR_STOP=1','-q'],{inpu
  alter table league_private.snapshot add column updated_at timestamptz default now();
  create function league_seasons.is_admin() returns boolean language sql stable security definer set search_path=pg_catalog as \$\$ select exists(select 1 from auth.users u where u.id=auth.uid() and u.email_confirmed_at is not null and u.raw_app_meta_data->>'league_admin'='true') and coalesce(auth.jwt()->'app_metadata'->>'league_admin','false')='true' \$\$;
  update league_private.snapshot set state=jsonb_set(jsonb_set(state,'{league,teams}','[{"name":"A","budget":10},{"name":"B"},{"name":"C"},{"name":"D"},{"name":"E"},{"name":"F"}]'),'{league,meta}','{"seasonId":"legacy","seasonStatus":"active"}');
- update auth.users set raw_app_meta_data='{"league_admin":true}' where id='${uid(5)}';
+ update auth.users set raw_app_meta_data=coalesce(raw_app_meta_data,'{}'::jsonb)||'{"league_admin":true}'::jsonb where id='${uid(5)}';
  `);
  for(const f of ['migrations/003-private-operations.sql','docs/referee-applications-preview.sql','migrations/20261219_referee_recruitment_deadline.sql','migrations/20261221_account_management.sql','migrations/007-season2-account-proposal.sql','migrations/20261223_season2_core_proposal.sql','migrations/20261223_season2_matchops_proposal.sql','migrations/20261223_season2_zmatch_roster_proposal.sql','migrations/20261223_season2_zzaccount_normalized_proposal.sql'])await db.exec(read(f));
  await db.exec(`
@@ -42,7 +55,7 @@ const db={exec:sql=>execFileSync('psql',['-X','-v','ON_ERROR_STOP=1','-q'],{inpu
  await db.exec(`create role authenticator noinherit login password 'synthetic-http-only';grant anon,authenticated to authenticator;
  grant usage on schema public,league_seasons to anon,authenticated;
  update auth.sessions set not_after=now()-interval '1 minute' where user_id='${uid(6)}';
- insert into auth.sessions(id,user_id,not_after) values('10000000-0000-0000-0000-000000000099','${uid(1)}',now()-interval '1 minute');
+ ${actual?'':`insert into auth.sessions(id,user_id,not_after) values('10000000-0000-0000-0000-000000000099','${uid(1)}',now()-interval '1 minute');`}
  update league_seasons.season_teams set captain_id=null where season_id='s2' and team_id='tt-b';
  update league_seasons.season_registry set rules='{"approved":true,"allowedSlots":[2,3,4,5],"allowedWeekdays":[0,1,2,3,4,5,6],"excludedDates":[],"win":3,"draw":1,"loss":0}' where season_id='s2';`);
  console.log('Prepared disposable native PostgreSQL HTTP authorization fixture');

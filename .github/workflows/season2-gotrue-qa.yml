@@ -1,0 +1,65 @@
+name: Season 2 real Auth and PostgREST isolated QA (synthetic only)
+on:
+  push:
+    branches: ['preview/season2-development-20261222']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  gotrue-http:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: synthetic-local-only
+        ports:
+          - 5432:5432
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGDATABASE: postgres
+      PGPASSWORD: synthetic-local-only
+      SEASON2_HTTP_TEST_DB: disposable
+      SEASON2_HTTP_GOTRUE: disposable
+      PGRST_JWT_SECRET: synthetic-local-only-jwt-secret-at-least-32-characters
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Launch isolated GoTrue Auth service
+        run: |
+          psql -X -v ON_ERROR_STOP=1 -c 'create schema auth;create schema extensions;create role anon nologin;create role authenticated nologin;create role service_role nologin;create role supabase_auth_admin nologin;'
+          docker run --detach --rm --name season2-gotrue --network host \
+            -e GOTRUE_API_HOST=127.0.0.1 -e GOTRUE_API_PORT=9999 \
+            -e API_EXTERNAL_URL=http://127.0.0.1:9999 \
+            -e GOTRUE_DB_DRIVER=postgres -e GOTRUE_DB_DATABASE_URL=postgres://postgres:synthetic-local-only@127.0.0.1:5432/postgres \
+            -e DB_NAMESPACE=auth -e GOTRUE_SITE_URL=http://127.0.0.1:3000 \
+            -e GOTRUE_DISABLE_SIGNUP=true -e GOTRUE_EXTERNAL_EMAIL_ENABLED=true -e GOTRUE_MAILER_AUTOCONFIRM=true \
+            -e GOTRUE_JWT_ADMIN_ROLES=service_role -e GOTRUE_JWT_AUD=authenticated -e GOTRUE_JWT_DEFAULT_GROUP_NAME=authenticated \
+            -e GOTRUE_JWT_EXP=3600 -e GOTRUE_JWT_SECRET="$PGRST_JWT_SECRET" -e GOTRUE_JWT_ISSUER=http://127.0.0.1:9999 \
+            supabase/gotrue:v2.199.0
+      - name: Create and sign in six independent fake league accounts
+        run: node tests/season2-gotrue-seed.mjs
+      - name: Seed league-only fixtures using actual Auth identities
+        run: node tests/season2-http-fixture.mjs
+      - name: Launch disposable PostgREST API
+        run: |
+          docker run --detach --rm --name season2-gotrue-postgrest --network host \
+            -e PGRST_DB_URI=postgres://authenticator:synthetic-http-only@127.0.0.1:5432/postgres \
+            -e PGRST_DB_SCHEMAS=public -e PGRST_DB_ANON_ROLE=anon -e PGRST_JWT_SECRET \
+            -e PGRST_SERVER_HOST=127.0.0.1 postgrest/postgrest:v12.2.3
+      - name: Verify actual password-session role scopes and optimistic conflicts
+        run: node tests/season2-postgrest-http.mjs
+      - if: failure()
+        run: |
+          docker logs --tail 70 season2-gotrue || true
+          docker logs --tail 70 season2-gotrue-postgrest || true
+      - if: always()
+        run: |
+          rm -f /tmp/season2-gotrue-identities.json
+          docker stop season2-gotrue-postgrest season2-gotrue || true
