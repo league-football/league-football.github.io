@@ -2,7 +2,7 @@
 (()=>{'use strict';const $=id=>document.getElementById(id);let season,match,appeal,refereeSuggestion;
 const teams=n=>Array.from({length:n},(_,i)=>({id:'demo-t'+(i+1),name:'تیم نمونه '+(i+1),playerIds:['demo-p'+(i+1)],captainId:'demo-p'+(i+1)}));
 function render(){
- const n=Number($('teamCount').value);season={id:'demo-season',title:'فصل آزمایشی',status:'draft',teams:teams(n),initialBudget:10,initialPoints:0,revision:0};match={id:'demo-match',seasonId:season.id,home:season.teams[0].id,away:season.teams[1].id,date:'2026-12-25',slot:1,status:'scheduled',revision:0,homeScore:2,awayScore:1};appeal=null;refereeSuggestion=null;const ids=season.teams.map(x=>x.id);
+ const n=Number($('teamCount').value);season={id:'demo-season',title:'فصل آزمایشی',status:'draft',teams:teams(n),initialBudget:10,initialPoints:0,revision:0};match={id:'demo-match',seasonId:season.id,home:season.teams[0].id,away:season.teams[1].id,date:'2026-12-25',slot:2,status:'scheduled',revision:0,homeScore:2,awayScore:1};appeal=null;refereeSuggestion=null;const ids=season.teams.map(x=>x.id);
  const fixtures=ids.length>=2?[{id:'demo-game',seasonId:season.id,home:ids[0],away:ids[1],homeScore:2,awayScore:1,status:'played',official:true,competition:'league',date:'2026-12-23'}]:[];
  const rows=LeagueSeasonViews.compare(fixtures,season.id,ids);$('standings').replaceChildren(...rows.map(r=>{const tr=document.createElement('tr');for(const v of [season.teams.find(t=>t.id===r.teamId).name,r.played,r.points,r.goalDifference]){const td=document.createElement('td');td.textContent=v;tr.append(td)}return tr}));
  const bracket=LeagueKnockout.firstRound(ids);$('bracket').textContent=bracket.byes+' تیم استراحت؛ '+bracket.entries.filter(x=>!x.bye).length+' مسابقه در دور اول';
