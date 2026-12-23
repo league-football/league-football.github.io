@@ -21,7 +21,7 @@ function evaluate(contract,{today,closedSeasons=[],warningDays=null}={}){
  return {status:'active',daysRemaining:days};
 }
 function dueAlerts(contracts,options,recipientFor){
- if(!Number.isInteger(options.warningDays)||options.warningDays<0)return [];
+ if(!options||!Number.isInteger(options.warningDays)||options.warningDays<0||typeof recipientFor!=='function')return [];
  const seen=new Set(),out=[];
  for(const c of Array.isArray(contracts)?contracts:[]){
   const state=evaluate(c,options);if(state.status!=='expiring')continue;
