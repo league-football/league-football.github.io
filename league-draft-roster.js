@@ -1,7 +1,7 @@
 /* Pure draft roster editor: no production storage or account mutation. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.LeagueDraftRoster=api})(typeof globalThis==='object'?globalThis:this,function(){
 'use strict';
-const Seasons=typeof require==='function'?require('./league-season-draft.js'):root.LeagueSeasonDraft;
+const Seasons=typeof require==='function'?require('./league-season-draft.js'):globalThis.LeagueSeasonDraft;
 function edit(season,{type,playerId,teamId,expectedRevision,verifiedManager=false}={}){
  if(!verifiedManager)throw Error('Verified manager required');
  Seasons.validate(season);
