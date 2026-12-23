@@ -66,6 +66,12 @@ jobs:
             -e PGRST_SERVER_HOST=127.0.0.1 postgrest/postgrest:v12.2.3
       - name: Verify actual password-session role scopes and optimistic conflicts
         run: node tests/season2-postgrest-http.mjs
+      - name: Install pinned browser and real Supabase client SDK
+        run: |
+          npm install --no-save --no-package-lock playwright@1.57.0 @supabase/supabase-js@2.120.0
+          npx playwright install --with-deps chromium
+      - name: Test real account login and role UI on mobile and desktop
+        run: node tests/season2-gotrue-browser.cjs
       - if: failure()
         run: |
           docker logs --tail 70 season2-gotrue || true

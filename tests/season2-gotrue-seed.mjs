@@ -17,7 +17,7 @@ for(let i=1;i<=6;i++){
  const login=await post('/token?grant_type=password',{email,password});
  const token=login.access_token,claims=JSON.parse(Buffer.from(token.split('.')[1],'base64url').toString('utf8'));
  assert.equal(claims.sub,user.id);assert.equal(claims.role,'authenticated');assert.equal(claims.app_metadata.league_admin,manager);assert.ok(claims.session_id);if(i===2)assert.equal(claims.user_metadata.league_admin,true);
- users.push({uid:user.id,sid:claims.session_id,token});
+ users.push({uid:user.id,sid:claims.session_id,token,email,password});
 }
 assert.equal(new Set(users.map(x=>x.uid)).size,6);assert.equal(new Set(users.map(x=>x.sid)).size,6);
 fs.writeFileSync('/tmp/season2-gotrue-identities.json',JSON.stringify(users),{mode:0o600,flag:'wx'});
