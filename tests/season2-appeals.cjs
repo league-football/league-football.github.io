@@ -1,0 +1,11 @@
+const assert=require('node:assert/strict'),A=require('../league-appeals.js');
+const match={id:'m1',seasonId:'s2'},input={id:'a1',ownerId:'p1',seasonId:'s2',matchId:'m1',type:'referee',text:'Please review'};
+assert.throws(()=>A.submit(input,{viewerId:'p2',match}),/owner/);
+const a=A.submit(input,{viewerId:'p1',match});
+assert.throws(()=>A.submit(input,{viewerId:'p1',match,existing:[a]}),/Duplicate/);
+assert.equal(A.view(a,{viewerId:'p2'}),null);
+assert.equal(A.view(a,{viewerId:'p1'}).text,input.text);
+assert.throws(()=>A.decide(a,'accepted',{expectedRevision:0,reason:'Reviewed'}),/Manager/);
+const b=A.decide(a,'rejected',{verifiedManager:true,expectedRevision:0,reason:'Insufficient evidence'});
+assert.equal(b.revision,1);assert.equal(b.status,'rejected');assert.throws(()=>A.decide(b,'accepted',{verifiedManager:true,expectedRevision:1,reason:'No'}),/conflict/);
+console.log('PASS appeal owner isolation, deduplication, decision and revision guards');
