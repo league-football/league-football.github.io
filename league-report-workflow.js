@@ -27,10 +27,10 @@ function advance(report,next,{actorRole,assignedRefereeId,actorId,managerVerifie
 }
 function applyApproved(match,report,expectedRevision){
  ensure(report.status==='approved','Unapproved report');
- ensure(match.revision===expectedRevision,'Revision conflict');
  ensure(match.id===report.matchId,'Invalid match');
- validate(report,match);
  if(match.appliedReportId===report.id&&match.appliedReportRevision===report.revision)return {...match};
+ ensure(match.revision===expectedRevision,'Revision conflict');
+ validate(report,match);
  return {...match,status:'played',official:true,homeScore:report.homeScore,awayScore:report.awayScore,appliedReportId:report.id,appliedReportRevision:report.revision,revision:match.revision+1};
 }
 return Object.freeze({validate,advance,applyApproved});
