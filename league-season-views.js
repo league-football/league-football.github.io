@@ -6,14 +6,14 @@ const validScore=v=>Number.isSafeInteger(v)&&v>=0;
 const official=m=>m&&m.status==='played'&&m.official===true&&validScore(m.homeScore)&&validScore(m.awayScore);
 const scoped=(rows,seasonId)=>arr(rows).filter(x=>x&&x.seasonId===seasonId);
 function fixtures(rows,seasonId,competition){
- const byId=new Map(),unidentified=[];
+ const byId=new Map();
  for(const x of scoped(rows,seasonId)){
   if(competition&&x.competition!==competition)continue;
-  if(x.id===undefined||x.id===null){unidentified.push(x);continue}
+  if(x.id===undefined||x.id===null)continue;
   const prev=byId.get(x.id),revision=Number.isSafeInteger(x.revision)?x.revision:0,old=Number.isSafeInteger(prev?.revision)?prev.revision:0;
   if(!prev||revision>old)byId.set(x.id,x);
  }
- return [...byId.values(),...unidentified];
+ return [...byId.values()];
 }
 function standings(rows,seasonId,teamIds,rule={win:3,draw:1,loss:0}){
  const ids=[...new Set(arr(teamIds))], table=new Map(ids.map(id=>[id,{teamId:id,played:0,won:0,drawn:0,lost:0,goalsFor:0,goalsAgainst:0,points:0}]));
