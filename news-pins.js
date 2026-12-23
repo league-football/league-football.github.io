@@ -3,7 +3,7 @@ window.LeagueNewsPins=(()=>{
  const staticNews=Object.freeze([{"news_id":"static:season-start-1405","title":"📢 اطلاعیه آغاز فصل جدید لیگ فوتبال","date":"۱۴۰۵/۱۰/۰۱","category":"اطلاعیه رسمی","text":"با توجه به احتمال بسیار زیاد حضوری‌شدن کلاس‌های مدرسه از روز شنبه هفته آینده، در صورت اعلام رسمی بازگشایی مدارس، فصل جدید لیگ فوتبال از روز یکشنبه آغاز خواهد شد.\n\n🏆 فصل جدید با حضور ۵ یا ۶ تیم جدید برگزار خواهد شد.\n\n📋 اطلاعات تکمیلی درباره تیم‌بندی، قوانین و برنامه مسابقات از طریق سایت رسمی لیگ اعلام خواهد شد.\n\n🌐 https://league-football.github.io/\n\nمدیریت لیگ فوتبال"},{"news_id":"static:season-end-1405","title":"پایان رسمی فصل لیگ فوتبال","date":"۱۴۰۵/۰۹/۲۶","category":"اطلاعیه رسمی","text":"با توجه به تمدید غیرحضوری شدن مدرسه تا پایان آذرماه و موافقت بیش از ۷۰ درصد شرکت‌کنندگان در نظرسنجی، مدیران و مسئولان لیگ فوتبال تصمیم گرفتند فصل فعلی را با نتایج و امتیازات کنونی به پایان برسانند.\nتیم ۸/۲ با ۸۶ امتیاز قهرمان فصل شد. تیم ۸/۱ با ۶۷ و تیم ۸/۳ با ۴۴ امتیاز در رتبه‌های دوم و سوم قرار گرفتند.\nپس از حضوری شدن دائمی مدرسه، فصل جدید با حضور ۵ یا ۶ تیم آغاز خواهد شد.\nمدیریت لیگ فوتبال"}].map(Object.freeze));
  const publicConfig={"url":"https://tzcmwolpvoygelavuxwz.supabase.co","anonKey":"sb_publishable_hMB2y-crpSpao8340NlDTQ_XrzVu_0j"};
  const keyPattern=/^(static:[a-z0-9-]{1,80}|news:[a-f0-9-]{36}|legacy:[a-f0-9]{32}|call:[a-f0-9]{32})$/;
- let api=null,admin=false,items=[],stamp=null,pending=null,boundary=null,writing=new Set(),available=false;
+ let api=null,admin=false,items=[],stamp=null,pending=null,boundary=null,writing=new Set(),available=false,pinRevision=null;
  const canonical=n=>JSON.stringify([String(n?.date??''),String(n?.title??''),String(n?.category??''),String(n?.text??'')]);
  function digest(s){let a=14695981039346656037n,b=7809847782465536322n;for(let i=0;i<s.length;i++){const c=BigInt(s.charCodeAt(i));a=BigInt.asUintN(64,(a^c)*1099511628211n);b=BigInt.asUintN(64,(b^(c+257n))*14029467366897019727n)}return a.toString(16).padStart(16,'0')+b.toString(16).padStart(16,'0')}
  function keyFor(n,index=-1,all=[]){
@@ -70,7 +70,7 @@ window.LeagueNewsPins=(()=>{
   const b=m.querySelector('button'),key=article.dataset.newsKey;
   b.textContent=pinned?'برداشتن پین':'پین کردن خبر';
   if(!pinned&&!articleEligible(article))b.textContent='پین در زمان فعال فراخوان';
-  b.disabled=writing.has(key)||!available||(!pinned&&!articleEligible(article));
+  b.disabled=writing.has(key)||!available||pinRevision===null||(!pinned&&!articleEligible(article));
   b.setAttribute('aria-pressed',String(pinned));
  }
  function render(){
@@ -89,19 +89,19 @@ window.LeagueNewsPins=(()=>{
   const received=performance.now();
   const run=(async()=>{
    try{const r=await api.rpc('league_news_pins_feed_v1');if(r.error||!Array.isArray(r.data?.items)||!Number.isFinite(Date.parse(r.data.server_now)))throw Error('pin feed unavailable');
-    items=r.data.items.filter(p=>keyPattern.test(p.news_key||''));stamp={server:Date.parse(r.data.server_now),received};available=true;render();return true;
-   }catch{available=false;items=[];stamp=null;render();return false}
+    items=r.data.items.filter(p=>keyPattern.test(p.news_key||''));pinRevision=Number.isSafeInteger(r.data.revision)&&r.data.revision>=0?r.data.revision:null;stamp={server:Date.parse(r.data.server_now),received};available=true;render();return true;
+   }catch{available=false;items=[];stamp=null;pinRevision=null;render();return false}
   })();pending=run;try{return await run}finally{if(pending===run)pending=null}
  }
  async function toggle(key){
-  const article=articles().find(x=>x.dataset.newsKey===key);if(!admin||!api||!available||!article||writing.has(key))return;
+  const article=articles().find(x=>x.dataset.newsKey===key);if(!admin||!api||!available||pinRevision===null||!article||writing.has(key))return;
   const desired=!items.some(x=>x.news_key===key&&activePin(x,article));
   if(desired&&!articleEligible(article))return;
   writing.add(key);render();
-  try{const r=await api.rpc('league_news_pin_set_v1',{key_arg:key,pinned_arg:desired});if(r.error)throw r.error;
+  try{const r=await api.rpc('league_news_pin_set_v2',{key_arg:key,pinned_arg:desired,expected_revision_arg:pinRevision});if(r.error)throw r.error;
    const verified=await refresh(true),present=items.some(x=>x.news_key===key&&activePin(x,article));
    notify(verified&&desired===present?(desired?'خبر پین شد.':'پین خبر برداشته شد.'):'نتیجهٔ پین تأیید نشد؛ وضعیت را تازه‌سازی کنید.');
-  }catch{notify('تغییر پین انجام نشد؛ مجوز و زمان فراخوان را بررسی کنید.');await refresh(true)}finally{writing.delete(key);render()}
+  }catch(e){await refresh(true);notify(e?.code==='PT409'?'پین خبر توسط مدیر دیگر تغییر کرده است؛ وضعیت تازه را بررسی کنید.':'تغییر پین انجام نشد؛ مجوز و زمان فراخوان را بررسی کنید.')}finally{writing.delete(key);render()}
  }
  function sync(canEdit){admin=canEdit===true;render()}
  function mount(client){

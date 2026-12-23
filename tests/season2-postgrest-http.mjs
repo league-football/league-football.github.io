@@ -39,6 +39,8 @@ for(const t of [undefined,player,captain,referee,forgedClaim,stale])await denied
 const a=await success(match,args,manager);assert.equal(a.revision,1);
 const old=await rpc(match,args,manager2);assert.equal(old.status,409,JSON.stringify(old));assert.equal(old.body.code,'PT409');console.log('PASS stale manager revision returns HTTP 409 promptly');
 const result=await success(match,{op:'assign',args:{...args.args,expectedRevision:1}},manager2);assert.equal(result.revision,2);
+const raced=await Promise.all([manager,manager2].map(token=>rpc(match,{op:'assign',args:{...args.args,expectedRevision:2}},token)));
+assert.deepEqual(raced.map(r=>r.status).sort((a,b)=>a-b),[200,409],JSON.stringify(raced));assert.equal(raced.find(r=>r.status===200).body.revision,3);assert.equal(raced.find(r=>r.status===409).body.code,'PT409');console.log('PASS actual simultaneous independent manager HTTP writes: one commit, one deterministic conflict');
 const appealName='league_season2_match_appeal_v2',appealArgs={seasonId:'s2',fixtureId:'m1',expectedMatchRevision:5,requestKey:randomUUID(),category:'result',body:'SYNTHETIC PRIVATE APPEAL'};
 const ap=await success(appealName,{op:'submit',args:appealArgs},player);assert.equal(ap.revision,0);assert.deepEqual(await success(appealName,{op:'submit',args:appealArgs},player),ap);
 const refereeAppeals=await success(account,{role_arg:'referee'},referee);assert.ok(!JSON.stringify(refereeAppeals).includes(appealArgs.body));assert.equal(refereeAppeals.normalized_appeals[0].body,null);
@@ -48,4 +50,16 @@ const decision={...reply,expectedRevision:1,decision:'approved',reason:'Syntheti
 const conflict=await rpc(appealName,{op:'decide',args:decision},manager2);assert.equal(conflict.status,409,JSON.stringify(conflict));assert.equal(conflict.body.code,'PT409');
 const owner=await success(account,{role_arg:'player'},player);assert.equal(owner.normalized_appeals[0].status,'approved');assert.equal(owner.fixtures.find(x=>x.id==='m1').home_score,1);
 console.log('PASS normalized appeal actual HTTP owner/referee/manager privacy and optimistic stale review; official score unchanged.');
+const pinFeed='league_news_pins_feed_v1',pinSet='league_news_pin_set_v2',feed=await success(pinFeed,{},null);assert.equal(feed.revision,0);
+const pin={key_arg:'static:qa-pin',pinned_arg:true,expected_revision_arg:feed.revision};
+for(const [label,t] of [['pin guest',undefined],['pin player',player],['pin captain',captain],['pin referee',referee],['pin forged admin',forgedClaim]])await denied(pinSet,pin,t,label);
+const pinRace=await Promise.all([manager,manager2].map(t=>rpc(pinSet,pin,t)));assert.deepEqual(pinRace.map(r=>r.status).sort((a,b)=>a-b),[200,409],JSON.stringify(pinRace));assert.equal(pinRace.find(r=>r.status===200).body.revision,1);assert.equal(pinRace.find(r=>r.status===409).body.code,'PT409');
+const pinned=await success(pinFeed,{},null);assert.equal(pinned.items.length,1);assert.equal(pinned.items[0].news_key,pin.key_arg);assert.equal(pinned.revision,1);
+const direct=await fetch(origin+'/league_news_pins',{method:'POST',headers:{authorization:'Bearer '+manager,'content-type':'application/json'},body:JSON.stringify({news_key:'static:bypass'}),signal:AbortSignal.timeout(8000)});assert.ok([401,403].includes(direct.status),'direct pin mutation must not bypass revision');
+const removed=await success(pinSet,{...pin,pinned_arg:false,expected_revision_arg:1},manager2);assert.equal(removed.revision,2);assert.equal((await success(pinFeed,{},null)).items.length,0);
+const same=await success(pinSet,{...pin,pinned_arg:false,expected_revision_arg:2},manager);assert.equal(same.revision,2);
+assert.equal(await success('league_news_pin_set_v1',{key_arg:pin.key_arg,pinned_arg:true},manager),true);assert.equal((await success(pinFeed,{},null)).revision,3);
+const pinStale=await rpc(pinSet,{...pin,pinned_arg:false,expected_revision_arg:2},manager2);assert.equal(pinStale.status,409);
+console.log('PASS actual simultaneous manager pin CAS, idempotent no-op, legacy RPC and denied direct mutation/public role bypass.');
+if(actual){const logout=await fetch('http://127.0.0.1:9999/logout?scope=local',{method:'POST',headers:{authorization:'Bearer '+manager2},signal:AbortSignal.timeout(8000)});assert.ok(logout.ok,'GoTrue local sign-out');await denied(catalog,{},manager2,'signed-out genuine manager session');console.log('PASS signed-out genuine Auth session denied by league RPC');}
 console.log('PASS native PostgreSQL + PostgREST JWT guest/player/captain/referee/two-manager role scope, guest/public view, session revocation, forged metadata/signatures, roster privacy and stale manager revision. Synthetic identities only; '+(actual?'genuine GoTrue-issued sessions in a disposable local stack, NOT hosted certification.':'NOT GoTrue/hosted Supabase certification.'));
