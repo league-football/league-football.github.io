@@ -4,7 +4,7 @@ create or replace function league_experience.notice_feed()
 returns jsonb language plpgsql stable security definer set search_path=pg_catalog as $$
 declare who uuid:=league_player_v1.active_uid(); pref league_experience.preferences%rowtype;
  sid text; season_status text; core jsonb; current_snapshot jsonb; viewer_player text; viewer_team text;
- is_manager boolean; today date:=(now() at time zone 'Asia/Tehran')::date; items jsonb; public_read jsonb; settings jsonb; normalized_events jsonb:='[]';
+ is_manager boolean; today date:=(now() at time zone 'Asia/Tehran')::date; items jsonb; public_read jsonb; settings jsonb; normalized_events jsonb:='[]'; operational_events jsonb:='[]';
 begin
  if who is null then raise exception 'authentication required' using errcode='42501';end if;
  select * into pref from league_experience.preferences where uid=who;
@@ -22,6 +22,10 @@ begin
  if to_regclass('league_seasons.match_appeal_v2') is not null and pref.review then
   execute $q$select coalesce(jsonb_agg(jsonb_build_object('id',case when q.owner_uid=$1 then 'appealv2:' else 'managerappealv2:' end||q.id||':'||q.status,'kind',case when q.owner_uid=$1 then 'appeal' else 'manager_appeal' end,'created',q.updated_at)),'[]') from league_seasons.match_appeal_v2 q where (q.owner_uid=$1 and q.player_id=$2 and q.status in ('approved','rejected')) or ($3 and q.status in ('pending','reviewing') and q.owner_uid<>$1)$q$ into normalized_events using who,viewer_player,is_manager;
  end if;
+ -- Optional during fixture-only QA; the release plan must install the normalized notice adapter.
+ if to_regprocedure('league_experience.normalized_match_notice_items(uuid,boolean)') is not null then
+  execute 'select league_experience.normalized_match_notice_items($1,$2)' into operational_events using who,pref.review;
+ end if;
  with potential(event_key,kind,created) as (
    select 'review:'||r.id||':'||r.status,'review',r.updated_at from league_review.requests r
      where pref.review and r.actor=who and r.status in ('approved','rejected')
@@ -32,6 +36,7 @@ begin
    union all select 'managerappeal:'||r.id||':'||r.status,'manager_appeal',r.updated_at from league_ops.referee_appeals r
      where pref.review and is_manager and r.status in ('pending','reviewing')
    union all select x->>'id',x->>'kind',(x->>'created')::timestamptz from jsonb_array_elements(normalized_events) x
+   union all select x->>'id',x->>'kind',(x->>'created')::timestamptz from jsonb_array_elements(operational_events) x
    union all select 'contract:'||(item->>'alert_key'),'contract',c.created_at
      from jsonb_array_elements(league_season2_accounts.contract_projection(current_snapshot,viewer_player,null,today)) item
      join league_contracts.contracts c on c.id::text=item->>'id'

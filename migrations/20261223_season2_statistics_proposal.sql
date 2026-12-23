@@ -61,6 +61,15 @@ create function public.league_stats_read(season_arg text) returns jsonb language
 revoke all on function public.league_stats_read(text) from public,anon,authenticated;
 grant usage on schema league_seasons to anon,authenticated;
 grant execute on function public.league_stats_read(text) to anon,authenticated;
+-- A past week's eligibility must have stable participation evidence, not today's roster.
+-- Current-week roster selections remain compatible with the approved manual award policy.
+create function league_seasons.award_member_eligible_v2(sid text,pid text,d1 date,d2 date) returns boolean language sql stable set search_path=pg_catalog as $$
+ select coalesce(nullif(pid,'') is not null and (
+   exists(select 1 from league_seasons.match_v2 m where m.season_id=sid and m.status='approved' and m.match_date between d1 and d2 and (m.home_roster||m.away_roster) @> jsonb_build_array(pid))
+   or (d2 >= (now() at time zone 'Asia/Tehran')::date and exists(select 1 from league_seasons.season_roster r where r.season_id=sid and r.player_id=pid))
+ ),false)
+$$;
+revoke all on function league_seasons.award_member_eligible_v2(text,text,date,date) from public,anon,authenticated;
 create function league_seasons.weekly_awards_action(op text,args jsonb) returns jsonb language plpgsql security definer set search_path=pg_catalog as $$
 declare who uuid:=league_player_v1.active_uid(); sid text:=args->>'seasonId';wk integer;sr league_seasons.season_registry%rowtype;prev league_seasons.weekly_awards_v2%rowtype;rev bigint;expect bigint;lineup jsonb;best text;why text;member jsonb;seen text[]:=array[]::text[];d1 date;d2 date;
 begin
@@ -78,13 +87,14 @@ begin
   lineup:=args->'lineup';best:=nullif(btrim(args->>'bestPlayerId'),'');why:=btrim(coalesce(args->>'reason',''));
   if jsonb_typeof(lineup) is distinct from 'array' or jsonb_array_length(lineup) not between 1 and 64 or char_length(why) not between 3 and 500 then raise exception 'Invalid lineup or sporting reason';end if;
   for member in select value from jsonb_array_elements(lineup) loop
-   if jsonb_typeof(member) is distinct from 'object' or not exists(select 1 from league_seasons.season_roster r where r.season_id=sid and r.player_id=member->>'playerId') or coalesce(member->>'playerId','')=any(seen) or not sr.rules->'awardPositions' @> jsonb_build_array(member->>'position') then raise exception 'Invalid or duplicate award player/position';end if;
+   if jsonb_typeof(member) is distinct from 'object' or not league_seasons.award_member_eligible_v2(sid,member->>'playerId',d1,d2) or coalesce(member->>'playerId','')=any(seen) or not sr.rules->'awardPositions' @> jsonb_build_array(member->>'position') then raise exception 'Invalid or duplicate award player/position';end if;
    seen:=array_append(seen,member->>'playerId');
   end loop;
   if best is not null and not best=any(seen) then raise exception 'Best player must be in lineup';end if;
   select jsonb_agg(jsonb_build_object('playerId',v->>'playerId','position',v->>'position') order by ord) into lineup from jsonb_array_elements(lineup) with ordinality q(v,ord);
   insert into league_seasons.weekly_awards_v2(season_id,week,revision,status,lineup,best_player_id,reason,actor) values(sid,wk,rev+1,'draft',lineup,best,why,who);return jsonb_build_object('status','draft','revision',rev+1);
  elsif op='approve' and prev.status='draft' then
+  if exists(select 1 from jsonb_array_elements(prev.lineup) m where not league_seasons.award_member_eligible_v2(sid,m->>'playerId',d1,d2) or not sr.rules->'awardPositions' @> jsonb_build_array(m->>'position')) then raise exception 'Award eligibility changed; review draft' using errcode='PT409';end if;
   insert into league_seasons.weekly_awards_v2(season_id,week,revision,status,lineup,best_player_id,reason,actor) values(sid,wk,rev+1,'approved',prev.lineup,prev.best_player_id,prev.reason,who);return jsonb_build_object('status','approved','revision',rev+1);
  else raise exception 'Invalid award action';end if;
 end $$;
