@@ -8,7 +8,8 @@ for(const n of [3,5,6,8,16]){
  const active=S.transition(ready,'active',{managerApproved:true,testsPassed:true,backupVerified:true});ok(()=>assert.equal(active.status,'active'));
  ok(()=>assert.throws(()=>S.transition(active,'draft'),/transition/));
  ok(()=>assert.throws(()=>S.transition(active,'archived',{managerApproved:true}),/transition/));
- const paused=S.transition(active,'paused');ok(()=>assert.equal(paused.status,'paused'));
+ ok(()=>assert.throws(()=>S.transition(active,'paused'),/gate/));
+ const paused=S.transition(active,'paused',{managerApproved:true});ok(()=>assert.equal(paused.status,'paused'));
  ok(()=>assert.throws(()=>S.transition(paused,'closed'),/gate/));
  const closed=S.transition(paused,'closed',{managerApproved:true});ok(()=>assert.equal(closed.status,'closed'));
  ok(()=>assert.throws(()=>S.transition(closed,'archived',{managerApproved:true}),/gate/));
