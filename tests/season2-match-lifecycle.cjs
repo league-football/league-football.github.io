@@ -1,0 +1,11 @@
+const assert=require('node:assert/strict'),M=require('../league-match-lifecycle.js'),V=require('../league-season-views.js');
+let m={id:'m',seasonId:'s2',status:'scheduled',revision:0,home:'a',away:'b',homeScore:1,awayScore:0};
+assert.throws(()=>M.change(m,'approved',{verifiedManager:true,expectedRevision:0}),/Invalid/);
+assert.throws(()=>M.change(m,'in_progress',{expectedRevision:0}),/Unauthorized/);
+m=M.change(m,'in_progress',{assignedReferee:true,expectedRevision:0});
+m=M.change(m,'pending_review',{assignedReferee:true,expectedRevision:1});
+assert.throws(()=>M.change(m,'approved',{assignedReferee:true,expectedRevision:2}),/Unauthorized/);
+m=M.change(m,'approved',{verifiedManager:true,expectedRevision:2});
+assert.equal(m.official,true);assert.equal(V.standings([m],'s2',['a','b'])[0].points,3);
+assert.throws(()=>M.change(m,'cancelled',{verifiedManager:true,expectedRevision:3}),/Invalid/);
+console.log('PASS match state transitions and official standings integration');
