@@ -1,0 +1,17 @@
+name: Season 2 draft lifecycle unit tests
+on:
+  push:
+    branches: ['preview/season2-development-20261222']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/season2-draft.cjs
+      - run: node tests/season2-schedule.cjs
