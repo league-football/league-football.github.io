@@ -1,0 +1,7 @@
+const assert=require('node:assert/strict'),R=require('../league-draft-roster.js');let n=0;const draft={id:'s2',title:'New season',status:'draft',revision:0,initialPoints:0,initialBudget:0,teams:[{id:'a',playerIds:['p1','p2'],captainId:'p1'},{id:'b',playerIds:['p3'],captainId:'p3'}]};const auth={verifiedManager:true,expectedRevision:0};
+const transferred=R.edit(draft,{...auth,type:'assign',teamId:'b',playerId:'p1'});assert.deepEqual(transferred.teams[0].playerIds,['p2']);n++;assert.deepEqual(transferred.teams[1].playerIds,['p3','p1']);n++;assert.equal(transferred.teams[0].captainId,null);n++;assert.equal(draft.teams[0].captainId,'p1');n++;
+const elected=R.edit(transferred,{verifiedManager:true,expectedRevision:1,type:'captain',teamId:'b',playerId:'p1'});assert.equal(elected.teams[1].captainId,'p1');n++;
+for(const x of [{...auth,verifiedManager:false,type:'assign',teamId:'b',playerId:'p1'},{...auth,expectedRevision:2,type:'assign',teamId:'b',playerId:'p1'},{...auth,type:'captain',teamId:'b',playerId:'p2'},{...auth,type:'assign',teamId:'missing',playerId:'p1'}]){assert.throws(()=>R.edit(draft,x));n++}
+assert.throws(()=>R.edit({...draft,status:'active'},{...auth,type:'assign',teamId:'b',playerId:'p1'}));n++;
+const unassigned=R.edit(draft,{...auth,type:'unassign',teamId:'b',playerId:'p3'});assert.equal(unassigned.teams[1].captainId,null);n++;
+console.log('PASS isolated draft roster and captain management',n,'assertions');
