@@ -1,0 +1,19 @@
+name: Season 2 synthetic manager preview acceptance
+on:
+  push:
+    branches: ['preview/season2-development-20261222']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright@1.57.0
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/season2-preview-browser.cjs
