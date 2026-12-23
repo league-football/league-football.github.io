@@ -72,11 +72,44 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Test real account login and role UI on mobile and desktop
         run: node tests/season2-gotrue-browser.cjs
+      - name: Back up and restore complete disposable Auth database
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          set -euo pipefail
+          umask 077
+          docker exec "$PG_CONTAINER" pg_dump -U postgres -d postgres --format=custom > /tmp/season2-gotrue-backup.dump
+          docker exec "$PG_CONTAINER" createdb -U postgres season2_auth_restore
+          docker exec -i "$PG_CONTAINER" pg_restore -U postgres --exit-on-error --dbname=season2_auth_restore < /tmp/season2-gotrue-backup.dump
+          QUERY="select revision,md5(state::text) from league_private.snapshot where id=1;select count(*) from auth.users;select md5(coalesce(jsonb_agg(to_jsonb(t) order by to_jsonb(t)::text)::text,'[]')) from league_seasons.match_v2 t;select md5(coalesce(jsonb_agg(to_jsonb(t) order by to_jsonb(t)::text)::text,'[]')) from league_seasons.match_appeal_v2 t;select revision from public.league_news_pin_revision_v2 where id;select has_function_privilege('anon','public.league_season_core_catalog()','execute');"
+          psql -X -Atc "$QUERY" > /tmp/season2-gotrue-before
+          psql -X -d season2_auth_restore -Atc "$QUERY" > /tmp/season2-gotrue-after
+          diff -u /tmp/season2-gotrue-before /tmp/season2-gotrue-after
+          psql -X -v ON_ERROR_STOP=1 -c 'grant create on database season2_auth_restore to supabase_auth_admin;'
+      - name: Launch independent restored Auth and API services
+        run: |
+          docker run --detach --rm --name season2-restored-gotrue --network host \
+            -e GOTRUE_API_HOST=127.0.0.1 -e GOTRUE_API_PORT=9998 \
+            -e API_EXTERNAL_URL=http://127.0.0.1:9998 \
+            -e GOTRUE_DB_DRIVER=postgres -e GOTRUE_DB_DATABASE_URL=postgres://supabase_auth_admin:synthetic-auth-only@127.0.0.1:5432/season2_auth_restore \
+            -e DB_NAMESPACE=auth -e GOTRUE_SITE_URL=http://127.0.0.1:3000 \
+            -e GOTRUE_DISABLE_SIGNUP=true -e GOTRUE_EXTERNAL_EMAIL_ENABLED=true -e GOTRUE_MAILER_AUTOCONFIRM=true \
+            -e GOTRUE_JWT_ADMIN_ROLES=service_role -e GOTRUE_JWT_AUD=authenticated -e GOTRUE_JWT_DEFAULT_GROUP_NAME=authenticated \
+            -e GOTRUE_JWT_EXP=3600 -e GOTRUE_JWT_SECRET="$PGRST_JWT_SECRET" -e GOTRUE_JWT_ISSUER=http://127.0.0.1:9998 \
+            supabase/gotrue:v2.199.0
+          docker run --detach --rm --name season2-restored-postgrest --network host \
+            -e PGRST_DB_URI=postgres://authenticator:synthetic-http-only@127.0.0.1:5432/season2_auth_restore \
+            -e PGRST_DB_SCHEMAS=public -e PGRST_DB_ANON_ROLE=anon -e PGRST_JWT_SECRET \
+            -e PGRST_SERVER_HOST=127.0.0.1 -e PGRST_SERVER_PORT=3001 postgrest/postgrest:v12.2.3
+      - name: Confirm restored real password logins and data integrity
+        run: node tests/season2-gotrue-restore.mjs
       - if: failure()
         run: |
           docker logs --tail 70 season2-gotrue || true
           docker logs --tail 70 season2-gotrue-postgrest || true
+          docker logs --tail 60 season2-restored-gotrue || true
+          docker logs --tail 60 season2-restored-postgrest || true
       - if: always()
         run: |
-          rm -f /tmp/season2-gotrue-identities.json
-          docker stop season2-gotrue-postgrest season2-gotrue || true
+          rm -f /tmp/season2-gotrue-identities.json /tmp/season2-gotrue-backup.dump /tmp/season2-gotrue-before /tmp/season2-gotrue-after
+          docker stop season2-restored-postgrest season2-restored-gotrue season2-gotrue-postgrest season2-gotrue || true
