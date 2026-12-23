@@ -8,7 +8,7 @@ function edit(season,{type,playerId,teamId,expectedRevision,verifiedManager=fals
  if(season.status!=='draft')throw Error('Only draft rosters are editable');
  if(!Number.isSafeInteger(season.revision)||season.revision!==expectedRevision)throw Error('Revision conflict');
  const teams=season.teams.map(t=>({...t,playerIds:[...t.playerIds]})),dest=teams.find(t=>t.id===teamId);
- if(!dest)throw Error('Unknown team');
+ if(type!=='unassign'&&!dest)throw Error('Unknown team');
  if(typeof playerId!=='string'||!playerId.trim())throw Error('Invalid player');
  if(type==='assign'){
   for(const t of teams){t.playerIds=t.playerIds.filter(p=>p!==playerId);if(t.captainId===playerId)t.captainId=null}
