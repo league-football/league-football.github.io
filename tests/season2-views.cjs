@@ -11,4 +11,10 @@ eq(V.honors([{seasonId:'s1',approved:false,teamId:'a'},{seasonId:'s1',approved:t
 eq(V.publicTeam({id:'a',name:'Team A',seasonId:'s1',email:'private',phone:'secret'}),{id:'a',name:'Team A',seasonId:'s1',crestUrl:null});
 eq(V.compare(games,'s1',['a','b'])[0].goalDifference,1);
 eq(V.official(match('x','s1','a','b',0,0)),true);eq(V.official(match('x','s1','a','b',null,0)),false);
+const original=match('rev','s1','a','b',3,1);original.revision=1;
+const corrected={...original,homeScore:1,awayScore:2,revision:2};
+eq(V.standings([original,corrected,corrected],'s1',['a','b'])[0].teamId,'b');
+eq(V.standings([original,corrected,corrected],'s1',['a','b'])[0].played,1);
+eq(V.standings([original,{...original,status:'cancelled',revision:2}],'s1',['a','b'])[0].played,0);
+eq(V.standings([{...original,id:null}],'s1',['a','b'])[0].played,0);
 console.log('PASS season-scoped sporting projections',n,'assertions');
