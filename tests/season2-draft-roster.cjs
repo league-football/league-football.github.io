@@ -4,4 +4,5 @@ const elected=R.edit(transferred,{verifiedManager:true,expectedRevision:1,type:'
 for(const x of [{...auth,verifiedManager:false,type:'assign',teamId:'b',playerId:'p1'},{...auth,expectedRevision:2,type:'assign',teamId:'b',playerId:'p1'},{...auth,type:'captain',teamId:'b',playerId:'p2'},{...auth,type:'assign',teamId:'missing',playerId:'p1'}]){assert.throws(()=>R.edit(draft,x));n++}
 assert.throws(()=>R.edit({...draft,status:'active'},{...auth,type:'assign',teamId:'b',playerId:'p1'}));n++;
 const unassigned=R.edit(draft,{...auth,type:'unassign',teamId:'b',playerId:'p3'});assert.equal(unassigned.teams[1].captainId,null);n++;
+const withoutDestination=R.edit(draft,{...auth,type:'unassign',playerId:'p1'});assert.equal(withoutDestination.teams[0].playerIds.includes('p1'),false);assert.equal(withoutDestination.teams[0].captainId,null);n+=2;
 console.log('PASS isolated draft roster and captain management',n,'assertions');
