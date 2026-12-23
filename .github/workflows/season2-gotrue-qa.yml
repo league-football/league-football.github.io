@@ -33,11 +33,22 @@ jobs:
           node-version: '22'
       - name: Launch isolated GoTrue Auth service
         run: |
-          psql -X -v ON_ERROR_STOP=1 -c 'create schema auth;create schema extensions;create role anon nologin;create role authenticated nologin;create role service_role nologin;create role supabase_auth_admin nologin;'
+          psql -X -v ON_ERROR_STOP=1 <<'SQL'
+          create schema auth;
+          create schema extensions;
+          create role anon nologin;
+          create role authenticated nologin;
+          create role service_role nologin;
+          create role supabase_auth_admin login password 'synthetic-auth-only';
+          alter schema auth owner to supabase_auth_admin;
+          grant usage,create on schema public,extensions to supabase_auth_admin;
+          grant create on database postgres to supabase_auth_admin;
+          alter role supabase_auth_admin set search_path = auth,public,extensions;
+          SQL
           docker run --detach --rm --name season2-gotrue --network host \
             -e GOTRUE_API_HOST=127.0.0.1 -e GOTRUE_API_PORT=9999 \
             -e API_EXTERNAL_URL=http://127.0.0.1:9999 \
-            -e GOTRUE_DB_DRIVER=postgres -e GOTRUE_DB_DATABASE_URL=postgres://postgres:synthetic-local-only@127.0.0.1:5432/postgres \
+            -e GOTRUE_DB_DRIVER=postgres -e GOTRUE_DB_DATABASE_URL=postgres://supabase_auth_admin:synthetic-auth-only@127.0.0.1:5432/postgres \
             -e DB_NAMESPACE=auth -e GOTRUE_SITE_URL=http://127.0.0.1:3000 \
             -e GOTRUE_DISABLE_SIGNUP=true -e GOTRUE_EXTERNAL_EMAIL_ENABLED=true -e GOTRUE_MAILER_AUTOCONFIRM=true \
             -e GOTRUE_JWT_ADMIN_ROLES=service_role -e GOTRUE_JWT_AUD=authenticated -e GOTRUE_JWT_DEFAULT_GROUP_NAME=authenticated \
