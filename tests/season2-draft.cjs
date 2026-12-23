@@ -30,4 +30,5 @@ for(const mutate of [
  x=>x.teams=[],
 ]){const x=make();mutate(x);ok(()=>assert.throws(()=>S.validate(x)))}
 for(let n=2;n<=20;n++){const x=make(n);ok(()=>assert.equal(S.validate(x),true))}
+const malformed=make();malformed.teams[0].captainId=123;assert.throws(()=>S.validate(malformed),/Invalid captain/);checks++;
 console.log('PASS isolated season draft lifecycle, role gates, roster uniqueness, and variable team counts:',checks,'assertions');
