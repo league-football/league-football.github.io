@@ -6,4 +6,5 @@ assert.throws(()=>B.apply(f,o,{}),/Manager/);assert.throws(()=>B.apply(f,o,{veri
 const x=B.apply(f,o,{verifiedManager:true,expectedRevisions:{a:1}});
 assert.equal(x.fixtures[0].status,'postponed');assert.equal(x.fixtures[0].revision,2);assert.equal(x.fixtures[1].status,'played');assert.equal(x.fixtures[2].status,'scheduled');assert.equal(f[0].status,'scheduled');
 for(const bad of [{from:'2026-02-30',to:'2026-03-02'},{from:'2026-12-25',to:'2026-13-01'},{from:'2026-12-26',to:'2026-12-25'}])assert.throws(()=>B.preview(f,{...o,...bad}),/Invalid date range/);
+assert.deepEqual(B.preview([null,...f],o).affected,['a']);
 console.log('PASS bulk holiday preview, revision conflict, historical preservation');
