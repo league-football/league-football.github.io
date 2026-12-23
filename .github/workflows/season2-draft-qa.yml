@@ -30,3 +30,4 @@ jobs:
       - run: node tests/season2-match-lifecycle.cjs
       - run: node tests/season2-team-profile.cjs
       - run: node tests/season2-cross-module.cjs
+      - run: node tests/season2-appeals.cjs
