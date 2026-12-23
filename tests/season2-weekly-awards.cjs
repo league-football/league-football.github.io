@@ -4,4 +4,10 @@ assert.equal(A.publicView(a),null);assert.throws(()=>A.approve(a,['p1','p2']),/M
 assert.throws(()=>A.approve(a,['p1','p2'],{verifiedManager:true,expectedRevision:2}),/Revision/);
 const x=A.approve(a,['p1','p2'],{verifiedManager:true,expectedRevision:0});assert.equal(x.status,'approved');assert.equal(A.publicView(x).bestPlayerId,'p2');
 assert.throws(()=>A.validate({...a,lineup:[a.lineup[0],a.lineup[0]]},['p1','p2']),/duplicate/);
+assert.throws(()=>A.validate(a,null),/Invalid roster/);
+assert.equal(A.publicView({status:'approved',seasonId:'s2'}),null);
+const mutable={...a,lineup:[{playerId:'p1',position:'GK'}],bestPlayerId:'p1'};
+const approved=A.approve(mutable,['p1'],{verifiedManager:true,expectedRevision:0});
+mutable.lineup[0].position='FW';
+assert.equal(approved.lineup[0].position,'GK');
 console.log('PASS weekly award draft, permission, duplicate, public approval');
