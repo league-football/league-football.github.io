@@ -13,3 +13,11 @@ Remaining M01: server-side validation/concurrency, full browser regression, exac
 - GitHub Actions for commit c1fa35a: scheduling unit tests PASS (run 51296880225); PostgreSQL QA PASS (run 51296880195); variable-team UI acceptance PASS (run 51296880223).
 - These passing CI jobs are narrower than the 41-item release gate: they do not prove complete season lifecycle, role authorization, backup restoration, real-device QA, or production-readiness.
 - Production publication remains BLOCKED; no production database changes or season activation authorized by these results. The owner has authorized publication only after *all* requirements and acceptance tests pass, with a final live manager review.
+
+## 2026-12-23 additional staged implementation
+
+- Isolated modules for official-only standings, reports, contracts, notices, knockout, draft roster, optimistic revision guards, and a fail-closed 41-item release gate are present on preview branch. Pure JS unit tests are not server authorization tests.
+- Synthetic interactive RTL season lab included in both local preview bundles; Chromium UI acceptance tested for 3–8 teams and 320–1440px widths. No real accounts or production backend.
+- Proposed additive migration `migrations/005-season2-draft-config-proposal.sql` adds manager-guarded draft configuration with optimistic revision checks and server-side roster/captain uniqueness validation. It **does not** activate a season. It is not applied to production. Dedicated disposable PostgreSQL CI checks are being run; do not mark as passed until a green result is verified.
+- Read-only Supabase security audit recorded in `docs/season2-security-audit-20261223.md`. Security, backup/restore, live role isolation and manager sign-off remain open.
+- All production state, GitHub main and historical seasons remain unchanged by this staged development. Release gate remains closed.
