@@ -1,0 +1,14 @@
+const assert=require('node:assert/strict'),V=require('../league-season-views.js');let n=0;const eq=(a,b)=>{assert.deepEqual(a,b);n++};
+const match=(id,seasonId,home,away,homeScore,awayScore,status='played',official=true,competition='league',date='2026-12-23')=>({id,seasonId,home,away,homeScore,awayScore,status,official,competition,date});
+const games=[match('a','s1','a','b',2,1),match('b','s1','b','a',0,0),match('c','s2','a','b',99,0),match('d','s1','a','b',4,0,'cancelled'),match('e','s1','a','b',8,0,'played',false),match('f','s1','a','b',1,0,'played',true,'cup')];
+eq(V.fixtures(games,'s1').length,5);eq(V.fixtures(games,'s1','cup').length,1);
+const t=V.standings(games,'s1',['a','b']);eq(t[0].teamId,'a');eq(t[0].points,4);eq(t[0].played,2);eq(t[1].points,1);eq(t[0].goalsFor,2);
+eq(V.standings(games,'s2',['a','b'])[0].points,3);
+eq(V.recent(games,'s1','a','league').map(x=>x.result),['D','W']);
+eq(V.recent(games,'s1','a','cup').map(x=>x.result),['W']);
+eq(V.recent(games,'s1','c','league'),[]);
+eq(V.honors([{seasonId:'s1',approved:false,teamId:'a'},{seasonId:'s1',approved:true,teamId:'b',type:'champion',privateNotes:'secret'},{seasonId:'s2',approved:true,teamId:'a'}],'s1'),[{seasonId:'s1',type:'champion',teamId:'b',playerId:null}]);
+eq(V.publicTeam({id:'a',name:'Team A',seasonId:'s1',email:'private',phone:'secret'}),{id:'a',name:'Team A',seasonId:'s1',crestUrl:null});
+eq(V.compare(games,'s1',['a','b'])[0].goalDifference,1);
+eq(V.official(match('x','s1','a','b',0,0)),true);eq(V.official(match('x','s1','a','b',null,0)),false);
+console.log('PASS season-scoped sporting projections',n,'assertions');
