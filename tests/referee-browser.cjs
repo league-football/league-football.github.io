@@ -45,6 +45,7 @@ async function mockRPC(manager,name,p){
   }
   await p.goto(origin+'/account/');
   await p.locator('[data-role=player]').waitFor();
+  await p.locator('[data-role-group=referee] > summary').click();await p.locator('[data-role-group=appeals] > summary').click();
   assert.equal(await p.locator('body').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(11, 18, 32)');
   assert.equal(await p.locator('[data-role=player]').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(131, 186, 255)');
   assert.equal(await p.locator('[data-role=admin]').count(),1);
@@ -52,6 +53,7 @@ async function mockRPC(manager,name,p){
   assert.equal(await p.locator('body').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(220, 228, 236)');
   await p.emulateMedia({colorScheme:'dark'});await p.waitForFunction(()=>document.documentElement.dataset.theme==='dark');
   await p.locator('[data-role=referee]').click();
+  await p.locator('[data-role-group=referee] > summary').click();await p.locator('[data-role-group=appeals] > summary').click();
   await p.getByText('⏳ مهلت درخواست عضویت در تیم داوری به پایان رسیده است. درخواست‌های قبلی همچنان قابل بررسی هستند.').waitFor();
   assert.equal(await p.locator('#refApply').count(),0);
   await admin.goto(origin+'/account/?manager=1');await admin.locator('summary').filter({hasText:'پنل داوری و فراخوان عضویت'}).click();await admin.locator('#accountRefereePanel h3').waitFor();
@@ -110,7 +112,7 @@ async function mockRPC(manager,name,p){
   await p.locator('#refresh').click();await p.locator('#refereeCenter a[href="/#operations"]').waitFor();
   assert.equal(await p.locator('[data-role=player]').count(),1);assert.equal(await p.locator('[data-role=captain]').count(),1);
   await p.locator('[data-role=captain]').click();await p.locator('#panel h2').first().waitFor();
-  await p.locator('[data-role=referee]').click();await p.locator('#refereeCenter a[href="/#operations"]').waitFor();
+  await p.locator('[data-role=referee]').click();await p.locator('[data-role-group=referee] > summary').click();await p.locator('#refereeCenter a[href="/#operations"]').waitFor();
   await admin.locator('#accountRefereePanel .account-action-item>summary').click();await admin.locator('[data-account-action=revoke]').click();await admin.locator('.account-action-confirm textarea').fill('دلیل آزمایشی');await admin.locator('.account-action-confirm input[name=confirm]').check();await admin.locator('.account-action-confirm form button').first().click();
   await admin.getByText('دسترسی داوری غیرفعال شده',{exact:true}).waitFor();assert.equal(state,'revoked');
   await p.locator('#refresh').click();await p.locator('#refereeCenter').getByText('دسترسی داوری غیرفعال شده',{exact:true}).waitFor();
@@ -143,7 +145,7 @@ async function mockRPC(manager,name,p){
   state='pending';const old=await admin.locator('#accountRefereePanel').elementHandle();await admin.locator('#refresh').click();await admin.waitForFunction(e=>!e.isConnected,old);await admin.locator('summary').filter({hasText:'پنل داوری و فراخوان عضویت'}).click();await admin.locator('#accountRefereePanel .account-action-item>summary').click();await admin.locator('[data-account-action=reject]').click();
   await admin.locator('.account-action-confirm textarea').fill('رد آزمایشی');await admin.locator('.account-action-confirm input[name=confirm]').check();await admin.locator('.account-action-confirm form button').first().click();await admin.getByText('رد شده',{exact:true}).waitFor();assert.equal(state,'rejected');
   state='pending';await p.locator('#refresh').click();await p.locator('#withdrawRef').waitFor();await p.locator('#withdrawRef').click();await p.getByText('انصراف داده شده',{exact:true}).waitFor();assert.equal(state,'withdrawn');
-  state='none';await schedule(iso(-3600000),iso(3600000));await admin.locator('[data-role=referee]').click();await admin.locator('#refApply input[name=name]').fill('مدیر آزمایشی');await admin.locator('#refApply input[type=checkbox]').check();await admin.locator('#refApply button').click();await admin.locator('#refLetter').waitFor();assert.ok((await admin.locator('#refLetter').textContent()).includes('مدیر آزمایشی'));await admin.locator('#refSend').click();await admin.locator('#withdrawRef').waitFor();assert.equal(state,'pending');
+  state='none';await schedule(iso(-3600000),iso(3600000));await admin.locator('[data-role=referee]').click();await admin.locator('[data-role-group=referee] > summary').click();await admin.locator('#refApply input[name=name]').fill('مدیر آزمایشی');await admin.locator('#refApply input[type=checkbox]').check();await admin.locator('#refApply button').click();await admin.locator('#refLetter').waitFor();assert.ok((await admin.locator('#refLetter').textContent()).includes('مدیر آزمایشی'));await admin.locator('#refSend').click();await admin.locator('#withdrawRef').waitFor();assert.equal(state,'pending');
   assert.deepEqual(errors,[]);await ctx.close();console.log('PASS',browserName,width,'deadline schedule, future/closed/open, stale preview, approval/rejection/withdrawal, role switch, revocation, layout');
  }
 }finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});

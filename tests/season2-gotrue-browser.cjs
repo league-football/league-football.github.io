@@ -23,7 +23,7 @@ const server=http.createServer((req,res)=>{
   await page.goto(origin+'/account/');const form=page.locator('#login');await form.waitFor();await form.locator('[name=email]').fill(users[i-1].email);await form.locator('[name=password]').fill(users[i-1].password);await form.locator('button').click();
   try{await page.locator('#logout').waitFor({timeout:15000})}catch(e){throw Error(`Local browser sign-in role ${role}/${i} failed: ${await page.locator('#status').textContent()}`)}
   assert.equal(await page.locator('[data-role=admin]').count(),role==='admin'?1:0,'admin button limited to actual managers');assert.equal(await page.locator('[data-role=captain]').count(),role==='captain'?1:0,'captain button limited to assigned captain');
-  await page.locator('[data-role='+role+']').click();await page.locator('.season2-account-summary').getByText('نمای فصل s2',{exact:true}).waitFor({timeout:15000});
+  await page.locator('[data-role='+role+']').click();if(role!=='admin')await page.locator('[data-role-group=season] > summary').click();await page.locator('.season2-account-summary').getByText('نمای فصل s2',{exact:true}).waitFor({timeout:15000});
   assert.ok(reqs.slice(start).some(x=>x.area==='auth'&&x.path==='/token'&&x.method==='POST'),'real password auth request');assert.ok(reqs.slice(start).some(x=>x.path==='/rpc/league_season2_account_view_v1'),'real role RPC request');assert.deepEqual(errors,[]);assert.ok(!external.some(x=>x.includes('.supabase.co')),'no hosted API traffic');assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no document overflow');
   console.log('PASS disposable GoTrue browser account UI',role,i,width);await context.close();
  }}finally{await browser.close();await new Promise(r=>server.close(r))}

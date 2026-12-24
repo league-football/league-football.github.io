@@ -44,6 +44,15 @@ const mime={'.html':'text/html; charset=utf-8','.js':'application/javascript','.
    if(fs.existsSync(f)&&fs.statSync(f).isFile())return r.fulfill({body:fs.readFileSync(f),contentType:mime[path.extname(f)]||'application/octet-stream'});return r.abort();});
   await page.goto(origin+'/account/?'+user);
   await page.locator('[data-role='+user+']').click();
+  if(user!=='admin'){
+   const folds=page.locator('details.role-fold');assert.ok(await folds.count()>=2);
+   assert.equal(await page.locator('details.role-fold[open]').count(),0);
+   const season=page.locator('details.role-fold[data-role-group=season] > summary');
+   await season.focus();await page.keyboard.press('Enter');assert.equal(await page.locator('details.role-fold[data-role-group=season]').evaluate(el=>el.open),true);
+   if(user==='player'&&await page.locator('[data-role-group=letter] > summary').count())await page.locator('[data-role-group=letter] > summary').click();
+   assert.equal(await page.locator('[data-role-group=other]').count(),0);
+  }else assert.equal(await page.locator('details.role-fold').count(),0);
+
   const panel=page.locator('.season2-account-summary');await panel.getByText('نمای فصل s2',{exact:true}).waitFor();
   if(user==='player'){
    assert.ok(await panel.getByText('هشدار قرارداد',{exact:true}).isVisible());

@@ -40,3 +40,10 @@
 @media(max-width:600px){.account-action-body button{flex:1 1 100%}}
 
 .account-team{flex:1 1 100%;color:var(--account-muted)}
+
+/* Role panels use the same accessible native accordions as manager accounts. */
+.role-fold-group .role-fold>summary{overflow-wrap:anywhere;line-height:1.55;min-height:48px}
+.role-fold-group .role-fold>.admin-fold-body>.card{margin:0;border:0;padding:4px 0;background:transparent;box-shadow:none}
+.role-fold-group .role-fold>.admin-fold-body>.card+ .card{margin-top:12px}
+.role-fold-group .role-fold>summary:focus-visible{outline-offset:-3px}
+.role-fold-group .role-fold .row>a{max-width:100%;overflow-wrap:anywhere}
