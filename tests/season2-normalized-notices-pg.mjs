@@ -2,9 +2,11 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 const {PGlite}=await import(process.env.PGLITE_MODULE||'@electric-sql/pglite');
 const manager='00000000-0000-0000-0000-000000000001',manager2='00000000-0000-0000-0000-000000000002',ref='00000000-0000-0000-0000-000000000003',otherRef='00000000-0000-0000-0000-000000000004',capA='00000000-0000-0000-0000-000000000005',capB='00000000-0000-0000-0000-000000000006',player='00000000-0000-0000-0000-000000000007';
-const db=new PGlite();
+const {pgcrypto}=await import('@electric-sql/pglite/contrib/pgcrypto');
+const db=new PGlite({extensions:{pgcrypto}});
 await db.exec(`
-create role anon;create role authenticated;
+create role anon;create role authenticated;create role service_role;
+create schema extensions;create extension pgcrypto with schema extensions;
 create schema auth;create schema league_ops;create schema league_player_v1;create schema league_market;create schema league_private;create schema league_seasons;
 create function auth.uid() returns uuid language sql stable as $q$ select nullif(current_setting('app.actor',true),'')::uuid $q$;
 create function league_player_v1.active_uid() returns uuid language sql stable as $q$ select case when current_setting('app.stale',true)='true' then null::uuid else auth.uid() end $q$;
@@ -54,6 +56,12 @@ const account=await read('migrations/007-season2-account-proposal.sql');await db
 await db.exec(await read('migrations/006-season2-experience-notices-proposal.sql'));
 await db.exec(await read('migrations/20261223_season2_notice_account_bridge_proposal.sql'));
 await db.exec(await read('migrations/20261224_season2_normalized_notice_proposal.sql'));
+// Actual existing device dispatcher, loaded without Vault key generation.
+// Every endpoint/token here is synthetic; this SQL test never makes a network request.
+const push=await read('supabase/migrations/20261203000100_league_push.sql');
+await db.exec(push.slice(0,push.lastIndexOf('do $$')));
+await db.exec(await read('supabase/migrations/20261203000300_league_push_claim_fix.sql'));
+
 const actor=async(id,role='authenticated')=>{await db.exec('reset role');await db.query("select set_config('app.actor',$1,false)",[id]);await db.exec('set role '+role)};
 const rpc=async(name,op,args)=>(await db.query('select public.'+name+'($1,$2::jsonb) d',[op,JSON.stringify(args)])).rows[0].d;
 const match=(op,args={})=>rpc('league_match_v2_action',op,{seasonId:'s2',id:'m1',...args});
@@ -66,11 +74,26 @@ const publicKinds=async()=> (await publicFeed()).map(x=>x.kind).sort();
 const day=(await db.query("select (now() at time zone 'Asia/Tehran')::date::text AS day")).rows[0].day;
 const tomorrow=(await db.query("select ((now() at time zone 'Asia/Tehran')::date+1)::text AS day")).rows[0].day;
 const pl=id=>({id,role:'starter',position:'att'});
+const pushRpc=(op,args={})=>rpc('league_push_internal',op,args);
+const fakeDevices=[['all','all',''],['a','favorite','Team A'],['b','favorite','Team B'],['c','favorite','Team C'],['optout','all','']];
+const devToken=id=>String(fakeDevices.findIndex(x=>x[0]===id)+1).repeat(64);
+const devEndpoint=id=>'https://fcm.googleapis.com/fcm/send/qa-only-'+id;
+const dispatcher=async()=>actor('','service_role');
+const finishPush=(d,outcome)=>pushRpc('finish',{id:d.id,lease:d.lease,target:d.target,outcome});
+
 try {
- await actor('', 'anon');assert.deepEqual(await publicKinds(),['notice']);await assert.rejects(feed(),/permission denied/);
+ await actor('', 'anon');assert.deepEqual(await publicKinds(),['notice']);await assert.rejects(feed(),/permission denied/);await assert.rejects(pushRpc('claim'),/permission denied/);
+ await dispatcher();for(const [id,preference,favorite] of fakeDevices){assert.equal((await pushRpc('subscribe',{token:devToken(id),endpoint:devEndpoint(id),preference,favorite})).ok,true);}
+ assert.equal((await pushRpc('unsubscribe',{token:devToken('optout')})).ok,true);assert.deepEqual(await pushRpc('claim'),[]);
+
  await actor(player);await assert.rejects(match('create',{home:'A',away:'B',date:day,slot:2,competition:'league'}),/Manager required/);
  await actor(manager);await match('create',{home:'A',away:'B',date:day,slot:2,competition:'league'});
- assert.deepEqual(await publicKinds(),['notice','schedule']);await match('assign',{expectedRevision:0,refereeUid:ref});
+ assert.deepEqual(await publicKinds(),['notice','schedule']);
+ await dispatcher();let claimed=await pushRpc('claim');assert.deepEqual(claimed.map(d=>d.endpoint).sort(),['a','all','b'].map(devEndpoint).sort());assert.ok(claimed.every(d=>Object.keys(d).sort().join(',')==='endpoint,id,lease,target'));assert.deepEqual(await pushRpc('claim'),[]); // lease prevents a simultaneous duplicate
+ for(const d of claimed)assert.equal((await finishPush(d,'sent')).ok,true);assert.deepEqual(await pushRpc('claim'),[]);
+ await actor(manager);await match('assign',{expectedRevision:0,refereeUid:ref});
+ await dispatcher();assert.deepEqual(await pushRpc('claim'),[]); // a private assignment never becomes a public push
+
  await actor(manager2);await assert.rejects(match('assign',{expectedRevision:0,refereeUid:otherRef}),/Revision conflict/);await match('assign',{expectedRevision:1,refereeUid:ref}); // same assignee does not emit a duplicate
  assert.deepEqual(await publicKinds(),['notice','schedule']);assert.deepEqual(await kinds(),[]);
  await actor(ref);let f=await feed();assert.deepEqual(f.items.map(x=>x.kind),['referee_assignment']);const refNotice=f.items[0].id;assert.deepEqual(Object.keys(f.items[0]).sort(),['createdAt','id','kind','read']);await feed('ack',{id:refNotice});assert.ok((await feed()).items[0].read);
@@ -80,6 +103,10 @@ try {
  await actor(manager);await match('create',{id:'m2',home:'A',away:'C',date:day,slot:3,competition:'league'});await match('assign',{id:'m2',expectedRevision:0,refereeUid:otherRef});await match('postpone',{id:'m2',expectedRevision:1,reason:'PRIVATE postpone reason'});
  await match('reschedule',{id:'m2',expectedRevision:2,date:tomorrow,slot:3,reason:'PRIVATE change reason'});await match('assign',{id:'m2',expectedRevision:3,refereeUid:ref});await match('cancel',{id:'m2',expectedRevision:4,reason:'PRIVATE cancel reason'});
  assert.deepEqual(await publicKinds(),['cancelled','notice','schedule','schedule','schedule','schedule']);
+ await dispatcher();claimed=await pushRpc('claim');assert.deepEqual(claimed.map(d=>d.endpoint).sort(),['a','all','c'].map(devEndpoint).sort());
+ const retryDevice=claimed.find(d=>d.endpoint===devEndpoint('c'));for(const d of claimed)await finishPush(d,d===retryDevice?'retry':'sent');
+ assert.deepEqual(await pushRpc('claim'),[]);await db.exec('reset role');await db.query("update league_push.devices set next_attempt=now() where endpoint=$1",[devEndpoint('c')]);await dispatcher();claimed=await pushRpc('claim');assert.deepEqual(claimed.map(d=>d.endpoint),[devEndpoint('c')]);await finishPush(claimed[0],'sent');assert.deepEqual(await pushRpc('claim'),[]);
+
  await actor(otherRef);assert.equal((await kinds()).filter(k=>k==='referee_assignment').length,3);await actor(ref);assert.equal((await kinds()).filter(k=>k==='referee_assignment').length,3);
  // Roster changes remain private; the two managers see one submission each per team.
  await actor(manager);await roster('eligibility',{teamId:'A',playerId:'a1',eligible:true,expectedRevision:0,reason:'eligibility verified'});await roster('eligibility',{teamId:'B',playerId:'b1',eligible:true,expectedRevision:0,reason:'eligibility verified'});
@@ -115,5 +142,5 @@ try {
  await actor('', 'anon');assert.equal(JSON.stringify(await publicFeed()).includes(ref),false);await assert.rejects(feed(),/permission denied/);
  await db.exec('reset role');await db.query('update league_ops.referees set active=false where user_id=$1',[ref]);await db.query('delete from league_market.captain_accounts where user_id=$1',[capA]);
  await actor(ref);await feed('settings',{enabled:true,review:true,contractDays:0});assert.deepEqual(await kinds(),[]);await actor(capA);assert.deepEqual(await kinds(),[]);
- console.log('PASS normalized public schedule/postpone/reschedule/cancel/approved correction/cup fixture; private referee and distinct captains/managers, CAS/ack/settings/privacy and revoked roles. No outbound delivery.');
+ console.log('PASS normalized public schedule/postpone/reschedule/cancel/approved correction/cup fixture; private referee and distinct captains/managers, CAS/ack/settings/privacy and revoked roles; real opt-in/favorite push claims, unsubscribe, lease dedupe, retry and private-event exclusion. No outbound delivery.');
 } finally {await db.close()}
