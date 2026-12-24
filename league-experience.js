@@ -49,36 +49,11 @@ function mount(){const doc=d();if(!doc)return;const notices=doc.querySelector('#
 /* Keep the original dashboard arrangement and shortcuts. Only authoritative labels and schedule content change. */
 function dashboardActive(){return activeData(status,ctx.league)}
 function renderDashboard(){const doc=d();if(!doc)return;mount();const dash=doc.querySelector('#dashboardPage');if(!dash||!ctx.league)return;dedupeNewsDOM(doc);
- const st=status,active=dashboardActive(),wasActive=dash.dataset.experienceCurrent==='true';
- dash.dataset.experienceStatus=st.status;dash.dataset.experienceCurrent=String(active);
- const set=(selector,text)=>{const a=doc.querySelector(selector);if(a&&a.textContent!==text)a.textContent=text};
- const historic=st.available&&['closed','archived'].includes(st.status)&&st.id===leagueId(ctx.league);
- const basis=historic?'فصل پایان‌یافته':'آخرین داده ثبت‌شده؛ جاری بودن تأیید نشده';
- const officialLabel=st.available?(active?st.title+' · '+st.label:(st.title?st.title+' · ':'')+st.label):labels.unknown;
- const badge=doc.querySelector('#heroBadges [data-hero-stat="3"]');if(badge){badge.textContent=officialLabel;badge.title=st.updatedAt?'آخرین ثبت رسمی: '+tehranDate(st.updatedAt):''}
- set('#dashboardHeroMain > p',active?'جدول رسمی، نتایج مسابقات، رقابت قهرمانی و آخرین اخبار لیگ؛ همه در یک مرکز.':basis+' · آمار و نتایج قبلی محفوظ است؛ برنامه جاری بدون تأیید رسمی نمایش داده نمی‌شود.');
- for(const [i,full,compact,hfull,hcompact] of [[0,'تیم‌های فعال','تیم‌ها','تیم‌های ثبت‌شده','تیم‌های ثبت‌شده'],[1,'بازیکنان فعال','بازیکنان','بازیکنان ثبت‌شده','بازیکنان ثبت‌شده'],[2,'بالاترین امتیاز فعلی','امتیاز برتر','بالاترین امتیاز ثبت‌شده','امتیاز ثبت‌شده'],[3,'مجموع بودجه تیم‌ها','کل بودجه','بودجه ثبت‌شده تیم‌ها','بودجه ثبت‌شده']]){
-   set('#statsGrid [data-mobile-stat="'+i+'"] .ln-stat-full',active?full:hfull);set('#statsGrid [data-mobile-stat="'+i+'"] .ln-stat-compact',active?compact:hcompact);
- }
- set('#dashboardDesktopMetrics .badge:nth-child(1) > span',active?'🏁 بالاترین امتیاز فعلی':'🏁 بالاترین امتیاز ثبت‌شده');
- set('#dashboardDesktopMetrics .badge:nth-child(2) > span',active?'💸 مجموع بودجه تیم‌ها':'💸 بودجه ثبت‌شده تیم‌ها');
- set('#dashboardRaceCard .section-title p',active?'وضعیت فعلی لیگ':'نتیجه و امتیاز ثبت‌شده · '+basis);
- set('#dashboardBudgetCard .section-title p',active?'بودجه مجازی ثبت‌شده · نسبت به بیشترین بودجه':'بودجه مجازی ثبت‌شده · '+basis);
- set('#dashboardWeeklyCard .section-title p',active?'آخرین مسابقات ثبت‌شده':'نتایج ثبت‌شده · برنامه جاری تأیید نشده');
- set('#dashboardSeasonCard .section-title p',active?'فقط داده‌های قطعی نمایش داده می‌شوند':basis);
- set('#dashboardStats .dashboard-stat-block:first-of-type h4',active?'🏆 صدرنشین لیگ':'🏆 صدرنشین فصل ثبت‌شده');
- const blocks=doc.querySelectorAll('#dashboardStats .dashboard-stat-block h4');if(blocks[0])blocks[0].textContent=active?'🏆 صدرنشین لیگ':'🏆 صدرنشین فصل ثبت‌شده';
- const stats=doc.querySelectorAll('#dashboardStats .dashboard-stat-box small');if(stats[1])stats[1].textContent=active?'مسابقات برنامه‌ریزی‌شده':'برنامه‌های ثبت‌شده (غیرجاری)';
- set('#dashboardHighlights > div:first-child h3',active?'منتخبان هفته':'منتخبان ثبت‌شده');
- set('#dashboardHighlights > div:last-child h3',active?'روند پیشرفت تیم‌ها':'روند ثبت‌شده تیم‌ها');
- const captains=doc.querySelector('#captainsList')?.closest('.card')?.querySelector('.section-title p');if(captains)captains.textContent=active?'مرجع ارتباطی تیم‌ها':'کاپیتان‌های ثبت‌شده · '+basis;
- const list=doc.querySelector('#nextMatches');if(list&&typeof window.fixtureCards==='function'){
-   if(!active){const terminal=(ctx.league.weeklyFixtures||[]).filter(m=>m&&(!m.seasonId||m.seasonId===leagueId(ctx.league))&&['played','approved','cancelled'].includes(m.status)).slice(-8).reverse();const html=window.fixtureCards(terminal,'برنامه جاری تأیید نشده است؛ نتایج قبلی در آرشیو محفوظ است.');if(list.innerHTML!==html)list.innerHTML=html;list.dataset.experienceHistorical='yes'}
-   else if(list.dataset.experienceHistorical==='yes'&&typeof window.upcomingFixtures==='function'){list.innerHTML=window.fixtureCards(window.upcomingFixtures().filter(m=>!m.seasonId||m.seasonId===leagueId(ctx.league)).slice(0,8),'هنوز مسابقه آینده ثبت نشده است.');delete list.dataset.experienceHistorical}
- }
- // Preserve the original hidden/visible layout of the kickoff card, but do not leave a stale countdown.
- const kickoff=doc.querySelector('#nextKickoffPanel');if(kickoff){if(!active){const counter=kickoff.querySelector('#nextKickoffCounter');if(counter){kickoff.replaceChildren(el('div','section-title','مسابقه بعدی'),el('p','muted','برنامه مسابقه بعدی در انتظار تأیید رسمی است.'))}}else if(!wasActive&&typeof window.renderKickoff==='function')window.renderKickoff()}
- if(active!==wasActive&&typeof window.renderFavoriteTeam==='function')window.renderFavoriteTeam();
+ const st=status, active=dashboardActive();dash.dataset.experienceStatus=st.status;dash.dataset.experienceCurrent=String(active);
+ const badge=doc.querySelector('#heroBadges [data-hero-stat="3"]');if(!badge)return;
+ const title=st.available&&st.title?st.title:String(ctx.league.meta?.seasonTitle||'فصل '+String(ctx.league.meta?.seasonId||'۱۴۰۵'));
+ const compact={active:'',closed:'پایان‌یافته',archived:'بایگانی',paused:'تعلیق',ready:'آماده‌سازی',draft:'پیش‌نویس',none:'بدون فصل',unknown:'تأیید نشده'}[st.status]||'تأیید نشده';
+ badge.textContent=title+(compact?' · '+compact:'');badge.title=st.label+(st.updatedAt?' · آخرین ثبت رسمی: '+tehranDate(st.updatedAt):'');
 }
 function rpc(name,args){if(!ctx.client||!navigator.onLine)return Promise.reject(Error('offline'));return Promise.resolve(ctx.client.rpc(name,args||{})).then(r=>{if(r?.error)throw r.error;return r?.data})}
 function syncPublic(){const p=privateFeed?.settings,k=JSON.stringify([ctx.uid,p?.publicMode,p?.favorite,p?.publicReadIds]);if(k!==publicStamp){publicStamp=k;ctx.onNotices?.()}}

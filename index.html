@@ -760,7 +760,7 @@ body::before{background:#166a65;opacity:.23;filter:blur(70px)}body::after{backgr
           <button class="soft-btn" data-page="admin">پنل مدیریت</button>
           <button class="soft-btn" data-page="settings">تنظیمات و نصب</button>
         </div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>window.LEAGUE_CONFIG={"url":"https://tzcmwolpvoygelavuxwz.supabase.co","anonKey":"sb_publishable_hMB2y-crpSpao8340NlDTQ_XrzVu_0j"};</script><script src="/league-match-extra-stats.js?v=2-performance"></script><script src="/league-monthly-performance.js?v=1"></script><script src="/league-runtime.min.js?v=season2-performance-dashboard-2"></script><script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>window.LEAGUE_CONFIG={"url":"https://tzcmwolpvoygelavuxwz.supabase.co","anonKey":"sb_publishable_hMB2y-crpSpao8340NlDTQ_XrzVu_0j"};</script><script src="/league-match-extra-stats.js?v=2-performance"></script><script src="/league-monthly-performance.js?v=1"></script><script src="/league-runtime.min.js?v=season2-exact-dashboard-3"></script><script>
     const pages = {
       dashboard: {label:'داشبورد', el:'dashboardPage'},
       table: {label:'جدول لیگ', el:'tablePage'},
@@ -781,7 +781,7 @@ body::before{background:#166a65;opacity:.23;filter:blur(70px)}body::after{backgr
       const seasonId=String(league.meta.seasonId||'1405'),seasonTitle=String(league.meta.seasonTitle||'فصل '+toFaDigits(seasonId)),seasonStatus={draft:'پیش‌نویس',ready:'آماده‌سازی',active:'فعال',paused:'تعلیق',closed:'پایان‌یافته',archived:'بایگانی‌شده'}[league.meta.seasonStatus]||'وضعیت رسمی نیازمند تأیید';
       document.querySelectorAll('[data-current-season-title]').forEach(e=>e.textContent=seasonTitle);
       document.querySelectorAll('[data-current-season-label]').forEach(e=>e.textContent='لیگ فوتبال · '+seasonTitle);
-      $('#heroBadges').innerHTML = [seasonId==='1405'?'🏆 قهرمان اعلام‌شده فصل ۱۴۰۵: ۸/۲':'🏆 افتخارات فصل‌های قبل', '👥 '+toFaDigits(league.meta.currentPlayersCount)+' بازیکن ثبت‌شده','🛡️ '+toFaDigits(league.teams.length)+' تیم ثبت‌شده',seasonTitle+' · '+seasonStatus].map((t,i)=>'<span class="badge" data-hero-stat="'+i+'">'+esc(t)+'</span>').join('');
+      $('#heroBadges').innerHTML = [seasonId==='1405'?'🏆 قهرمان فصل: ۸/۲':'🏆 افتخارات فصل‌های قبل', `👥 ${toFaDigits(league.meta.currentPlayersCount)} بازیکن فعال`, `🛡️ ${toFaDigits(league.meta.activeTeamsCount)} تیم فعال`,seasonTitle].map((t,i)=>'<span class="badge" data-hero-stat="'+i+'">'+esc(t)+'</span>').join('');
 
       const stats = [
         {title:'تیم‌های فعال', value:league.meta.activeTeamsCount, icon:'🛡️'},
@@ -807,7 +807,7 @@ body::before{background:#166a65;opacity:.23;filter:blur(70px)}body::after{backgr
           <div class="meta"><div>${esc(c.note)}</div><div>مرجع هماهنگی تیم ${esc(c.team)}</div></div>
         </div>
       `).join('');
-      $('#nextMatches').innerHTML=fixtureCards(upcomingFixtures().slice(0,8),'هنوز مسابقه آینده ثبت نشده است.');
+      $('#nextMatches').innerHTML=fixtureCards(upcomingFixtures().slice(0,8),'هنوز مسابقه آینده ثبت نشده است.',false,true);
       $('#quickNotes').innerHTML = league.quickNotes.map(n=>`<div class="rule-item"><p>${esc(n)}</p></div>`).join('');
     }
 
@@ -905,7 +905,7 @@ function upcomingFixtures(){const start=activeFixtureWeek();return fixtures().fi
 function scorerEntries(m){return m.status==='played'&&Array.isArray(m.scorers)?m.scorers.filter(x=>x&&typeof x.playerId==='string'&&x.playerId&&['home','away'].includes(x.side)):[]}
 function recordedGoals(id){return fixtures().reduce((n,m)=>n+scorerEntries(m).filter(x=>x.playerId===id).length,0)}
 function scorerSummary(m){const entries=scorerEntries(m);if(!entries.length)return '';return '<div class="meta" style="margin-top:8px">'+['home','away'].map(side=>{const counts=new Map();for(const x of entries.filter(x=>x.side===side)){const name=x.name||league.players.find(p=>p.id===x.playerId)?.name||'بازیکن سابق';counts.set(name,(counts.get(name)||0)+1)}return counts.size?'<p>⚽ '+esc(m[side])+' : '+[...counts].map(([name,n])=>esc(name)+' ('+toFaDigits(n)+')').join('، ')+'</p>':''}).join('')+'</div>'}
-    function fixtureCards(rows,empty,editable=false){return rows.length?rows.map(m=>'<div class="match-center-entry">'+proMatchCard(m,editable&&seasonBridge.mode==='legacy')+(m.id?'<a class="soft-btn" data-match-center href="'+esc(window.LeagueMatchCenter.href(String(m.seasonId||league.meta.seasonId||'1405'),String(m.id)))+'">جزئیات مسابقه</a>':'')+'</div>').join(''):'<div class="empty">'+esc(empty)+'</div>'}
+    function fixtureCards(rows,empty,editable=false,dashboard=false){return rows.length?rows.map(m=>dashboard?proMatchCard(m,editable&&seasonBridge.mode==='legacy'):'<div class="match-center-entry">'+proMatchCard(m,editable&&seasonBridge.mode==='legacy')+(m.id?'<a class="soft-btn" data-match-center href="'+esc(window.LeagueMatchCenter.href(String(m.seasonId||league.meta.seasonId||'1405'),String(m.id)))+'">جزئیات مسابقه</a>':'')+'</div>').join(''):'<div class="empty">'+esc(empty)+'</div>'}
 async function openCupBracket(){const host=$('#cupBracketContent');host.textContent='در حال دریافت جام رسمی…';try{const sid=String(league.meta.seasonId||'1405');const core=await client.rpc('league_season_core_view',{id_arg:sid});if(core.error||core.data?.revision==null){host.textContent='جام‌های تاریخی در بخش آمار و آرشیو موجود است.';return}const ui=await loadSeasonModule('LeagueMatchOpsUI','/league-match-ops-ui.js?v=2-performance');if(location.hash==='#cup')ui.mountCup(host,{client,seasonId:sid,teams:core.data.teams||[],manager:false})}catch{host.textContent='اطلاعات رسمی جام در دسترس نیست.'}}
 async function openMatchCenter(){
  const host=$('#matchCenterContent'),route=window.LeagueMatchCenter.route(location.hash);if(!route){window.LeagueMatchCenter.render(host,null);return}
