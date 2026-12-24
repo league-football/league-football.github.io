@@ -22,7 +22,7 @@ try{
  update league_private.snapshot set state=jsonb_set(jsonb_set(state,'{league,teams}','[{"name":"A","budget":10},{"name":"B"},{"name":"C"},{"name":"D"},{"name":"E"},{"name":"F"}]'),'{league,meta}','{"seasonId":"legacy","seasonStatus":"active"}');
  update auth.users set raw_app_meta_data='{"league_admin":true}' where id='${uid(5)}';
  `);
- for(const f of ['migrations/003-private-operations.sql','docs/referee-applications-preview.sql','migrations/20261219_referee_recruitment_deadline.sql','migrations/20261221_account_management.sql','migrations/007-season2-account-proposal.sql','migrations/20261223_season2_core_proposal.sql','migrations/20261223_season2_matchops_proposal.sql','migrations/20261223_season2_zzaccount_normalized_proposal.sql'])await db.exec(read(f));
+ for(const f of ['migrations/003-private-operations.sql','docs/referee-applications-preview.sql','migrations/20261219_referee_recruitment_deadline.sql','migrations/20261221_account_management.sql','migrations/007-season2-account-proposal.sql','migrations/20261223_season2_core_proposal.sql','migrations/20261223_season2_matchops_proposal.sql','migrations/20261223_season2_zzaccount_normalized_proposal.sql','migrations/20261224_season2_referee_feedback_proposal.sql'])await db.exec(read(f));
  await db.exec(`
  insert into league_ops.referee_applications(user_id,player_id,applicant_name,status) values('${uid(4)}','p4','Synthetic Referee','approved');
  insert into league_ops.referees(user_id,label,active) values('${uid(4)}','Synthetic Referee',true);
@@ -32,11 +32,12 @@ try{
  await db.exec(`reset role;
  insert into league_seasons.season_registry(season_id,title,status,start_date,rules,actor) values('s2','Normalized','active',current_date-15,'{}','${uid(1)}');
  insert into league_seasons.season_teams(season_id,team_id,name,captain_id,initial_budget,initial_points) values('s2','tt-a','A','p3',10,0),('s2','tt-b','B','p2',20,0),('s2','tt-c','C','p4',30,0),('s2','tt-d','D',null,40,0),('s2','tt-e','E',null,50,0),('s2','tt-f','F',null,60,0);
- insert into league_seasons.season_roster values('s2','p3','tt-a'),('s2','p2','tt-b'),('s2','p4','tt-c');
+ insert into league_seasons.season_roster values('s2','p3','tt-a'),('s2','p2','tt-b'),('s2','p4','tt-c'),('s2','p6','tt-b');
+ insert into league_player_v1.bindings values('${uid(6)}','p6');
  update league_private.snapshot set state=jsonb_set(state,'{league,meta}','{"seasonId":"s2","seasonStatus":"active"}');
  insert into league_seasons.current_pointer values(true,'s2');
  insert into league_seasons.match_v2(season_id,fixture_id,home_team_id,away_team_id,match_date,slot,competition,status,home_score,away_score,referee_uid,home_roster,away_roster,revision,updated_by) values
- ('s2','m1','tt-a','tt-b',current_date-3,2,'league','approved',1,0,'${uid(4)}','["p3"]','["p2"]',5,'${uid(1)}'),
+ ('s2','m1','tt-a','tt-b',current_date-3,2,'league','approved',1,0,'${uid(4)}','["p3"]','["p2","p6"]',5,'${uid(1)}'),
  ('s2','m2','tt-a','tt-b',current_date-2,2,'league','approved',0,1,'${uid(4)}','["p3"]','[]',2,'${uid(1)}'),
  ('s2','m3','tt-a','tt-b',current_date+1,2,'league','scheduled',null,null,'${uid(4)}','[]','[]',1,'${uid(1)}'),
  ('s2','hidden','tt-d','tt-e',current_date+2,2,'league','scheduled',null,null,null,'[]','[]',0,'${uid(1)}');
@@ -64,7 +65,22 @@ try{
  assert.equal((await appeal('decide',revise)).revision,2);
  await actor(5,true);await assert.rejects(appeal('decide',{...revise,decision:'approved'}),/revision conflict/);
  await assert.rejects(appeal('decide',{...revise,expectedRevision:2,expectedMatchRevision:4,decision:'approved'}),/revision conflict/);
- assert.equal((await appeal('decide',{...revise,expectedRevision:2,decision:'approved'})).revision,3);
+ const fault=(args)=>result('select public.league_referee_fault_review_v1($1,$2)',['normalized',{seasonId:'s2',...args,faultConfirmed:true,incidentKey:'minute23-card'}]);
+ const firstFinding=await fault({...revise,expectedRevision:2,decision:'approved'});assert.equal(firstFinding.revision,3);assert.ok(firstFinding.findingId);
+ await assert.rejects(fault({...revise,expectedRevision:2,decision:'approved'}),/conflict/);
+ await actor(3);const repeated=await appeal('submit',{...args,requestKey:'20000000-0000-0000-0000-000000000033'});
+ await actor(1,true);const choices=await result('select public.league_referee_fault_incidents_v1($1,$2)',['normalized',repeated.appeal_id]);assert.equal(choices.length,1);assert.equal(choices[0].incidentKey,'minute23-card');
+ const repeatedFinding=await fault({appealId:repeated.appeal_id,expectedRevision:0,expectedMatchRevision:5,decision:'approved',reason:'Same incident from another player'});assert.equal(repeatedFinding.findingId,firstFinding.findingId);
+ await actor(6);const distinctIncident=await appeal('submit',{...args,requestKey:'20000000-0000-0000-0000-000000000055'});
+ await actor(1,true);const distinctFinding=await result('select public.league_referee_fault_review_v1($1,$2)',['normalized',{seasonId:'s2',appealId:distinctIncident.appeal_id,expectedRevision:0,expectedMatchRevision:5,decision:'approved',reason:'Distinct incident',faultConfirmed:true,incidentKey:'minute40-card'}]);assert.notEqual(distinctFinding.findingId,firstFinding.findingId);
+
+ await actor(3);const ordinary=await appeal('submit',{...args,fixtureId:'m2',expectedMatchRevision:2,requestKey:'20000000-0000-0000-0000-000000000044'});
+ await actor(1,true);await appeal('decide',{appealId:ordinary.appeal_id,expectedRevision:0,expectedMatchRevision:2,decision:'approved',reason:'Result correction without referee fault'});
+ await actor(4);const feedback=await result('select public.league_referee_feedback_v1()');assert.equal(feedback.fixtures.length,3);assert.equal(feedback.findings.length,4);
+ assert.equal(feedback.findings.filter(q=>q.faultConfirmed).length,3);assert.equal(feedback.findings.filter(q=>q.findingId!==null).length,3);assert.equal(new Set(feedback.findings.filter(q=>q.faultConfirmed).map(q=>q.findingId)).size,2);
+ assert.ok(!JSON.stringify(feedback).includes('Sensitive normalized appeal'));assert.ok(!JSON.stringify(feedback).includes('Result correction without referee fault'));assert.ok(!JSON.stringify(feedback).includes(uid(2)));
+ await actor(3);await assert.rejects(result('select public.league_referee_feedback_v1()'),/active referee required/);
+ await actor(1,true);await assert.rejects(result('select public.league_referee_feedback_v1()'),/active referee required/);
  await actor(2);p=await summary('player');assert.equal(p.normalized_appeals[0].status,'approved');assert.equal(p.normalized_appeals[0].history.length,4);assert.equal(p.fixtures.find(x=>x.id==='m1').home_score,1);
  await assert.rejects(query('select * from league_seasons.match_appeal_v2'),/permission denied/);
  await db.exec(`reset role; update league_seasons.season_roster set team_id='tt-c' where season_id='s2' and player_id='p2';`);

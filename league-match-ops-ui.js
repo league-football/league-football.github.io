@@ -35,7 +35,7 @@ function mount(host,{client,seasonId,roles={},teams=[],players=[],onChanged=()=>
   busy=true;host.setAttribute('aria-busy','true');
   try{
    let data;
-   try{data=await rpc('league_match_v2_action',{op,args:{...args,seasonId}});}
+   try{data=await rpc(args.matchStats?'league_match_stats_v2_action':'league_match_v2_action',{op,args:{...args,seasonId}});}
    catch(e){message.textContent='درخواست تأیید نشد: '+e.message;await refresh(selection).catch(()=>{});throw e;}
    if(mutation){message.textContent='تغییر ثبت شد.';try{await refresh(selection);await onChanged(data);}catch(e){message.textContent='ثبت در سرور تأیید شد، اما به‌روزرسانی صفحه ناموفق بود. دوباره ثبت نکنید.';}}
    return data;
@@ -94,6 +94,7 @@ function mount(host,{client,seasonId,roles={},teams=[],players=[],onChanged=()=>
   const ul=el(body,'ul');
   for(const m of matches){const li=el(ul,'li');button(li,name(m.home)+' — '+name(m.away)+' | '+(statusLabels[m.status]||m.status),()=>{selection=m.id;void show(m.id)});}
  }
+ function groupCards(rows=[]){const m=new Map();for(const c of rows){const o=m.get(c.playerId)||{playerId:c.playerId,yellow:0,red:false};if(c.type==='yellow')o.yellow++;else if(c.type==='red')o.red=true;m.set(c.playerId,o)}return [...m.values()]}
  function reportForm(p,m,op,existing={}){
   const sec=el(p,'details');el(sec,'summary',op==='correct'?'اصلاح رسمی نتیجه':'ثبت گزارش داوری');sec.open=true;
   const hs=field(sec,'گل میزبان','number',{min:0,max:99,step:1,value:existing.home_score??m.homeScore??m.liveHomeScore??0});
@@ -112,15 +113,17 @@ function mount(host,{client,seasonId,roles={},teams=[],players=[],onChanged=()=>
   const addCard=(old)=>{const row=el(cards,'div');const p=select(row,'بازیکن کارت',[['','انتخاب'],...plausible('home'),...plausible('away')]);if(old?.playerId&&![...p.options].some(o=>o.value===old.playerId))el(p,'option','شناسه ثبت‌شده',{value:old.playerId});
    p.value=old?.playerId||'';const t=select(row,'نوع کارت',[['yellow','زرد'],['red','قرمز']]);t.value=old?.type||'yellow';const item={p,t};cardFields.push(item);button(row,'حذف کارت',()=>{row.remove();cardFields=cardFields.filter(x=>x!==item);});
   };
-  for(const card of existing.cards||[])addCard(card);button(sec,'افزودن کارت',()=>addCard());
+  for(const card of existing.cards||[])addCard(card);if(!(op==='correct'&&globalThis.LeagueMatchExtraStats))button(sec,'افزودن کارت',()=>addCard());
   const notes=textarea(sec,'یادداشت خصوصی');notes.value=existing.notes||'';
+  let statsEditor=null;
+  if(op==='correct'&&globalThis.LeagueMatchExtraStats){cards.hidden=true;const choices=['home','away'].flatMap(side=>players.filter(x=>x.teamId===m[side]||x.team===m[side]).map(x=>({...x,side,teamId:m[side]})));statsEditor=globalThis.LeagueMatchExtraStats.mount(sec,{players:choices,getGoals:()=>goalFields.map(f=>({team:f.team,ownGoal:f.own.checked,scorerId:f.pl.value||null})),existing:existing.matchStats||{cards:groupCards(existing.cards)},originalGoals:existing.goals||[]});goals.addEventListener('change',()=>statsEditor.refresh());hs.addEventListener('change',()=>statsEditor.refresh());as.addEventListener('change',()=>statsEditor.refresh());}
   const why=op==='correct'?reasonField(sec):null;
   let hp,ap;if(m.competition==='cup'){hp=field(sec,'پنالتی میزبان (در صورت نیاز)','number',{min:0,max:99});ap=field(sec,'پنالتی میهمان (در صورت نیاز)','number',{min:0,max:99});hp.value=existing.home_penalties??'';ap.value=existing.away_penalties??'';}
   const submit=async(operation)=>{
    const homeScore=nscore(hs),awayScore=nscore(as);if(homeScore===null||awayScore===null||goalFields.length!==homeScore+awayScore)throw Error('گل‌ها را مطابق نتیجه ثبت کنید.');
    const rows=goalFields.map(f=>({team:f.team,ownGoal:f.own.checked,scorerId:f.pl.value||null}));
    if(cardFields.some(x=>!x.p.value))throw Error('بازیکن کارت را انتخاب کنید.');
-   await action(operation,{id:m.id,expectedRevision:m.revision,homeScore,awayScore,goals:rows,cards:cardFields.map(x=>({playerId:x.p.value,type:x.t.value})),notes:notes.value,...(why?{reason:why.value}:{}),...(hp&&ap&&(hp.value!==''||ap.value!=='')?{homePenalties:hp.value===''?null:Number(hp.value),awayPenalties:ap.value===''?null:Number(ap.value)}:{})});
+   await action(operation,{id:m.id,expectedRevision:m.revision,homeScore,awayScore,goals:rows,cards:cardFields.map(x=>({playerId:x.p.value,type:x.t.value})),notes:notes.value,...(statsEditor?{matchStats:statsEditor.read()}:{}),...(why?{reason:why.value}:{}),...(hp&&ap&&(hp.value!==''||ap.value!=='')?{homePenalties:hp.value===''?null:Number(hp.value),awayPenalties:ap.value===''?null:Number(ap.value)}:{})});
   };run(sec,op==='correct'?'ثبت اصلاح رسمی':'ارسال برای مدیر',()=>submit(op));if(op==='submit')run(sec,'ذخیره پیش‌نویس',()=>submit('save-draft'));
  }
  async function show(id){
@@ -135,9 +138,14 @@ function mount(host,{client,seasonId,roles={},teams=[],players=[],onChanged=()=>
   if(removed||token!==epoch)return;
   const allowed=manager||!!privateData;
   if(manager&&m.status==='scheduled'){
-   try{const r=await rpc('league_match_v2_action',{op:'referee-suggestions',args:{seasonId,id}});if(token!==epoch)return;
-    const sel=select(detail,'داور پیشنهادی',r.referees.map(x=>[x.id,x.label+' ('+x.assignmentCount+' مسابقه)'])),why=reasonField(detail);
-    if(!r.referees.length)el(detail,'p','داور واجد شرایط یافت نشد.');else run(detail,'تخصیص داور',()=>action('assign',{id,expectedRevision:m.revision,refereeUid:sel.value,reason:why.value}));
+   try{let r;try{r=await rpc('league_referee_assignment_scores_v1',{sid:seasonId,fid:id})}catch{r=await rpc('league_match_v2_action',{op:'referee-suggestions',args:{seasonId,id}})}if(token!==epoch)return;
+    const candidates=r.referees||[];const helper=globalThis.LeagueMonthlyPerformance?.recommendReferee;
+    let ranked=candidates, recommendation=null;
+    if(helper&&r.fixture&&candidates.length){try{recommendation=helper({fixture:r.fixture,candidates:candidates.map(c=>({...c,eligible:true,available:true,teamIds:[]})),assignments:[],policy:globalThis.LeagueMonthlyPerformance.REFEREE_ASSIGNMENT_POLICY});const ordered=recommendation.rows||[];if(ordered.length)ranked=ordered.map(x=>candidates.find(c=>c.id===(x.id||x.refereeId))).filter(Boolean);if(ranked.length!==candidates.length)ranked=candidates;}catch{ranked=candidates;}}
+    const sel=select(detail,'داور پیشنهادی',ranked.map(x=>[x.id,x.label+' ('+x.assignmentCount+' مسابقه'+(x.scoreApproved?' · امتیاز '+x.score:' · امتیاز تأییدشده ندارد')+')'])),why=reasonField(detail);
+    if(r.assignedRefereeId&&ranked.some(x=>x.id===r.assignedRefereeId))sel.value=r.assignedRefereeId;else if(!r.assignedRefereeId&&recommendation?.recommended&&ranked.some(x=>x.id===recommendation.recommended))sel.value=recommendation.recommended;
+    el(detail,'p','پیشنهاد بر اساس صلاحیت و تعارض زمانی، تعداد مسابقات و امتیاز تأییدشده است. هیچ داوری خودکار تغییر نمی‌کند.');
+    if(!r.referees.length)el(detail,'p','داور واجد شرایط یافت نشد.');else run(detail,'تخصیص داور',()=>{if(recommendation?.recommended&&sel.value!==recommendation.recommended&&why.value.trim().length<5)throw Error('برای انتخاب داور متفاوت، دلیل رسمی وارد کنید.');return action('assign',{id,expectedRevision:m.revision,refereeUid:sel.value,reason:why.value});});
    }catch(e){message.textContent='پیشنهاد داور: '+e.message;}
   }
   if(allowed&&m.status==='scheduled')run(detail,'شروع مسابقه',()=>action('start',{id,expectedRevision:m.revision}));
@@ -150,10 +158,11 @@ function mount(host,{client,seasonId,roles={},teams=[],players=[],onChanged=()=>
    const report=privateData.report;el(detail,'h4','گزارش خصوصی داور');el(detail,'p',report.home_score+' – '+report.away_score);el(detail,'p',report.notes||'');
    for(const g of report.goals||[])el(detail,'p','گل '+name(m[g.team])+': '+(players.find(p=>p.id===g.scorerId)?.name||g.scorerId||'نامشخص')+(g.ownGoal?' (گل به خودی)':''));
    for(const c of report.cards||[])el(detail,'p','کارت '+(c.type==='yellow'?'زرد':'قرمز')+': '+(players.find(p=>p.id===c.playerId)?.name||c.playerId));
-   const why=reasonField(detail);
-   for(const [decision,label] of [['approved','تأیید رسمی'],['rejected','رد'],['changes-requested','برگشت برای اصلاح']])run(detail,label,()=>action('review',{id,expectedRevision:m.revision,decision,reason:why.value}));
+   const why=reasonField(detail);let reviewStats=null;
+   if(globalThis.LeagueMatchExtraStats){reviewStats=globalThis.LeagueMatchExtraStats.mount(detail,{getGoals:()=>report.goals||[],originalGoals:report.goals||[],existing:{cards:groupCards(report.cards)},players:['home','away'].flatMap(side=>players.filter(x=>x.teamId===m[side]||x.team===m[side]).map(x=>({...x,side,teamId:m[side]})))});}
+   for(const [decision,label] of [['approved','تأیید رسمی'],['rejected','رد'],['changes-requested','برگشت برای اصلاح']])run(detail,label,()=>action('review',{id,expectedRevision:m.revision,decision,reason:why.value,...(decision==='approved'&&reviewStats?{matchStats:reviewStats.read()}: {})}));
   }
-  if(manager&&m.status==='approved'&&privateData?.report)reportForm(detail,m,'correct',privateData.report);
+  if(manager&&m.status==='approved'&&privateData?.report){try{privateData.report.matchStats=await rpc('league_match_stats_v2_private',{sid:seasonId,fid:id})}catch{}if(token!==epoch)return;reportForm(detail,m,'correct',privateData.report);}
   if(manager&&['scheduled','in_progress','postponed'].includes(m.status)){
    const sec=el(detail,'fieldset');el(sec,'legend','مدیریت برنامه');const why=reasonField(sec);
    if(m.status!=='postponed')run(sec,'تعویق',()=>action('postpone',{id,expectedRevision:m.revision,reason:why.value}));

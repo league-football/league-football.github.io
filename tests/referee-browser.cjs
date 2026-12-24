@@ -53,7 +53,7 @@ async function mockRPC(manager,name,p){
   assert.equal(await p.locator('body').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(220, 228, 236)');
   await p.emulateMedia({colorScheme:'dark'});await p.waitForFunction(()=>document.documentElement.dataset.theme==='dark');
   await p.locator('[data-role=referee]').click();
-  await p.locator('[data-role-group=referee] > summary').click();await p.locator('[data-role-group=appeals] > summary').click();
+  await p.locator('[data-role-group=referee] > summary').click();assert.equal(await p.locator('#matchAppeal').count(),0);
   await p.getByText('⏳ مهلت درخواست عضویت در تیم داوری به پایان رسیده است. درخواست‌های قبلی همچنان قابل بررسی هستند.').waitFor();
   assert.equal(await p.locator('#refApply').count(),0);
   await admin.goto(origin+'/account/?manager=1');await admin.locator('summary').filter({hasText:'پنل داوری و فراخوان عضویت'}).click();await admin.locator('#accountRefereePanel h3').waitFor();
@@ -83,8 +83,10 @@ async function mockRPC(manager,name,p){
   await p.locator('#refresh').click();
   await p.locator('#refApply').waitFor();
   assert.equal(await p.locator('#refApply button').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(131, 186, 255)');
+  await p.locator('[data-role=player]').click();await p.locator('[data-role-group=appeals] > summary').click();await p.locator('#matchAppeal button').waitFor();
   assert.equal(await p.locator('#matchAppeal button').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(131, 186, 255)');
   await p.locator('#matchAppeal').waitFor();await p.locator('#matchAppeal select[name=category]').selectOption('card');await p.locator('#matchAppeal textarea').fill('اعتراض آزمایشی به کارت');await p.locator('#matchAppeal button').click();await p.getByText('کارت و اخطار · اعتراض آزمایشی به کارت',{exact:true}).waitFor();assert.equal(appeal.category,'card');
+  await p.locator('[data-role=referee]').click();await p.locator('[data-role-group=referee] > summary').click();assert.equal(await p.locator('#matchAppeal').count(),0);await p.locator('#refApply').waitFor();
   await p.locator('#refApply textarea').fill('آزمایش درخواست');
   await p.locator('#refApply input[type=checkbox]').check();
   await p.locator('#refApply button').click();

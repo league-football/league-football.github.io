@@ -1,0 +1,56 @@
+import fs from 'node:fs/promises';import assert from 'node:assert/strict';
+const {PGlite}=await import(process.env.PGLITE_PATH||'@electric-sql/pglite');const db=new PGlite();
+await db.exec(`create role anon;create role authenticated;create role service_role;
+create schema league_seasons;create table league_seasons.season_registry(season_id text primary key,status text,start_date date default current_date,revision bigint default 0);insert into league_seasons.season_registry(season_id,status) values('s','active'),('new','ready'),('new2','ready');
+create table league_seasons.current_pointer(singleton bool,season_id text);insert into league_seasons.current_pointer values(true,'s');
+create table league_seasons.match_v2(season_id text,fixture_id text,revision bigint,match_date date,status text,home_team_id text,away_team_id text,home_score int,away_score int,referee_uid uuid,primary key(season_id,fixture_id));
+insert into league_seasons.match_v2 values('s','m',2,current_date,'approved','h','a',2,1,'00000000-0000-0000-0000-000000000003');
+create table league_seasons.match_report_v2(season_id text,fixture_id text,report_revision bigint,status text,home_score int,away_score int,referee_uid uuid,reviewed_by uuid,goals jsonb,cards jsonb,match_stats jsonb);
+insert into league_seasons.match_report_v2 values('s','m',1,'approved',2,1,'00000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000004','[{"scorerId":"p1","ownGoal":false}]','[]','{"participants":[{"playerId":"p1","teamId":"h","role":"forward","minutes":20}],"completeness":{"participants":true,"goals":true,"assists":true,"cards":true,"awards":true},"assists":[],"cards":[{"playerId":"p1","yellow":2,"red":false}],"bestPlayerId":"p1"}');
+create table league_seasons.match_appeal_v2(id uuid,season_id text,fixture_id text,status text,revision bigint);insert into league_seasons.match_appeal_v2 values('10000000-0000-0000-0000-000000000001','s','m','approved',2),('10000000-0000-0000-0000-000000000002','s','m','approved',2);
+create schema league_season2_accounts;create table league_season2_accounts.referee_fault_findings(source text,appeal_id uuid,incident_id uuid,season_id text,fixture_id text,referee_uid uuid,revision bigint);
+insert into league_season2_accounts.referee_fault_findings values('normalized','10000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000001','s','m','00000000-0000-0000-0000-000000000003',2),('normalized','10000000-0000-0000-0000-000000000002','20000000-0000-0000-0000-000000000001','s','m','00000000-0000-0000-0000-000000000003',2);
+create table league_seasons.season_teams(season_id text,team_id text,name text);create function league_seasons.core_manager() returns bool language sql stable as $$select true$$;create schema auth;create function auth.uid() returns uuid language sql stable as $$select '00000000-0000-0000-0000-000000000004'::uuid$$;create schema league_private;create table league_private.snapshot(id int,state jsonb);insert into league_private.snapshot values(1,'{"league":{"players":[{"id":"p1","price":5},{"id":"free","price":4}]}}');create table league_seasons.activation_baseline(season_id text primary key,previous_season_id text,previous_state jsonb,actor uuid);
+create table league_seasons.season_roster(season_id text,player_id text,primary key(season_id,player_id));insert into league_seasons.season_roster values('s','p1'),('new','p1'),('new','p2'),('new2','p1'),('new2','p2');create schema league_player_v1;create table league_player_v1.bindings(uid uuid,player_id text);create function league_player_v1.active_uid() returns uuid language sql stable security definer as $$select null::uuid$$;create schema league_ops;create table league_ops.referees(user_id uuid,active bool);
+`);
+for(const f of ['20261225_monthly_01_projection.sql','20261225_monthly_02_official_source.sql','20261225_monthly_03_compute.sql','20261225_monthly_04_jalali_calendar.sql','20261225_monthly_05_activation.sql','20261225_monthly_06_baseline_status.sql'])await db.exec(await fs.readFile(process.env.MONTHLY_MIGRATIONS_DIR?process.env.MONTHLY_MIGRATIONS_DIR+'/'+f:new URL('../migrations/'+f,import.meta.url),'utf8'));
+await db.exec(await fs.readFile(process.env.MONTHLY_CARRYOVER_SQL||new URL('../migrations/20261227_monthly_07_carryover.sql',import.meta.url),'utf8'));
+assert.equal((await db.query("select count(*) n from league_monthly.policy")).rows[0].n,0);
+await db.exec(`insert into league_seasons.activation_baseline values('new','s','{"league":{"players":[{"id":"p1","price":5},{"id":"free","price":4}]}}','00000000-0000-0000-0000-000000000004');update league_seasons.current_pointer set season_id='new';`);
+await assert.rejects(db.exec("update league_seasons.season_registry set status='active' where season_id='new'"),/Explicit manager price/);
+assert.equal((await db.query("select count(*) n from league_monthly.policy")).rows[0].n,0);
+await assert.rejects(db.query("select public.league_performance_baseline_set_v1('new','p1',2,0)"),/preserved/);
+assert.equal((await db.query("select public.league_performance_baseline_set_v1('new','p2',3,0) ok")).rows[0].ok,true);
+await db.exec("update league_seasons.season_registry set status='active' where season_id='new'");
+assert.deepEqual((await db.query("select player_id,tier from league_monthly.valuation_baseline order by player_id")).rows,[{player_id:'free',tier:4},{player_id:'p1',tier:5},{player_id:'p2',tier:3}]);
+assert.equal((await db.query("select season_id,version,status from league_monthly.policy")).rows[0].season_id,'new');
+assert.equal((await db.query("select count(*) n from league_monthly.policy where season_id='s'")).rows[0].n,0);
+assert.equal((await db.query("select starts_on::text as start_text from league_monthly.month_boundary where month='1405-01'")).rows[0].start_text,'2026-03-21');
+// A free price is visible without inventing match attendance or adding roster membership.
+assert.equal((await db.query("select league_seasons.performance_market_value_v2('new','free') v")).rows[0].v.tier,4);
+assert.equal((await db.query("select count(*) n from league_seasons.season_roster where season_id='new' and player_id='free'")).rows[0].n,0);
+// Three verified complete new-season matches produce tier 6, while the old profile still contains 5.
+await db.exec(`insert into league_seasons.match_v2 select 'new',q,2,current_date,'approved','h','a',2,1,'00000000-0000-0000-0000-000000000003' from unnest(array['n1','n2','n3']) q;
+insert into league_seasons.match_report_v2 select 'new',q,1,'approved',2,1,'00000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000004','[{"scorerId":"p1","ownGoal":false}]','[]','{"participants":[{"playerId":"p1","teamId":"h","role":"forward","minutes":20}],"completeness":{"participants":true,"goals":true,"assists":true,"cards":true,"awards":true},"assists":[{"playerId":"p1","goalIndex":0}],"cards":[],"bestPlayerId":"p1"}' from unnest(array['n1','n2','n3']) q;
+update league_seasons.season_registry set status='closed' where season_id='new';`);
+const currentState=JSON.stringify({league:{meta:{seasonId:'new'},players:[{id:'p1',price:5},{id:'p2',price:3},{id:'free',price:4}]}});
+await db.query("update league_private.snapshot set state=$1::jsonb where id=1",[currentState]);
+let carry=(await db.query("select league_monthly.carried_baseline('new','p1',$1::jsonb) v",[currentState])).rows[0].v;assert.deepEqual(carry,{tier:6,source:'prior-official-tier'});
+// Stale historical source invalidates dynamic tier, preserves prior approved baseline instead.
+await db.exec("update league_seasons.match_v2 set revision=3 where fixture_id='n1'");carry=(await db.query("select league_monthly.carried_baseline('new','p1',$1::jsonb) v",[currentState])).rows[0].v;assert.deepEqual(carry,{tier:5,source:'prior-approved-baseline'});
+await db.exec("update league_seasons.match_v2 set revision=2 where fixture_id='n1'");
+let st=(await db.query("select public.league_performance_baseline_status_v1('new2',0) v")).rows[0].v;assert.equal(st.rows.find(x=>x.playerId==='p1').tier,6);assert.equal(st.rows.find(x=>x.playerId==='p1').sourceDetail,'prior-official-tier');
+await assert.rejects(db.query("select public.league_performance_baseline_set_v1('new2','p1',2,0)"),/preserved/);
+await db.query("insert into league_seasons.activation_baseline values('new2','new',$1::jsonb,'00000000-0000-0000-0000-000000000004')",[currentState]);
+await db.exec("update league_seasons.current_pointer set season_id='new2';update league_seasons.season_registry set status='active' where season_id='new2'");
+assert.deepEqual((await db.query("select player_id,tier from league_monthly.valuation_baseline where season_id='new2' order by player_id")).rows,[{player_id:'free',tier:4},{player_id:'p1',tier:6},{player_id:'p2',tier:3}]);
+assert.equal((await db.query("select league_seasons.performance_market_value_v2('new2','free') v")).rows[0].v.tier,4);
+// New quote path cannot confer membership or trade rights solely by displaying a tier.
+await db.exec(`create function league_seasons.market_dynamic_value_v2(s jsonb,pid text) returns jsonb language sql stable as $$select league_seasons.performance_market_value_v2(s#>>'{league,meta,seasonId}',pid)$$;`);
+await db.exec(await fs.readFile(process.env.MONTHLY_ROSTER_QUOTE_GUARD_SQL||new URL('../migrations/20261228_monthly_08_roster_quote_guard.sql',import.meta.url),'utf8'));
+const quoteState=JSON.stringify({league:{meta:{seasonId:'new2'}}});
+const q=(await db.query("select league_seasons.performance_market_value_v2('new2','p1') v")).rows[0].v;
+await db.query("select league_seasons.market_require_quote_v2($1::jsonb,'p1','new2',$2,$3)",[quoteState,q.tier,q.revision]);
+const qFree=(await db.query("select league_seasons.performance_market_value_v2('new2','free') v")).rows[0].v;
+await assert.rejects(db.query("select league_seasons.market_require_quote_v2($1::jsonb,'free','new2',$2,$3)",[quoteState,qFree.tier,qFree.revision]),/Unrostered profile/);
+await db.close();console.log('PASS first and second season activation carryover, free price retained outside roster, stale fingerprint fallback, manager override denied');

@@ -1,0 +1,21 @@
+import fs from 'node:fs/promises';import assert from 'node:assert/strict';
+import {PGlite} from '@electric-sql/pglite';
+const db=new PGlite();await db.exec(`create role anon;create role authenticated;create role service_role;
+create schema league_seasons;create table league_seasons.season_registry(season_id text primary key,status text);insert into league_seasons.season_registry values('s','active');
+create table league_seasons.current_pointer(singleton bool,season_id text);insert into league_seasons.current_pointer values(true,'s');
+create table league_seasons.match_v2(season_id text,fixture_id text,revision bigint,match_date date,status text,home_team_id text,away_team_id text,home_score int,away_score int,referee_uid uuid,primary key(season_id,fixture_id));
+insert into league_seasons.match_v2 values('s','m',1,current_date,'approved','h','a',2,1,'00000000-0000-0000-0000-000000000003');
+create table league_seasons.season_teams(season_id text,team_id text,name text);insert into league_seasons.season_teams values('s','h','Home'),('s','a','Away');create function league_seasons.core_manager() returns bool language sql stable as $$select false$$;create schema league_private;create table league_private.snapshot(id int,state jsonb);insert into league_private.snapshot values(1,'{"publishPlayers":true}');create schema league_player_v1;create table league_player_v1.bindings(uid uuid,player_id text);insert into league_player_v1.bindings values('00000000-0000-0000-0000-000000000001','p1'),('00000000-0000-0000-0000-000000000002','p2');
+create function league_player_v1.active_uid() returns uuid language sql stable security definer as $$select nullif(current_setting('app.uid',true),'')::uuid$$;
+create schema league_ops;create table league_ops.referees(user_id uuid,active bool);insert into league_ops.referees values('00000000-0000-0000-0000-000000000003',true);
+`);
+await db.exec(await fs.readFile(new URL('../migrations/20261225_monthly_01_projection.sql',import.meta.url),'utf8'));
+async function session(n,role='authenticated'){await db.exec('reset role');await db.query("select set_config('app.uid',$1,false)",[n?'00000000-0000-0000-0000-00000000000'+n:'']);await db.exec('set role '+role)}
+async function own(role='player'){return (await db.query('select public.league_performance_self_v1($1) as r',[role])).rows[0].r}
+await session(1);assert.equal((await own()).policyApproved,false);await assert.rejects(db.query("select league_monthly.input_view('s','1405-10')"),/permission denied/);await assert.rejects(own('referee'),/verified referee required/);await session(null,'anon');await assert.rejects(own(),/permission denied/);
+await db.exec(`reset role;insert into league_monthly.month_boundary values('1405-10',current_date-2,current_date+30);insert into league_monthly.policy values('s','v','{}',current_date-2,'approved','00000000-0000-0000-0000-000000000004',now());
+insert into league_monthly.evidence values('s','m',1,1,'[]',true,true,'[]');
+insert into league_monthly.snapshot(season_id,month,policy_version,input_revisions,result) values('s','1405-10','v','[{"fixtureId":"m","revision":1,"evidenceRevision":1}]','{"playerDetails":[{"id":"p1","score":85,"eligible":true,"marketValueMillion":6,"components":[]}],"referees":[{"id":"00000000-0000-0000-0000-000000000003","score":90,"eligible":true}]}');`);
+await session(1);assert.equal((await own()).score,85);assert.equal((await own()).marketValueMillion,6);await assert.rejects(db.query("update league_monthly.snapshot set result='{}'"),/permission denied/);await session(2);assert.equal((await own()).reason,'insufficient-evidence');await session(3);assert.equal((await own('referee')).score,90);
+await session(null,'anon');assert.equal((await db.query("select public.league_performance_monthly_v1('s') r")).rows[0].r.status,'ready');assert.deepEqual((await db.query("select public.league_performance_monthly_v1('s') r")).rows[0].r.people,[]);await db.exec("reset role;update league_seasons.match_v2 set revision=2");await session(1);assert.equal((await own()).reason,'recompute-required');await db.exec("reset role;update league_seasons.season_registry set status='paused'");await session(1);assert.equal((await own()).policyApproved,false);
+await db.close();console.log('PASS disposable server projection own role, no forged writes, stale revision, inactive season');

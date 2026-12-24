@@ -38,6 +38,13 @@ function render(container,data){
  else if(data.awaitingReview)create('p','نتیجه هنوز رسمی نشده است.');
  if(data.refereeLabel)create('p','داور: '+data.refereeLabel);
  if(data.officialGoals.length){create('h3','گل‌ها');const ul=create('ul','');for(const g of data.officialGoals)create('li',(g.team==='home'?data.home:data.away)+': '+(g.scorerLabel||'گل‌زن نامشخص')+(g.ownGoal?' (گل به خودی)':''),ul);}
+ if(data.score?.kind==='official'){
+  const stats=data.matchStats||{},unknown='ثبت نشده';
+  if(Array.isArray(stats.goals)&&stats.goals.length){create('h3','گل‌زن و پاس گل');const ul=create('ul','');for(const g of stats.goals)create('li',(g.team==='home'?data.home:data.away)+': '+(g.scorerLabel||unknown)+' | پاس گل: '+(g.assistStatus==='none'?'بدون پاس گل':g.assistLabel||unknown),ul);}
+  else create('p','پاس گل: '+unknown);
+  create('h3','کارت‌ها');if(Array.isArray(stats.cards)){if(!stats.cards.length)create('p','بدون کارت ثبت شد.');for(const c of stats.cards)create('p',(c.playerLabel||unknown)+' · '+(c.yellow===2?'دو اخطار و اخراج':c.yellow===1?'یک کارت زرد':'')+(c.red?' · قرمز مستقیم':''));}else create('p','ثبت نشده یا برای این نقش در دسترس نیست.');
+  create('h3','منتخب‌های مسابقه');for(const [key,label] of [['bestDefenderLabel','بهترین مدافع'],['bestGoalkeeperLabel','بهترین دروازه‌بان'],['bestPlayerLabel','بهترین بازیکن مسابقه']])create('p',label+': '+(stats[key]||unknown));
+ }
  if(data.publicLineups.length){create('h3','ترکیب‌های منتشرشده');for(const t of data.publicLineups)create('p',(t.team==='home'?data.home:data.away)+': '+t.players.join('، '));}
  if(data.officialSummary)create('p',data.officialSummary);if(data.updatedAt)create('small','آخرین به‌روزرسانی سرور: '+data.updatedAt);
 }

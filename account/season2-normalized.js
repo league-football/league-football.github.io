@@ -25,7 +25,7 @@ function render(data,role){
    if(role!=='referee')x+=arr(a.history).map(e=>'<p class="muted">'+esc(label(e.status))+(e.note?' · '+esc(e.note):'')+'</p>').join('');
    if(a.filed_match_revision!==a.current_match_revision)x+='<p class="muted">نتیجه رسمی بعد از ثبت اعتراض به‌روزرسانی شده؛ نسخه فعلی را بررسی کنید.</p>';
    if((role==='admin'&&a.can_decide===true)||(role==='referee'&&a.can_reply===true)){
-    x+='<form data-normalized-appeal-op="'+(role==='admin'?'decide':'reply')+'" data-season="'+esc(a.season_id)+'" data-appeal="'+esc(a.id)+'" data-revision="'+esc(a.revision)+'" data-match-revision="'+esc(a.current_match_revision)+'">'+(role==='admin'?'<label>تصمیم<select name="decision"><option value="approved">پذیرش</option><option value="rejected">رد</option><option value="changes_requested">نیازمند اصلاح</option></select></label>':'')+'<label>توضیح رسمی<textarea name="reason" minlength="5" maxlength="500" required></textarea></label><button>'+ (role==='admin'?'ثبت تصمیم':'ثبت پاسخ داور')+'</button></form>';
+    x+='<form data-normalized-appeal-op="'+(role==='admin'?'decide':'reply')+'" data-season="'+esc(a.season_id)+'" data-appeal="'+esc(a.id)+'" data-revision="'+esc(a.revision)+'" data-match-revision="'+esc(a.current_match_revision)+'">'+(role==='admin'?'<label>تصمیم<select name="decision"><option value="approved">پذیرش</option><option value="rejected">رد</option><option value="changes_requested">نیازمند اصلاح</option></select></label>':'')+(role==='admin'?'<label class="checkline"><input type="checkbox" name="fault"> در صورت پذیرش، خطای داور محول‌شده را نیز صریحاً تأیید می‌کنم.</label><label>شناسه ثابت اتفاق (فقط برای تأیید خطا)<input name="faultIncident" maxlength="60" placeholder="minute23-card" autocomplete="off"></label><p class="muted">برای اعتراض‌های مربوط به همان اتفاق، همان شناسه قبلی را انتخاب یا وارد کنید؛ فقط یک بار در امتیاز حساب می‌شود.</p>':'')+'<label>توضیح رسمی<textarea name="reason" minlength="5" maxlength="500" required></textarea></label><button>'+ (role==='admin'?'ثبت تصمیم':'ثبت پاسخ داور')+'</button></form>';
    }
    return x+'</article>';
   }).join('')||'<p>اعتراضی در این بخش ثبت نشده است.</p>')+'</details>';
@@ -36,6 +36,7 @@ function bind(section,{api,task,live,refresh,message}){
  if(!section)return;
  section.querySelectorAll('form[data-normalized-appeal-op]').forEach(form=>{
   let key=null;
+  if(form.dataset.normalizedAppealOp==='decide')window.LeagueRolePerformance?.bindIncidentChoice(form,api,'normalized',form.dataset.appeal,live);
   form.addEventListener('input',()=>{key=null});
   form.onsubmit=task(async event=>{
    if(!live())return;const op=form.dataset.normalizedAppealOp,v=new FormData(event.target);
@@ -44,7 +45,10 @@ function bind(section,{api,task,live,refresh,message}){
     key ||= crypto.randomUUID();const option=form.elements.fixture.selectedOptions[0];
     args={...args,requestKey:key,fixtureId:v.get('fixture'),expectedMatchRevision:Number(option.dataset.matchRevision),category:v.get('category'),body:v.get('body')};
    }else args={...args,appealId:form.dataset.appeal,expectedRevision:Number(form.dataset.revision),expectedMatchRevision:Number(form.dataset.matchRevision),reason:v.get('reason'),...(op==='decide'?{decision:v.get('decision')}:{})};
-   const r=await api.rpc('league_season2_match_appeal_v2',{op,args});
+   const fault=op==='decide'&&v.get('fault')==='on';
+   if(fault&&args.decision!=='approved'){message('خطای داوری فقط همراه با پذیرش اعتراض قابل تأیید است.',true);return}
+   const incidentKey=String(v.get('faultIncident')||'').trim().toLowerCase();if(fault&&!/^[a-z0-9_-]{1,60}$/.test(incidentKey)){message('شناسه ثابت اتفاق را وارد یا انتخاب کنید.',true);return}
+   const r=await api.rpc(fault?'league_referee_fault_review_v1':'league_season2_match_appeal_v2',fault?{source_arg:'normalized',payload:{...args,faultConfirmed:true,incidentKey}}:{op,args});
    if(r.error){if(['40001','PT409'].includes(r.error.code)){await refresh();message('نسخه اعتراض یا مسابقه تغییر کرده است؛ دوباره بررسی کنید.',true);return}throw r.error}
    if(!r.data?.ok)throw Error('appeal response not confirmed');
    if(live()){await refresh();message('اعتراض یا پاسخ رسمی ثبت شد؛ هیچ نتیجه مسابقه تغییر نکرد.');}

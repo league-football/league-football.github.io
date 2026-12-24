@@ -1,0 +1,47 @@
+name: Season 2 performance, referee and match detail acceptance
+on:
+  push:
+    branches: ['preview/season2-development-20261222']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  synthetic-db:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save --no-package-lock @electric-sql/pglite@0.3.14
+      - run: |
+          node tests/role-performance.cjs
+          node tests/main-ops-fault.cjs
+          node tests/match-extra-stats.cjs
+          node tests/season2-monthly-performance.cjs
+          node tests/season2-monthly-ui.cjs
+          node tests/season2-monthly-performance-pg.mjs
+          node tests/season2-monthly-official-source-pg.mjs
+          node tests/season2-monthly-compute-pg.mjs
+          node tests/season2-monthly-activation-pg.mjs
+          node tests/season2-baseline-status-pg.mjs
+          node tests/season2-monthly-carryover-pg.mjs
+          node tests/match-extra-stats-pglite.mjs
+          node tests/referee-assignment-scores-pglite.mjs
+          node tests/season2-market-dynamic-pglite.mjs
+          node tests/season2-core-monthly-pg.mjs
+  cross-ui:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save --no-package-lock playwright@1.57.0
+      - run: npx playwright install --with-deps chromium
+      - run: python3 tests/build-league-preview.py
+      - run: node tests/league-preview-browser.cjs
+      - run: node tests/season2-baseline-ui-browser.mjs
+      - run: node tests/season2-account-browser.cjs && node tests/season2-account-normalized-browser.cjs

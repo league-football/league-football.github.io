@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const src=fs.readFileSync(require('node:path').join(__dirname,'../league-next-expansion.js'),'utf8');
+const body=src.slice(src.indexOf('function opsAppealsView'),src.indexOf('function opsRefereeView'));
+const ctx={esc:x=>String(x??''),opsAppealLabels:{},opsAppealStatuses:{}};vm.createContext(ctx);vm.runInContext(body,ctx);
+const appeal={id:'a1',fixture_label:'Synthetic',status:'pending',body:'Appeal',can_decide:true};
+assert.ok(ctx.opsAppealsView({admin:true,appeals:[appeal]}).includes('name="faultConfirmed"'));
+assert.ok(ctx.opsAppealsView({admin:true,appeals:[appeal]}).includes('id="ops-fault-a1"'));
+assert.ok(!ctx.opsAppealsView({admin:false,appeals:[appeal]}).includes('faultConfirmed'));
+assert.ok(!ctx.opsAppealsView({admin:true,appeals:[{...appeal,status:'approved'}]}).includes('faultConfirmed'));
+assert.ok(!ctx.opsAppealsView({admin:true,appeals:[{...appeal,can_decide:false}]}).includes('faultConfirmed'));
+assert.ok(src.includes("league_referee_fault_incidents_v1")&&src.includes("expected_updated_at:payload.expected_updated_at")&&src.includes("action==='decide_appeal'&&payload.faultConfirmed===true"));
+console.log('PASS main manager ops fault control role/status gating and explicit CAS/incident route');

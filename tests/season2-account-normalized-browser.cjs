@@ -16,6 +16,8 @@ function server(user,name,p){
   return ok(data);
  }
  if(name==='league_season2_match_appeal_v2'){calls.push(p);return ok({ok:true});}
+ if(name==='league_referee_fault_incidents_v1')return ok([{incidentKey:'minute23-card',findingId:'f1'}]);
+ if(name==='league_referee_fault_review_v1'){calls.push({op:'fault',args:p});return ok({ok:true});}
  if(name==='league_referee_appeal_v1')return ok({items:[],cards:[],fixtures:[{id:'legacy',date:'2026-12-01',home:'A',away:'B'}]});
  if(name==='league_assistant_identity_v1')return ok({});
  if(['league_referee_application_v1','league_referee_recruitment_status_v1','league_account_manage_v1'].includes(name))return ok({status:'none',items:[],referee:user==='referee',recruitment_open:false,server_now:'2026-12-26T00:00:00Z',recruitment_opens_at:'2026-12-22T00:00:00Z',recruitment_closes_at:'2026-12-25T00:00:00Z'});
@@ -60,6 +62,8 @@ const mime={'.html':'text/html; charset=utf-8','.js':'application/javascript','.
    await form.locator('[name=reason]').fill('پاسخ آزمایشی رسمی');await form.locator('button').click();
    await page.getByText('اعتراض یا پاسخ رسمی ثبت شد؛ هیچ نتیجه مسابقه تغییر نکرد.',{exact:true}).waitFor();
    assert.equal(calls[0].op,op);assert.equal(calls[0].args.expectedRevision,2);assert.equal(calls[0].args.expectedMatchRevision,5);
+   if(user==='admin'){await panel.getByText(heading,{exact:true}).click();const approved=panel.locator('[data-normalized-appeal-op=decide]');await approved.locator('[name=decision]').selectOption('approved');await approved.locator('[name=fault]').check();await approved.locator('datalist option[value=minute23-card]').waitFor({state:'attached'});await approved.locator('[name=faultIncident]').fill('minute23-card');await approved.locator('[name=reason]').fill('تأیید خطای آزمایشی');await approved.locator('button').click();await page.getByText('اعتراض یا پاسخ رسمی ثبت شد؛ هیچ نتیجه مسابقه تغییر نکرد.',{exact:true}).waitFor();assert.equal(calls[1].op,'fault');assert.equal(calls[1].args.source_arg,'normalized');assert.equal(calls[1].args.payload.incidentKey,'minute23-card');}
+
   }
   assert.deepEqual(errors,[]);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await ctx.close();
   console.log('PASS normalized account entry',user,width);

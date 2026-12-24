@@ -1,0 +1,58 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+const {PGlite}=await import(process.env.PGLITE_MODULE||'@electric-sql/pglite');
+const db=new PGlite();
+const manager='00000000-0000-0000-0000-000000000001',second='00000000-0000-0000-0000-000000000002',ref='00000000-0000-0000-0000-000000000003',player='00000000-0000-0000-0000-000000000004';
+await db.exec(`
+create role anon;
+create role authenticated;
+create schema auth;
+create schema league_ops;create schema league_market;create table league_market.captain_accounts(user_id uuid,team text);create schema league_private;create table league_private.snapshot(state jsonb,id integer default 1);
+create schema league_player_v1;
+create schema league_seasons;create table league_seasons.archives(payload jsonb,season_id text);
+create function auth.uid() returns uuid language sql stable as $q$ select nullif(current_setting('app.actor',true),'')::uuid $q$;
+create function league_player_v1.active_uid() returns uuid language sql stable as $q$ select case when current_setting('app.stale',true)='true' then null::uuid else auth.uid() end $q$;
+create function league_seasons.is_admin() returns boolean language sql stable as $q$ select auth.uid() in ('${manager}','${second}') $q$;
+create table auth.users(id uuid primary key,email_confirmed_at timestamptz,deleted_at timestamptz,banned_until timestamptz);
+insert into auth.users values('${manager}',now(),null,null),('${second}',now(),null,null),('${ref}',now(),null,null),('${player}',now(),null,null);
+create table league_ops.referees(user_id uuid primary key,active boolean,label text);
+insert into league_ops.referees values('${ref}',true,'QA referee'),('${player}',true,'QA player');
+create table league_player_v1.account_restrictions(uid uuid);
+create table league_player_v1.bindings(uid uuid,player_id text);
+insert into league_player_v1.bindings values('${player}','p-a');
+create table league_seasons.season_registry(season_id text primary key,status text,rules jsonb,start_date date default '2020-01-01',end_date date);
+create table league_seasons.season_teams(season_id text,team_id text,name text,initial_points bigint default 0,primary key(season_id,team_id));
+create table league_seasons.season_roster(season_id text,player_id text,team_id text);
+create table league_seasons.current_pointer(singleton boolean primary key,season_id text);
+insert into league_seasons.season_registry(season_id,status,rules) values('s2','active','{"approved":true,"win":3,"draw":1,"loss":0,"tieBreakers":["goalDifference","goalsFor"],"allowedWeekdays":[0,1,2,3,4,5,6],"allowedSlots":[2,3,4,5],"excludedDates":[],"cupFormat":{"legs":2,"penaltyPolicy":"allowed"}}'),('s1','archived','{}');
+insert into league_seasons.current_pointer values(true,'s2');insert into league_private.snapshot(state) values('{"league":{"weeklyFixtures":[{"id":"legacy"}]}}');insert into league_seasons.archives(payload) values('{"state":{"league":{"weeklyFixtures":[{"id":"archived-legacy"}]}}}');
+insert into league_seasons.season_teams(season_id,team_id) values('s2','A'),('s2','B'),('s2','C'),('s2','D'),('s2','E');
+insert into league_seasons.season_roster values('s2','p-a','A'),('s2','p-b','B');
+grant usage on schema auth,league_seasons to authenticated,anon;
+`);
+const sql=await readFile(new URL('../migrations/20261223_season2_matchops_proposal.sql',import.meta.url),'utf8');
+await db.exec(sql);await db.exec(await readFile(new URL("../migrations/20261225_match_extra_stats_proposal.sql",import.meta.url),"utf8"));
+const day=(await db.query("select (now() at time zone 'Asia/Tehran')::date::text AS day")).rows[0].day;
+const actor=async id=>{await db.exec('reset role');await db.query("select set_config('app.actor',$1,false)",[id]);await db.exec('set role authenticated')};
+const rpc=async(op,args)=>{const r=await db.query('select public.league_match_v2_action($1,$2::jsonb) d',[op,JSON.stringify({seasonId:'s2',id:'m1',...args})]);return r.rows[0].d};
+const list=async()=>{const r=await db.query("select public.league_match_v2_list('s2') d");return r.rows[0].d};
+
+
+await db.exec(`create schema league_monthly;
+create table league_monthly.snapshot(season_id text,month text,policy_version text,input_revisions jsonb,result jsonb);
+create table league_monthly.policy(season_id text,version text,status text);
+create table league_monthly.month_boundary(month text,starts_on date,ends_before date);
+create function league_monthly.input_view(text,text) returns jsonb language sql stable as $$ select '{"fixtures":[]}'::jsonb $$;
+-- Stub the trusted grading boundary; core-monthly tests run the real implementation.
+create function league_monthly.referee_priority(sid text,uid_arg uuid) returns jsonb language sql stable as $$ select coalesce((select jsonb_build_object('score',(item->>'score')::numeric,'scoreApproved',true,'priority',greatest(35,(item->>'score')::numeric)) from league_monthly.snapshot s cross join lateral jsonb_array_elements(s.result->'referees') item where s.season_id=sid and s.input_revisions='[]'::jsonb and item->>'id'=uid_arg::text and item->>'eligible'='true' limit 1),jsonb_build_object('score',null,'scoreApproved',false,'priority',50)) $$;
+insert into league_monthly.policy values('s2','v','approved');
+insert into league_monthly.month_boundary values('1405-10','2020-01-01','2099-01-01');
+insert into league_monthly.snapshot values('s2','1405-10','v','[]',jsonb_build_object('referees',jsonb_build_array(jsonb_build_object('id','${ref}','score',35,'eligible',true),jsonb_build_object('id','${player}','score',100,'eligible',true))));`);
+await db.exec(await readFile(new URL('../migrations/20261225_referee_assignment_scores_proposal.sql',import.meta.url),'utf8'));
+await actor(manager);await rpc('create',{home:'A',away:'B',date:day,slot:2,competition:'league'});
+const suggestions=async()=> (await db.query("select public.league_referee_assignment_scores_v1('s2','m1') d")).rows[0].d;
+const a=await suggestions();assert.deepEqual(a.referees.map(p=>p.id),[ref]);assert.equal(a.referees[0].score,35);assert.equal(a.referees[0].scoreApproved,true);assert.equal(a.assignedRefereeId,null);
+await rpc('assign',{expectedRevision:0,refereeUid:ref});assert.equal((await suggestions()).assignedRefereeId,ref);
+await actor(player);await assert.rejects(suggestions(),/Verified manager/);
+await db.exec('reset role');await db.exec("update league_monthly.snapshot set input_revisions='[{}]'");await actor(manager);assert.equal((await suggestions()).referees[0].score,null);
+await db.close();console.log('PASS approved referee scores, hard eligibility and role deny, stale score fallback, preserved assignment');

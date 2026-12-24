@@ -44,6 +44,7 @@ try{
  insert into league_contracts.offers(season_id,player_id,team,status) values('s2','p2','B','pending'),('s2','p3','A','pending');
  `);
  await db.exec(read('migrations/007-season2-account-proposal.sql'));
+ await db.exec(read('migrations/20261224_season2_referee_feedback_proposal.sql'));
  await as(null);await denied(()=>summary('player'));
  await as(2);
  let p=await summary('player');
@@ -94,7 +95,17 @@ try{
  await as(1,true);assert.equal((await decide(firstStamp,'changes_requested','Synthetic correction request')).ok,true);
  await as(5,true);await denied(()=>decide(firstStamp,'rejected','Stale decision'),/appeal revision conflict/);
  row=(await summary('admin')).appeals[0];assert.equal(row.status,'reviewing');assert.equal(row.decision,'Synthetic correction request');
- assert.equal((await decide(row.updated_at,'approved','Synthetic decision')).ok,true);
+ const fault=()=>result('select public.league_referee_fault_review_v1($1,$2)',['legacy',{appeal_id:id,expected_updated_at:row.updated_at,decision_arg:'approved',reason_arg:'Synthetic decision',faultConfirmed:true,incidentKey:'minute23-card'}]);
+ const firstFinding=await fault();assert.equal(firstFinding.faultConfirmed,true);assert.ok(firstFinding.findingId);
+ await denied(fault,/appeal revision conflict/);
+ await db.exec("reset role; update league_ops.referees set active=true where user_id='"+uid(4)+"';");
+ await as(3);const secondAppeal=await result("select public.league_referee_appeal_v1('submit',$1)",[{fixture_id:'own',category:'card',body:'Same incident from another player'}]);
+ const secondId=secondAppeal.items[0].id;
+ await as(1,true);const choices=await result('select public.league_referee_fault_incidents_v1($1,$2)',['legacy',secondId]);assert.equal(choices.length,1);assert.equal(choices[0].findingId,firstFinding.findingId);
+ const adminRow=(await summary('admin')).appeals.find(a=>a.id===secondId);
+ const secondFault=await result('select public.league_referee_fault_review_v1($1,$2)',['legacy',{appeal_id:secondId,expected_updated_at:adminRow.updated_at,decision_arg:'approved',reason_arg:'Second approved',faultConfirmed:true,incidentKey:'MINUTE23-CARD'}]);assert.equal(secondFault.findingId,firstFinding.findingId);
+ await as(4);const feedback=await result('select public.league_referee_feedback_v1()');assert.equal(feedback.fixtures.length,1);assert.equal(feedback.findings.length,2);assert.ok(feedback.findings.every(x=>x.faultConfirmed===true));assert.equal(new Set(feedback.findings.map(x=>x.findingId)).size,1);assert.ok(!JSON.stringify(feedback).includes('Synthetic private text'));assert.ok(!JSON.stringify(feedback).includes('Synthetic decision'));
+ await as(2);await denied(()=>result('select public.league_referee_feedback_v1()'),/active referee required/);
  await as(1,true);await denied(()=>decide(row.updated_at,'rejected','Duplicate decision'),/appeal revision conflict/);
  await as(2);p=await summary('player');assert.equal(p.appeals[0].status,'approved');assert.equal(p.appeals[0].history.length,3);
  await denied(()=>query('select * from league_season2_accounts.appeal_events'));
