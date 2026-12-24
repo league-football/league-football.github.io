@@ -2,11 +2,13 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 const {PGlite}=await import(process.env.PGLITE_MODULE||'@electric-sql/pglite');
 const manager='00000000-0000-0000-0000-000000000001',manager2='00000000-0000-0000-0000-000000000002',ref='00000000-0000-0000-0000-000000000003',otherRef='00000000-0000-0000-0000-000000000004',capA='00000000-0000-0000-0000-000000000005',capB='00000000-0000-0000-0000-000000000006',player='00000000-0000-0000-0000-000000000007';
-const {pgcrypto}=await import('@electric-sql/pglite/contrib/pgcrypto');
-const db=new PGlite({extensions:{pgcrypto}});
+const db=new PGlite();
 await db.exec(`
 create role anon;create role authenticated;create role service_role;
-create schema extensions;create extension pgcrypto with schema extensions;
+create schema extensions;
+-- The pinned PGlite 0.3.14 fixture does not ship pgcrypto; PostgreSQL's native
+-- SHA-256 is equivalent for the dispatcher token hash (UTF-8 text).
+create function extensions.digest(v text,alg text) returns bytea language sql immutable as $$select case when alg='sha256' then sha256(convert_to(v,'UTF8')) end$$;
 create schema auth;create schema league_ops;create schema league_player_v1;create schema league_market;create schema league_private;create schema league_seasons;
 create function auth.uid() returns uuid language sql stable as $q$ select nullif(current_setting('app.actor',true),'')::uuid $q$;
 create function league_player_v1.active_uid() returns uuid language sql stable as $q$ select case when current_setting('app.stale',true)='true' then null::uuid else auth.uid() end $q$;
