@@ -1,0 +1,22 @@
+<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><title>Weekly draw referee QA</title><body><main id="root"></main><pre id="result">RUNNING</pre><script src="../league-season-schedule.js"></script><script src="../league-match-ops-ui.js"></script><script>
+(async()=>{
+ const root=document.querySelector('#root'),res=document.querySelector('#result'),check=(x,msg)=>{if(!x)throw Error(msg)};
+ const tick=()=>new Promise(r=>setTimeout(r,25));const click=async text=>{const b=[...root.querySelectorAll('button')].find(x=>x.textContent===text);check(b,'Missing '+text);b.click();for(let i=0;i<8;i++)await tick();};
+ let calls=[],rows=[],fail=false;
+ const client={rpc:async(name,params)=>{
+  if(name==='league_match_v2_list')return {data:rows};
+  if(name==='league_match_v2_schedule_policy')return {data:{approved:true,allowedSlots:[2,3,4,5],allowedWeekdays:[0,1,2,3,4,5,6],excludedDates:[]}};
+  const {op,args}=params;calls.push({op,args});
+  if(op==='draw-referee-preview')return fail?{error:{message:'Referee changed'}}:{data:{assignments:args.fixtures.map((f,i)=>({...f,refereeUid:i===0?'ref-synthetic':null,refereeLabel:i===0?'داور آزمایش':null})),planToken:'synthetic-token'}};
+  if(op==='bulk-create'){check(args.refereePlanToken==='synthetic-token','token passed');rows=args.fixtures.map(f=>({...f,revision:0,status:'scheduled'}));return {data:rows};}
+  return {error:{message:'Not allowed in test'}};
+ }};
+ const view=LeagueMatchOpsUI.mount(root,{client,seasonId:'synthetic',roles:{manager:true},teams:[{id:'A',name:'A'},{id:'B',name:'B'},{id:'C',name:'C'},{id:'D',name:'D'}],players:[]});
+ await view.ready;
+ const findSection=()=>[...root.querySelectorAll('details')].find(x=>x.querySelector('summary')?.textContent==='قرعه‌کشی لیگ');let section=findSection();
+ const date=new Date();date.setUTCDate(date.getUTCDate()+2);const day=date.toISOString().slice(0,10);const fill=()=>{section=findSection();const inputs=[...section.querySelectorAll('input')];inputs[0].value=day;inputs[1].value=day;inputs[2].value='test seed';};fill();
+ fail=true;await click('پیش‌نمایش قرعه');check(rows.length===0,'no writes on failed preview');section=findSection();check([...section.querySelectorAll('button')].find(x=>x.textContent==='تأیید و ثبت قرعه').disabled,'publish disabled on failed preview');fail=false;fill();await click('پیش‌نمایش قرعه');check(calls.at(-1).op==='draw-referee-preview','server preview called');check(rows.length===0,'no writes during preview');check(section.textContent.includes('داور آزمایش'),'assigned label shown');check(section.textContent.includes('تعیین نشده'),'unassigned label shown');
+ await click('تأیید و ثبت قرعه');check(rows.length>0&&calls.some(c=>c.op==='bulk-create'),'published only after explicit button');
+ res.textContent='PASS weekly draw referee browser QA';
+})().catch(err=>document.querySelector('#result').textContent='FAIL '+err.message);
+</script>

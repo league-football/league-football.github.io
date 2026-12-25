@@ -1,0 +1,74 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+const {PGlite}=await import(process.env.PGLITE_MODULE||'@electric-sql/pglite');
+const db=new PGlite();
+const manager='00000000-0000-0000-0000-000000000001',second='00000000-0000-0000-0000-000000000002',ref='00000000-0000-0000-0000-000000000003',player='00000000-0000-0000-0000-000000000004';
+await db.exec(`
+create role anon;
+create role authenticated;
+create schema auth;
+create schema league_ops;create schema league_market;create table league_market.captain_accounts(user_id uuid,team text);create schema league_private;create table league_private.snapshot(state jsonb);
+create schema league_player_v1;
+create schema league_seasons;create table league_seasons.archives(payload jsonb);
+create function auth.uid() returns uuid language sql stable as $q$ select nullif(current_setting('app.actor',true),'')::uuid $q$;
+create function league_player_v1.active_uid() returns uuid language sql stable as $q$ select case when current_setting('app.stale',true)='true' then null::uuid else auth.uid() end $q$;
+create function league_seasons.is_admin() returns boolean language sql stable as $q$ select auth.uid() in ('${manager}','${second}') $q$;
+create table auth.users(id uuid primary key,email_confirmed_at timestamptz,deleted_at timestamptz,banned_until timestamptz);
+insert into auth.users values('${manager}',now(),null,null),('${second}',now(),null,null),('${ref}',now(),null,null),('${player}',now(),null,null);
+create table league_ops.referees(user_id uuid primary key,active boolean,label text);
+insert into league_ops.referees values('${ref}',true,'QA referee'),('${player}',true,'QA player');
+create table league_player_v1.account_restrictions(uid uuid);
+create table league_player_v1.bindings(uid uuid,player_id text);
+insert into league_player_v1.bindings values('${player}','p-a');
+create table league_seasons.season_registry(season_id text primary key,status text,rules jsonb,start_date date default '2020-01-01',end_date date);
+create table league_seasons.season_teams(season_id text,team_id text,name text,initial_points bigint default 0,primary key(season_id,team_id));
+create table league_seasons.season_roster(season_id text,player_id text,team_id text);
+create table league_seasons.current_pointer(singleton boolean primary key,season_id text);
+insert into league_seasons.season_registry(season_id,status,rules) values('s2','active','{"approved":true,"win":3,"draw":1,"loss":0,"tieBreakers":["goalDifference","goalsFor"],"allowedWeekdays":[0,1,2,3,4,5,6],"allowedSlots":[2,3,4,5],"excludedDates":[],"cupFormat":{"legs":2,"penaltyPolicy":"allowed"}}'),('s1','archived','{}');
+insert into league_seasons.current_pointer values(true,'s2');insert into league_private.snapshot values('{"league":{"weeklyFixtures":[{"id":"legacy"}]}}');insert into league_seasons.archives values('{"state":{"league":{"weeklyFixtures":[{"id":"archived-legacy"}]}}}');
+insert into league_seasons.season_teams(season_id,team_id) values('s2','A'),('s2','B'),('s2','C'),('s2','D'),('s2','E');
+insert into league_seasons.season_roster values('s2','p-a','A'),('s2','p-b','B');
+grant usage on schema auth,league_seasons to authenticated,anon;
+`);
+const sql=await readFile(new URL('../migrations/20261223_season2_matchops_proposal.sql',import.meta.url),'utf8');
+await db.exec(sql);
+const day=(await db.query("select (now() at time zone 'Asia/Tehran')::date::text AS day")).rows[0].day;
+const actor=async id=>{await db.exec('reset role');await db.query("select set_config('app.actor',$1,false)",[id]);await db.exec('set role authenticated')};
+const rpc=async(op,args)=>{const r=await db.query('select public.league_match_v2_action($1,$2::jsonb) d',[op,JSON.stringify({seasonId:'s2',id:'m1',...args})]);return r.rows[0].d};
+const list=async()=>{const r=await db.query("select public.league_match_v2_list('s2') d");return r.rows[0].d};
+
+await db.exec(`create schema league_monthly;
+create function league_monthly.referee_priority(sid text,uid_arg uuid) returns jsonb language sql stable as $q$
+ select case when uid_arg='00000000-0000-0000-0000-000000000003'::uuid then '{"score":100,"scoreApproved":true,"priority":100}'::jsonb
+ when uid_arg='00000000-0000-0000-0000-000000000004'::uuid then '{"score":35,"scoreApproved":true,"priority":35}'::jsonb
+ else '{"score":null,"scoreApproved":false,"priority":50}'::jsonb end $q$;`);
+await db.exec(await readFile(new URL('../migrations/20261226_weekly_draw_referee.sql',import.meta.url),'utf8'));
+await db.exec(`insert into league_seasons.season_teams(season_id,team_id) values('s2','F')`);
+const mk=(id,home,away,offset,slot=2)=>{const d=new Date(day+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+offset);return {id,home,away,date:d.toISOString().slice(0,10),slot,competition:'league'}};
+const fixtures=[mk('own','A','B',1), ...Array.from({length:24},(_,i)=>mk('fair'+i,['B','C','D','E','F'][i%5],['C','D','E','F','B'][i%5],i+2))];
+const req={fixtures,expected:[],seed:'test-referee-plan',requestId:'00000000-0000-0000-0000-000000000980'};
+await actor(player);await assert.rejects(rpc('draw-referee-preview',req),/Manager required/);
+await actor(manager);
+const first=(await rpc('draw-referee-preview',req)).assignments;
+assert.deepEqual(first,(await rpc('draw-referee-preview',req)).assignments);
+assert.equal((await list()).length,0,'preview is read-only');
+assert.equal(first.find(x=>x.id==='own').refereeUid,ref,'own-team excluded even when available');
+assert.ok(first.filter(x=>x.refereeUid===ref).length>first.filter(x=>x.refereeUid===player).length,'higher approved score preferred');
+const invalid=structuredClone(first);invalid[0].refereeUid=player;
+await assert.rejects(rpc('bulk-create',{...req,refereePlan:invalid}),/Referee preview stale/);
+assert.equal((await list()).length,0);
+const rows=await rpc('bulk-create',{...req,refereePlan:first});assert.equal(rows.length,fixtures.length);
+await db.exec('reset role');
+const persisted=(await db.query("select fixture_id,referee_uid,revision from league_seasons.match_v2 order by fixture_id")).rows;
+for(const q of first){const row=persisted.find(r=>r.fixture_id===q.id);assert.equal(row.referee_uid,q.refereeUid);assert.equal(Number(row.revision),q.refereeUid?1:0);}
+await db.exec(`insert into league_player_v1.account_restrictions values('${ref}')`);
+await actor(manager);
+const expected=(await list()).map(({id,revision})=>({id,revision})).sort((a,b)=>a.id<b.id?-1:1);
+const noneReq={fixtures:[mk('none','A','B',40)],expected,seed:'none',requestId:'00000000-0000-0000-0000-000000000981'};
+const none=(await rpc('draw-referee-preview',noneReq)).assignments;
+assert.equal(none[0].refereeUid,null);assert.equal(none[0].reason,'no-eligible-referee');
+await rpc('bulk-create',{...noneReq,refereePlan:none});
+await db.exec('reset role');
+assert.equal((await db.query("select referee_uid from league_seasons.match_v2 where fixture_id='none'")).rows[0].referee_uid,null);
+assert.equal((await db.query("select referee_uid from league_seasons.match_v2 where fixture_id='own'")).rows[0].referee_uid,ref,'previous assignments not overwritten');
+await db.close();console.log('PASS weekly draw referee simulation, permissions, score preference, neutrality, stale preview and atomic persistence, unassigned fixtures and no overwrite');

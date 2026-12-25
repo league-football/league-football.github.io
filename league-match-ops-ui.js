@@ -64,6 +64,7 @@ function mount(host,{client,seasonId,roles={},teams=[],players=[],onChanged=()=>
   const applyBtn=run(sec,'تأیید و ثبت قرعه',async()=>{if(!plan)throw Error('پیش‌نمایش قرعه لازم است.');const p=plan;await action('bulk-create',p);plan=null;applyBtn.disabled=true;});
   applyBtn.disabled=true;for(const f of [from,to,seed])f.onchange=()=>{plan=null;applyBtn.disabled=true;result.replaceChildren();};
   run(sec,'پیش‌نمایش قرعه',async()=>{
+   plan=null;applyBtn.disabled=true;result.replaceChildren();
    if(!S.validDate(from.value)||!S.validDate(to.value)||from.value>to.value||!seed.value.trim())throw Error('بازه و شناسه قرعه معتبر لازم است.');
    const policy=await rpc('league_match_v2_schedule_policy',{sid:seasonId});
    if(policy?.approved!==true||!Array.isArray(policy.allowedSlots)||!Array.isArray(policy.allowedWeekdays)||!Array.isArray(policy.excludedDates))throw Error('سیاست زمان‌بندی تصویب نشده است.');
@@ -72,9 +73,15 @@ function mount(host,{client,seasonId,roles={},teams=[],players=[],onChanged=()=>
    const current=await rpc('league_match_v2_list',{sid:seasonId});
    const proposal=S.plan({teams:teams.map(t=>t.id),slots,seed:seed.value.trim(),existing:current.map(m=>({...m,type:m.competition==='league'?'لیگ':'حذفی'})),excludedDates:policy.excludedDates,allowedSlots:policy.allowedSlots,allowedWeekdays:policy.allowedWeekdays,maxMeetings:policy.maxMeetings??null});
    const cryptoAPI=d.defaultView?.crypto||globalThis.crypto;
-   plan={requestId:cryptoAPI.randomUUID(),seed:proposal.seed,expected:current.map(m=>({id:m.id,revision:m.revision})).sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0),fixtures:proposal.matches.map(f=>({id:cryptoAPI.randomUUID(),home:f.home,away:f.away,date:f.date,slot:f.slot,competition:'league'}))};
+   const candidate={requestId:cryptoAPI.randomUUID(),seed:proposal.seed,expected:current.map(m=>({id:m.id,revision:m.revision})).sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0),fixtures:proposal.matches.map(f=>({id:cryptoAPI.randomUUID(),home:f.home,away:f.away,date:f.date,slot:f.slot,competition:'league'}))};
+   const preview=candidate.fixtures.length?await action('draw-referee-preview',candidate,false):{assignments:[],planToken:null};
+   const assignments=preview?.assignments;
+   if(!Array.isArray(assignments)||(candidate.fixtures.length&&typeof preview?.planToken!=='string')||assignments.length!==candidate.fixtures.length||candidate.fixtures.some(f=>!assignments.some(x=>x.id===f.id)))throw Error('پیش‌نمایش داوری نامعتبر است؛ قرعه ثبت نشد.');
+   plan={...candidate,refereePlanToken:preview.planToken};
    result.replaceChildren();const ul=el(result,'ul');
-   for(const f of plan.fixtures)el(ul,'li',f.date+' / زنگ '+f.slot+': '+name(f.home)+' — '+name(f.away));
+   for(const f of plan.fixtures){const r=assignments.find(x=>x.id===f.id);el(ul,'li',f.date+' / زنگ '+f.slot+': '+name(f.home)+' — '+name(f.away)+' | داور: '+(r?.refereeUid?(r.refereeLabel||'داور تعیین‌شده'):'تعیین نشده'));}
+   const unassigned=assignments.filter(x=>!x.refereeUid).length;
+   if(unassigned)el(result,'p',unassigned+' مسابقه داور واجد شرایط ندارد؛ بدون داور ثبت می‌شود و مدیر می‌تواند بعداً تعیین کند.');
    if(proposal.unfilled.length)el(result,'p',proposal.unfilled.length+' زنگ با محدودیت‌های فعلی تکمیل نشد؛ در صورت نیاز بازه مجاز دیگری انتخاب کنید.');
    applyBtn.disabled=!plan.fixtures.length;
   });

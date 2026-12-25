@@ -17,12 +17,15 @@ function detail(fixtures,seasonId,id){
   const isPending=m.status==='pending_review';
   // Upstream server must provide only explicitly shareable fields. Never render notes,
   // user IDs, cards, private reports or appeals by copying arbitrary input objects.
+  const pregame=['scheduled','in_progress'].includes(m.status);
+  const known=pregame&&Object.prototype.hasOwnProperty.call(m,'refereeLabel');
+  const publicLabel=known&&typeof m.refereeLabel==='string'?m.refereeLabel.trim():null;
   const share=m.publicDetails&&m.publicDetails.approved===true&&isOfficial?m.publicDetails:{};
   const namedGoals=list(share.goals).filter(g=>g&&['home','away'].includes(g.team)).map(g=>({team:g.team,scorerLabel:typeof g.scorerLabel==='string'?g.scorerLabel:null,ownGoal:g.ownGoal===true,minute:Number.isSafeInteger(g.minute)&&g.minute>=0?g.minute:null}));
   return {id:m.id,seasonId:m.seasonId,home:String(m.home||''),away:String(m.away||''),date:m.date??null,slot:m.slot??null,competition:m.competition??null,status:m.status,revision:m.revision??0,
    score:isOfficial?{kind:'official',home:m.homeScore,away:m.awayScore}:isLive?{kind:'live',home:m.liveHomeScore,away:m.liveAwayScore}:null,awaitingReview:isPending,
    officialGoals:namedGoals,publicLineups:list(share.lineups).filter(x=>x&&['home','away'].includes(x.team)).map(x=>({team:x.team,players:list(x.players).filter(p=>typeof p==='string')})),
-   refereeLabel:typeof share.refereeLabel==='string'?share.refereeLabel:null,officialSummary:typeof share.summary==='string'?share.summary:null,
+   refereeAssignmentKnown:known,refereeLabel:pregame?publicLabel||null:typeof share.refereeLabel==='string'?share.refereeLabel:null,officialSummary:typeof share.summary==='string'?share.summary:null,
    updatedAt:typeof m.serverUpdatedAt==='string'?m.serverUpdatedAt:null};
 }
 function href(seasonId,id){return '#match/'+encodeURIComponent(seasonId)+'/'+encodeURIComponent(id)}
@@ -36,7 +39,8 @@ function render(container,data){
  create('p',[data.date,data.slot!=null?'زنگ '+data.slot:null,data.competition].filter(Boolean).join(' | '));
  if(data.score)create('strong',(data.score.kind==='official'?'نتیجه رسمی: ':'نتیجه موقت: ')+data.score.home+' – '+data.score.away);
  else if(data.awaitingReview)create('p','نتیجه هنوز رسمی نشده است.');
- if(data.refereeLabel)create('p','داور: '+data.refereeLabel);
+ if(['scheduled','in_progress'].includes(data.status)){const block=create('div','');block.className='rule-item';create('h3','داور مسابقه',block);create('p',data.refereeLabel||(data.refereeAssignmentKnown?'تعیین نشده':'اطلاعات داور در دسترس نیست'),block);}
+ else if(data.refereeLabel)create('p','داور: '+data.refereeLabel);
  if(data.officialGoals.length){create('h3','گل‌ها');const ul=create('ul','');for(const g of data.officialGoals)create('li',(g.team==='home'?data.home:data.away)+': '+(g.scorerLabel||'گل‌زن نامشخص')+(g.ownGoal?' (گل به خودی)':''),ul);}
  if(data.score?.kind==='official'){
   const stats=data.matchStats||{},unknown='ثبت نشده';
@@ -48,5 +52,18 @@ function render(container,data){
  if(data.publicLineups.length){create('h3','ترکیب‌های منتشرشده');for(const t of data.publicLineups)create('p',(t.team==='home'?data.home:data.away)+': '+t.players.join('، '));}
  if(data.officialSummary)create('p',data.officialSummary);if(data.updatedAt)create('small','آخرین به‌روزرسانی سرور: '+data.updatedAt);
 }
-return Object.freeze({detail,href,route,render});
+const bound=new WeakSet();
+function bindDashboard(container){
+ if(!container||bound.has(container))return;bound.add(container);let down=null,moved=false;
+ const cardFor=target=>target&&typeof target.closest==='function'?target.closest('[data-match-href]'):null;
+ const interactive=target=>target&&typeof target.closest==='function'&&target.closest('a,button,input,select,textarea,[contenteditable=true]');
+ const open=card=>{const dest=card&&card.getAttribute('data-match-href');if(dest&&route(dest))container.ownerDocument.defaultView.location.hash=dest;};
+ container.addEventListener('pointerdown',e=>{down=cardFor(e.target)?{x:e.clientX,y:e.clientY}:null;moved=false;});
+ container.addEventListener('pointermove',e=>{if(down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>12)moved=true;});
+ container.addEventListener('pointercancel',()=>{moved=true;down=null;});
+ container.addEventListener('pointerup',e=>{if(down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>12)moved=true;down=null;});
+ container.addEventListener('click',e=>{if(moved||e.defaultPrevented||interactive(e.target)||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;open(cardFor(e.target));});
+ container.addEventListener('keydown',e=>{const card=cardFor(e.target);if(!e.defaultPrevented&&card===e.target&&(e.key==='Enter'||e.key===' ')){e.preventDefault();open(card);}});
+}
+return Object.freeze({detail,href,route,render,bindDashboard});
 });
