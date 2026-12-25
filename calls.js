@@ -1,6 +1,6 @@
 window.LeagueCalls=(()=>{
  function replace(el,...nodes){el.textContent="";el.append(...nodes)}
- const sign='مدیریت لیگ فوتبال'
+ const sign='مدیریت TFK'
  const date=x=>new Intl.DateTimeFormat('fa-IR-u-ca-gregory',{timeZone:'Asia/Tehran',dateStyle:'medium',timeStyle:'short'}).format(new Date(x))
  function poster(r){
  const c=document.createElement('canvas');c.width=1080;c.height=760;c.className='call-poster';c.setAttribute('aria-label',r.title)
@@ -10,11 +10,11 @@ window.LeagueCalls=(()=>{
  g.strokeRect(-330,-430,660,860);g.strokeRect(-180,-430,360,138);g.beginPath();g.arc(0,0,115,0,7);g.moveTo(-330,0);g.lineTo(330,0);g.stroke();g.restore()
  g.direction='rtl';g.textAlign='right'
  function line(t,y,size,color='#fff'){g.fillStyle=color;g.font='bold '+size+'px Arial';g.fillText(t,1008,y,940)}
- line('لیگ فوتبال مدرسه     /     فراخوان رسمی',98,36,'#ffda79')
+ line('THE FINAL KICK     /     فراخوان رسمی',98,36,'#ffda79')
  let lines=[''];for(let w of r.title.split(/\s+/)){g.font='bold 76px Arial';if(g.measureText(lines[lines.length-1]+w).width>910&&lines[lines.length-1])lines.push('');lines[lines.length-1]+=w+' '}
  lines.forEach((s,i)=>line(s,212+i*83,76))
  line('شروع    '+date(r.starts),470,44);line('پایان    '+date(r.ends),548,44)
- g.fillStyle='#ffda79';g.fillRect(72,612,936,4);line(sign,700,40);g.textAlign='left';g.direction='ltr';g.fillText('LEAGUE  /  1405',72,700)
+ g.fillStyle='#ffda79';g.fillRect(72,612,936,4);line(sign,700,40);g.textAlign='left';g.direction='ltr';g.fillText('TFK  /  1405',72,700)
  return c
  }
  function card(r){

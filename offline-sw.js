@@ -1,5 +1,5 @@
-/* League Football: same-origin offline shell; never cache API, auth or private responses. */
-const CACHE='league-public-shell-v1';
+/* The Final Kick: same-origin offline shell; never cache API, auth or private responses. */
+const CACHE='league-public-shell-v2-tfk';
 const CORE=['/','/index.html','/manifest.webmanifest'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(async cache=>{for(const path of CORE){try{const response=await fetch(path,{cache:'reload'});if(response.ok)await cache.put(path,response)}catch{}}}).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{for(const key of await caches.keys())if(key.startsWith('league-public-shell-')&&key!==CACHE)await caches.delete(key);await self.clients.claim()})()));

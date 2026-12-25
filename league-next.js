@@ -112,7 +112,7 @@ function linkCard(c){const [title,route,i,desc,count]=c;return '<a class="ln-car
 function createHub(h){
  const el=document.createElement("section");el.className="page ln-hub";el.id=h.id+"Page";el.setAttribute("aria-label",h.title);
  if(h.tone==="gold")el.classList.add("ln-hub-gold");
- el.innerHTML='<header class="ln-hub-head"><span class="ln-hub-emblem">'+icon(h.icon)+'</span><div><small data-current-season-label>لیگ فوتبال · فصل ثبت‌شده</small><h2>'+h.title+'</h2><p>'+h.desc+'</p></div></header>'+
+ el.innerHTML='<header class="ln-hub-head"><span class="ln-hub-emblem">'+icon(h.icon)+'</span><div><small data-current-season-label>TFK · فصل ثبت‌شده</small><h2>'+h.title+'</h2><p>'+h.desc+'</p></div></header>'+
  (h.metrics.length?'<div class="ln-hub-summary" aria-label="خلاصه وضعیت">'+h.metrics.map(k=>'<div class="ln-metric"><strong data-ln-metric="'+k+'">—</strong><small>'+metricNames[k]+'</small></div>').join("")+'</div>':'')+
  '<div class="ln-hub-section-title"><h3>بخش‌های مرکز</h3></div><div class="ln-hub-grid">'+h.cards.map(linkCard).join("")+'</div>';
  q(".shell").append(el);pageMap[h.id]={label:h.title,el:el.id};
@@ -205,7 +205,7 @@ function afterRoute(key,id){
  const parent=key==="analytics"&&["h2h","cup"].includes(id)?"competitionCenter":key==="table"&&["scorers","ranks"].includes(id)?"statisticsCenter":key==="table"&&id==="budgets"?"transferCenter":key==="dashboard"&&id==="captains"?"squadCenter":center;
  const chain=[["dashboard","خانه"]];if(parent)chain.push([parent,pageMap[parent]?.label]);if(key==="profile")chain.push(["players","بازیکنان فعال"]);if(key==="team")chain.push(["teams","تیم‌ها"]);if(key==="contract")chain.push(["contracts","قراردادها"]);
  const crumb=q(".crumb");if(crumb){crumb.replaceChildren();if(key!=="dashboard"||id){for(const [r,t] of chain){if(!t)continue;const a=document.createElement("a");a.href="#"+r;a.textContent=t;crumb.append(a);crumb.insertAdjacentHTML("beforeend",icon("chevron"))}}const current=document.createElement("b");current.id="crumb";current.textContent=directTitle;current.setAttribute("aria-current","page");crumb.append(current)}
- q("#lnPageTitle").textContent=directTitle;document.title=directTitle+" | لیگ فوتبال";
+ q("#lnPageTitle").textContent=directTitle;document.title=directTitle+" | The Final Kick";
  for(const n of all("#desktopNav [data-page],#moreMenu [data-page]")){const selected=n.dataset.page===key||n.dataset.page===parent;n.classList.toggle("active",selected);if(selected)n.setAttribute("aria-current",n.dataset.page===key?"page":"true");else n.removeAttribute("aria-current")}
  const quick=["dashboard","table","matches","players"];q("#moreBtn").classList.toggle("active",!quick.includes(key));
  for(const n of all("#mobileNav [data-page]")){if(n.classList.contains("active"))n.setAttribute("aria-current","page");else n.removeAttribute("aria-current")}
