@@ -205,7 +205,7 @@ function afterRoute(key,id){
  const parent=key==="analytics"&&["h2h","cup"].includes(id)?"competitionCenter":key==="table"&&["scorers","ranks"].includes(id)?"statisticsCenter":key==="table"&&id==="budgets"?"transferCenter":key==="dashboard"&&id==="captains"?"squadCenter":center;
  const chain=[["dashboard","خانه"]];if(parent)chain.push([parent,pageMap[parent]?.label]);if(key==="profile")chain.push(["players","بازیکنان فعال"]);if(key==="team")chain.push(["teams","تیم‌ها"]);if(key==="contract")chain.push(["contracts","قراردادها"]);
  const crumb=q(".crumb");if(crumb){crumb.replaceChildren();if(key!=="dashboard"||id){for(const [r,t] of chain){if(!t)continue;const a=document.createElement("a");a.href="#"+r;a.textContent=t;crumb.append(a);crumb.insertAdjacentHTML("beforeend",icon("chevron"))}}const current=document.createElement("b");current.id="crumb";current.textContent=directTitle;current.setAttribute("aria-current","page");crumb.append(current)}
- q("#lnPageTitle").textContent=directTitle;document.title=directTitle+" | The Final Kick";
+ q("#lnPageTitle").textContent=directTitle;document.title=directTitle+" | The Final Kick | آخرین ضربه";
  for(const n of all("#desktopNav [data-page],#moreMenu [data-page]")){const selected=n.dataset.page===key||n.dataset.page===parent;n.classList.toggle("active",selected);if(selected)n.setAttribute("aria-current",n.dataset.page===key?"page":"true");else n.removeAttribute("aria-current")}
  const quick=["dashboard","table","matches","players"];q("#moreBtn").classList.toggle("active",!quick.includes(key));
  for(const n of all("#mobileNav [data-page]")){if(n.classList.contains("active"))n.setAttribute("aria-current","page");else n.removeAttribute("aria-current")}
