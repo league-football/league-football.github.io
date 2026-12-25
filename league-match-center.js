@@ -20,11 +20,15 @@ function detail(fixtures,seasonId,id){
   const pregame=['scheduled','in_progress'].includes(m.status);
   const known=pregame&&Object.prototype.hasOwnProperty.call(m,'refereeLabel');
   const publicLabel=known&&typeof m.refereeLabel==='string'?m.refereeLabel.trim():null;
+  // Match lineup prediction is derived by the public server from complete
+  // official actual participation, not private lineups or inferred starters.
+  const source=m.status==='scheduled'&&m.publicPregamePrediction?.generated===true&&m.publicPregamePrediction?.publishPlayers===true&&m.publicPregamePrediction?.source==='official-complete-participation'&&m.publicPregamePrediction?.basisMatches===3?m.publicPregamePrediction:{};
+  const pregameLineups=list(source.teams).filter(t=>t&&['home','away'].includes(t.team)).map(t=>({team:t.team,players:list(t.players).filter(p=>p&&typeof p.name==='string'&&p.name.trim()&&['gk','def','mid','att'].includes(p.position)).map(p=>({name:p.name.trim(),position:p.position}))}));
   const share=m.publicDetails&&m.publicDetails.approved===true&&isOfficial?m.publicDetails:{};
   const namedGoals=list(share.goals).filter(g=>g&&['home','away'].includes(g.team)).map(g=>({team:g.team,scorerLabel:typeof g.scorerLabel==='string'?g.scorerLabel:null,ownGoal:g.ownGoal===true,minute:Number.isSafeInteger(g.minute)&&g.minute>=0?g.minute:null}));
   return {id:m.id,seasonId:m.seasonId,home:String(m.home||''),away:String(m.away||''),date:m.date??null,slot:m.slot??null,competition:m.competition??null,status:m.status,revision:m.revision??0,
    score:isOfficial?{kind:'official',home:m.homeScore,away:m.awayScore}:isLive?{kind:'live',home:m.liveHomeScore,away:m.liveAwayScore}:null,awaitingReview:isPending,
-   officialGoals:namedGoals,publicLineups:list(share.lineups).filter(x=>x&&['home','away'].includes(x.team)).map(x=>({team:x.team,players:list(x.players).filter(p=>typeof p==='string')})),
+   pregameLineups,officialGoals:namedGoals,publicLineups:list(share.lineups).filter(x=>x&&['home','away'].includes(x.team)).map(x=>({team:x.team,players:list(x.players).filter(p=>typeof p==='string')})),
    refereeAssignmentKnown:known,refereeLabel:pregame?publicLabel||null:typeof share.refereeLabel==='string'?share.refereeLabel:null,officialSummary:typeof share.summary==='string'?share.summary:null,
    updatedAt:typeof m.serverUpdatedAt==='string'?m.serverUpdatedAt:null};
 }
@@ -41,6 +45,17 @@ function render(container,data){
  else if(data.awaitingReview)create('p','نتیجه هنوز رسمی نشده است.');
  if(['scheduled','in_progress'].includes(data.status)){const block=create('div','');block.className='rule-item';create('h3','داور مسابقه',block);create('p',data.refereeLabel||(data.refereeAssignmentKnown?'تعیین نشده':'اطلاعات داور در دسترس نیست'),block);}
  else if(data.refereeLabel)create('p','داور: '+data.refereeLabel);
+ if(data.status==='scheduled'){
+  const block=create('div','');block.className='rule-item';create('h3','ترکیب احتمالی',block);
+  create('small','پیش‌بینی فقط بر اساس حضور ثبت‌شده در سه بازی رسمی اخیر؛ ترکیب اصلی قطعی نیست و ممکن است تغییر کند.',block);
+  const position={gk:'دروازه‌بان',def:'مدافع',mid:'هافبک',att:'مهاجم'};
+  for(const [team,name] of [['home',data.home],['away',data.away]]){
+   create('h4',name,block);
+   const players=list(data.pregameLineups).find(t=>t.team===team)?.players||[];
+   if(!players.length){create('p','هنوز اعلام نشده',block);continue;}
+   for(const p of players)create('p',p.name+' · '+position[p.position],block);
+  }
+ }
  if(data.officialGoals.length){create('h3','گل‌ها');const ul=create('ul','');for(const g of data.officialGoals)create('li',(g.team==='home'?data.home:data.away)+': '+(g.scorerLabel||'گل‌زن نامشخص')+(g.ownGoal?' (گل به خودی)':''),ul);}
  if(data.score?.kind==='official'){
   const stats=data.matchStats||{},unknown='ثبت نشده';
