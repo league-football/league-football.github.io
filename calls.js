@@ -1,26 +1,35 @@
 window.LeagueCalls=(()=>{
  function replace(el,...nodes){el.textContent="";el.append(...nodes)}
- const sign='مدیریت TFK'
+ const sign='مدیریت لیگ فوتبال'
  const date=x=>new Intl.DateTimeFormat('fa-IR-u-ca-gregory',{timeZone:'Asia/Tehran',dateStyle:'medium',timeStyle:'short'}).format(new Date(x))
- function poster(r){
- const c=document.createElement('canvas');c.width=1080;c.height=760;c.className='call-poster';c.setAttribute('aria-label',r.title)
- const g=c.getContext('2d'),bg=g.createLinearGradient(0,0,1080,760)
- bg.addColorStop(0,'#1374ef');bg.addColorStop(1,'#051639');g.fillStyle=bg;g.fillRect(0,0,1080,760)
- g.save();g.translate(40,430);g.rotate(-.32);g.strokeStyle='#93caff50';g.lineWidth=6
+ const posterRecords=new WeakMap()
+ const resolvedTheme=()=>document.documentElement.dataset.theme==='light'?'light':'dark'
+ const palettes={
+  dark:{start:'#1374ef',end:'#051639',pitch:'#93caff50',main:'#ffffff',accent:'#ffda79'},
+  light:{start:'#d9eaff',end:'#f8fbff',pitch:'#557fa858',main:'#173757',accent:'#805a13'}
+ }
+ function paintPoster(c,r,theme=resolvedTheme()){
+ const tone=palettes[theme],g=c.getContext('2d'),bg=g.createLinearGradient(0,0,1080,760)
+ bg.addColorStop(0,tone.start);bg.addColorStop(1,tone.end);g.fillStyle=bg;g.fillRect(0,0,1080,760)
+ c.dataset.posterTheme=theme
+ g.save();g.translate(40,430);g.rotate(-.32);g.strokeStyle=tone.pitch;g.lineWidth=6
  g.strokeRect(-330,-430,660,860);g.strokeRect(-180,-430,360,138);g.beginPath();g.arc(0,0,115,0,7);g.moveTo(-330,0);g.lineTo(330,0);g.stroke();g.restore()
  g.direction='rtl';g.textAlign='right'
- function line(t,y,size,color='#fff'){g.fillStyle=color;g.font='bold '+size+'px Arial';g.fillText(t,1008,y,940)}
- line('THE FINAL KICK | آخرین ضربه     /     فراخوان رسمی',98,36,'#ffda79')
+ function line(t,y,size,color=tone.main){g.fillStyle=color;g.font='bold '+size+'px Arial';g.fillText(t,1008,y,940)}
+ line('THE FINAL KICK | آخرین ضربه     /     فراخوان رسمی',98,36,tone.accent)
  let lines=[''];for(let w of r.title.split(/\s+/)){g.font='bold 76px Arial';if(g.measureText(lines[lines.length-1]+w).width>910&&lines[lines.length-1])lines.push('');lines[lines.length-1]+=w+' '}
  lines.forEach((s,i)=>line(s,212+i*83,76))
  line('شروع    '+date(r.starts),470,44);line('پایان    '+date(r.ends),548,44)
- g.fillStyle='#ffda79';g.fillRect(72,612,936,4);line(sign,700,40);g.textAlign='left';g.direction='ltr';g.fillText('TFK  /  1405',72,700)
+ g.fillStyle=tone.accent;g.fillRect(72,612,936,4);line(sign,700,40);g.textAlign='left';g.direction='ltr';g.fillText('TFK  /  1405',72,700)
  return c
  }
+ function poster(r){const c=document.createElement('canvas');c.width=1080;c.height=760;c.className='call-poster';c.setAttribute('aria-label',r.title);posterRecords.set(c,r);return paintPoster(c,r)}
+ function redrawPosters(){for(const c of document.querySelectorAll('canvas.call-poster')){const r=posterRecords.get(c);if(!r||c.dataset.posterTheme===resolvedTheme())continue;paintPoster(c,r);const a=c.parentElement?.querySelector('a[download]');if(a)a.href=c.toDataURL()}}
+ new MutationObserver(redrawPosters).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']})
  function card(r){
  const a=document.createElement('article'),p=document.createElement('p'),link=document.createElement('a'),c=poster(r)
  a.className='call-card'
- p.textContent=r.body+' — '+sign;link.href=c.toDataURL();link.download='league.png';link.textContent='دریافت پوستر PNG';a.append(c,p,link);return a
+ p.textContent=r.body+' — '+sign;link.href=c.toDataURL();link.download='league.png';link.textContent='دریافت پوستر PNG';link.addEventListener('click',()=>{if(c.dataset.posterTheme!==resolvedTheme())paintPoster(c,r);link.href=c.toDataURL()});a.append(c,p,link);return a
  }
  async function news(el,api){
  if(!el)return;

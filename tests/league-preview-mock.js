@@ -18,7 +18,16 @@
   const teamNewsPreview=new URLSearchParams(location.search).get('demoTeamNews')==='1'||read('team-news-preview',false)===true;
   if(teamNewsPreview)write('team-news-preview',true);
   const teamNewsDraft={"news_id":"news:c63bff04-a2cb-46f2-a118-400fd1ec8f31","date":"۱۴۰۵ دی ۴, جمعه","category":"اطلاعیه رسمی","title":"📢 اطلاعیه تیم‌بندی فصل جدید لیگ فوتبال","text":"⚽ در آغاز فصل جدید، تمام بازیکنان مانند گذشته در تیم کلاس خود قرار می‌گیرند؛ برای مثال، بازیکنان کلاس ۸/۳ عضو تیم ۸/۳ خواهند بود.\n\n👥 برای تشکیل تیم جدید، ابتدا فقط با بازیکنان کلاس خود به توافق برسید و سپس *نام اختصاصی تیم، فهرست بازیکنان و نام کاپیتان* را برای من ارسال کنید.\n\n💰 جذب بازیکن از کلاس‌های دیگر هنگام تشکیل تیم مجاز نیست؛ اما در ادامه فصل، خرید بازیکن با بودجه تیم و مطابق قوانین نقل‌وانتقالات امکان‌پذیر خواهد بود.\n\n🎨 ارسال طرح لوگوی تیم اختیاری است. در صورت عدم ارسال، لوگو طراحی می‌شود و پس از تأیید شما در سایت قرار می‌گیرد.\n\n📘 *قوانین مانند فصل گذشته است.* برای مطالعه یا مرور قوانین لیگ، به بخش قوانین سایت مراجعه کنید:\nhttps://league-football.github.io/#rules\n\nمدیریت لیگ فوتبال"};
-  const getState=()=>{const v=read('state',initial);if(teamNewsPreview&&!v.news.some(n=>n.news_id===teamNewsDraft.news_id))v.news.push(clone(teamNewsDraft));return v};
+  const themeNewsPreview=new URLSearchParams(location.search).get('demoPosterThemes')==='1'||read('poster-theme-preview',false)===true;
+  if(themeNewsPreview){write('poster-theme-preview',true);if(!read('calls',[]).length)write('calls',[{news_key:'call:00000000-0000-4000-8000-000000000001',title:'فراخوان آزمایشی لیگ',body:'محتوای نمونه برای بررسی پوستر',starts:'2026-12-24T05:30:00Z',ends:'2026-12-31T12:30:00Z',created:'2026-12-24T00:00:00Z',server_now:'2026-12-25T10:00:00Z',sync:false}]);}
+  const historicalPosterFixtures=[
+   ['📢 اطلاعیه آغاز فصل جدید لیگ فوتبال','۱۴۰۵/۱۰/۱'],
+   ['پایان رسمی فصل لیگ فوتبال','۱۴۰۵/۰۹/۲۸'],
+   ['پایان مهلت عضویت در تیم داوری','۱۴۰۵/۰۹/۲۲'],
+   ['تعویق مسابقات لیگ فوتبال تا اطلاع ثانوی','۱۴۰۵/۰۹/۱۹'],
+   ['دستیار هوشمند لیگ','۱۴۰۵/۰۹/۱۷']
+  ].map(([title,date],i)=>({news_id:'news:00000000-0000-4000-8000-'+String(i+10).padStart(12,'0'),title,date,category:'اطلاعیه رسمی',text:'فقط نمونه آزمایشی برای بررسی نسخه پوستر.'}));
+  const getState=()=>{const v=read('state',initial);if(teamNewsPreview&&!v.news.some(n=>n.news_id===teamNewsDraft.news_id))v.news.push(clone(teamNewsDraft));if(themeNewsPreview){if(!v.news.some(n=>n.news_id===teamNewsDraft.news_id))v.news.push(clone(teamNewsDraft));for(const row of historicalPosterFixtures)if(!v.news.some(n=>n.news_id===row.news_id))v.news.push(clone(row))}return v};
 
   const who=()=>role()==='manager2'?'demo-manager2':role()==='manager'?'demo-manager':role()==='captain'?'demo-captain':role()==='referee'?'demo-referee':'demo-player';
   const profile=()=>clone(players[role()==='captain'?0:role()==='referee'?6:1]);

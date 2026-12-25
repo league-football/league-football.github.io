@@ -1,0 +1,59 @@
+/* News posters have independent night and day palettes. Only news artwork is themed;
+   dashboard, news ordering, article contents, and pin dimensions stay unchanged. */
+/* Existing editorial HTML/vector posters retain their content and dimensions. */
+html[data-theme=light] #newsPage .season-final-poster{
+ background:radial-gradient(ellipse at 10% 10%,#c9e2ff,#f5faff 68%);
+ border-color:#8fafd0;color:#142d51;box-shadow:0 8px 24px #24466e13
+}
+html[data-theme=light] #newsPage .season-final-poster h2{color:#142d51}
+html[data-theme=light] #newsPage .season-final-poster strong{color:#775109}
+html[data-theme=light] #newsPage .season-final-poster p{color:#294768}
+html[data-theme=light] #newsPage .season-final-poster small{color:#375d83}
+html[data-theme=light] #newsPage .match-pause-poster{
+ background:linear-gradient(115deg,#e1f3fc,#f6faff 76%);border-color:#94b4cc;color:#183852
+}
+html[data-theme=light] #newsPage .referee-deadline-poster{background:linear-gradient(115deg,#d9ebff,#f7fbff 76%);border-color:#8eaccd}
+html[data-theme=light] #newsPage .mpp-copy strong{color:#16334f}
+html[data-theme=light] #newsPage .mpp-kicker{color:#2c607f}
+html[data-theme=light] #newsPage .mpp-date{background:#ffedb9;color:#644606}
+html[data-theme=light] #newsPage .mpp-copy small{color:#3a5771}
+html[data-theme=light] #newsPage .rdp-result{color:#145c63}
+html[data-theme=light] #newsPage .mpp-art #mpp-field stop:first-child{stop-color:#cfe4f4}
+html[data-theme=light] #newsPage .mpp-art #mpp-field stop:last-child{stop-color:#eaf5fb}
+html[data-theme=light] #newsPage .mpp-art>rect[fill="#112d3b"]{fill:#dfedf7;stroke:#7599b5}
+html[data-theme=light] #newsPage .mpp-art>g[stroke="#c6f4e3"]{stroke:#547ea0;stroke-opacity:.55}
+html[data-theme=light] #newsPage .mpp-art path[stroke="#bcd3de"]{stroke:#557b97}
+html[data-theme=light] #newsPage .rr-hero{
+ background:radial-gradient(ellipse at 12% 20%,#c6e2fc 0%,transparent 65%),linear-gradient(125deg,#e4f2fb,#f9fcff);
+ color:#183852
+}
+html[data-theme=light] #newsPage #referee-recruitment-news .rr-hero h3{color:#16334f}
+html[data-theme=light] #newsPage #referee-recruitment-news .rr-hero p{color:#365670}
+html[data-theme=light] #newsPage #referee-recruitment-news .rr-eyebrow{color:#315d84}
+html[data-theme=light] #newsPage #referee-recruitment-news .rr-deadline{background:#ffedb9;color:#644606}
+html[data-theme=light] #newsPage .rr-art>g[stroke="#a8e8d2"]{stroke:#547ea0;stroke-opacity:.65}
+html[data-theme=light] #newsPage .rr-art path[stroke="#c6dce5"]{stroke:#547ea0}
+html[data-theme=light] #newsPage #newsList .assistant-news-poster{color:#193d5e;border-color:#aec6df}
+html[data-theme=light] #newsPage #newsList .anp-intro{background:#e2effd!important}
+html[data-theme=light] #newsPage #newsList .anp-features{background:#e4f1f5!important}
+html[data-theme=light] #newsPage #newsList .anp-feedback{background:#f3eee1!important}
+html[data-theme=light] #newsPage #newsList .assistant-news-poster h4{color:#16334f}
+html[data-theme=light] #newsPage #newsList .assistant-news-poster p{color:#355776}
+html[data-theme=light] #newsPage #newsList .anp-kicker{color:#3e668c}
+html[data-theme=light] #newsPage #newsList .anp-link{background:#245d96;color:#fff!important}
+html[data-theme=light] #newsPage #newsList .anp-feature-grid span{background:#fff9;border-color:#9ebbd2;color:#234661}
+/* News without specially approved illustrations still gets a real two-palette
+   editorial cover using the already-published title/category/date, no invented details. */
+#newsPage .news-default-poster{
+ position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) clamp(58px,19%,132px);
+ align-items:center;gap:12px;padding:clamp(12px,3vw,26px);margin:12px 0 16px;border:1px solid #5b86b1;
+ border-radius:14px;background:linear-gradient(115deg,#234d7b,#0d2341 75%);color:#e6f4ff
+}
+#newsPage .news-default-poster::before{content:"";position:absolute;inset:10px;border:1px solid #6f9ed545;border-radius:9px;pointer-events:none;z-index:-1}
+#newsPage .news-default-poster strong{display:block;color:#fff;font-size:clamp(18px,3vw,28px);line-height:1.55;overflow-wrap:anywhere;margin:6px 0}
+#newsPage .news-default-poster small{display:block;color:#cadeef;font-weight:700;overflow-wrap:anywhere}
+#newsPage .news-default-poster img{display:block;width:100%;height:auto;border-radius:12px;max-width:132px}
+html[data-theme=light] #newsPage .news-default-poster{background:linear-gradient(115deg,#dceafb,#f7fbff 75%);border-color:#91b1d0;color:#244768}
+html[data-theme=light] #newsPage .news-default-poster strong{color:#16334f}
+html[data-theme=light] #newsPage .news-default-poster small{color:#375d83}
+html[data-theme=light] #newsPage img[data-poster-light][data-poster-dark]{border-color:#9bb8d1!important}
