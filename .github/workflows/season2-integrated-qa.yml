@@ -18,6 +18,10 @@ jobs:
       - run: |
           set -e
           for f in tests/season2-{core-pg,matchops-pglite,statistics-pglite,account-postgres,experience-pg,notice-account-bridge-pg,public-privacy-pg,restore-pg,integrated-lifecycle-pg,cup-bracket-pglite,match-roster-pglite,account-normalized-pg,market-sync-pglite,contract-policy-pglite,awards-history-pg,normalized-notices-pg,legacy-role-regression}.mjs tests/account-management-postgres.mjs; do node "$f"; done
+          CONTRACT_WEEKS=1 node tests/season2-contract-policy-pglite.mjs
+          CONTRACT_CLOSURES=1 CONTRACT_WEEKS=1 node tests/season2-contract-policy-pglite.mjs
+          node tests/season2-captain-preservation-pglite.mjs
+          node tests/season2-captain-preservation-market-pglite.mjs
   native-concurrency:
     runs-on: ubuntu-latest
     services:
@@ -64,4 +68,4 @@ jobs:
       - run: python3 tests/build-league-preview.py
       - run: |
           set -e
-          for f in tests/season2-variable-teams.cjs tests/season2-preview-browser.cjs tests/season2-lab-browser.cjs tests/season2-role-ui-browser.cjs tests/season2-core-manager-integrated.mjs tests/season2-account-browser.cjs tests/season2-account-normalized-browser.cjs tests/season2-normalized-ops-preview-browser.cjs tests/season2-statistics-browser.cjs tests/season2-experience-browser.cjs tests/season2-cup-browser.cjs tests/sitewide-news-pins.cjs tests/team-formation-news-browser.cjs tests/news-theme-browser.cjs tests/team-correction-browser.cjs tests/referee-renewal-browser.cjs tests/calls-browser.cjs; do node "$f"; done
+          for f in tests/season2-variable-teams.cjs tests/season2-preview-browser.cjs tests/season2-lab-browser.cjs tests/season2-role-ui-browser.cjs tests/season2-core-manager-integrated.mjs tests/season2-account-browser.cjs tests/season2-account-normalized-browser.cjs tests/season2-normalized-ops-preview-browser.cjs tests/season2-statistics-browser.cjs tests/season2-experience-browser.cjs tests/season2-cup-browser.cjs tests/sitewide-news-pins.cjs tests/team-formation-news-browser.cjs tests/news-theme-browser.cjs tests/team-correction-browser.cjs tests/referee-renewal-browser.cjs tests/goal-difference.cjs tests/goal-difference-browser.cjs tests/season2-closure-browser.cjs tests/calls-browser.cjs; do node "$f"; done

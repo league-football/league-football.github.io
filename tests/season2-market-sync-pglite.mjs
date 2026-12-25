@@ -42,7 +42,7 @@ await load('supabase/migrations/20261203000500_league_contracts.sql');
 await db.exec(`alter table league_contracts.contracts add column release_clause numeric;create function league_contracts.is_primary(adm boolean) returns boolean language sql stable as $$select adm and auth.uid()='${mgr}'$$;`);
 await load('supabase/migrations/20261203001100_activate_release_clause.sql');
 await load('supabase/migrations/20261203001000_captain_sale.sql');
-for(const p of ['20261223_season2_core_proposal.sql','20261223_season2_captain_adapter_proposal.sql','20261223_season2_matchops_proposal.sql','20261223_season2_zmatch_roster_proposal.sql','20261223_season2_statistics_proposal.sql','20261223_season2_zzzmarket_sync_proposal.sql','20261223_season2_zzzzmarket_session_guard_proposal.sql'])await load('migrations/'+p);
+for(const p of ['20261223_season2_core_proposal.sql','20261223_season2_captain_adapter_proposal.sql','20261223_season2_matchops_proposal.sql','20261223_season2_zmatch_roster_proposal.sql','20261223_season2_statistics_proposal.sql','20261223_season2_zzzmarket_sync_proposal.sql','20261223_season2_zzzzmarket_session_guard_proposal.sql','20261225_minimum_team_roster_proposal.sql'])await load('migrations/'+p);
 const actor=async id=>{await db.exec('reset role');await db.query("select set_config('app.actor',$1,false),set_config('app.stale','false',false)",[id]);await db.exec('set role authenticated');};
 const root=()=>db.exec('reset role');
 const q=async(sql,params=[]) => (await db.query(sql,params)).rows;
@@ -52,10 +52,10 @@ await actor(capA);await db.query("select set_config('app.stale','true',false)");
 await db.exec("update league_private.snapshot set state=state||'{\"news\":\"legacy still works\"}',revision=2 where id=1");
 await db.exec(`insert into league_seasons.season_registry(season_id,title,status,start_date,rules,actor) values('s2','New season','active',current_date-2,'{"approved":true,"win":3,"draw":1,"loss":0,"tieBreakers":["goalDifference"],"completeFixtureHistory":true}','${mgr}');
 insert into league_seasons.season_teams(season_id,team_id,name,captain_id,initial_budget,initial_points) values('s2','ta','A','a1',10,0),('s2','tb','B','b1',10,0);
-insert into league_seasons.season_roster values('s2','a1','ta'),('s2','a2','ta'),('s2','a3','ta'),('s2','b1','tb'),('s2','b2','tb'),('s2','b3','tb');
+insert into league_seasons.season_roster values('s2','a1','ta'),('s2','a2','ta'),('s2','a3','ta'),('s2','b1','tb'),('s2','b2','tb'),('s2','b3','tb'),('s2','a4','ta'),('s2','b4','tb');
 insert into league_seasons.season_initial_ledger(season_id,team_id,kind,amount,actor) values('s2','ta','budget',10,'${mgr}'),('s2','tb','budget',10,'${mgr}');
 insert into league_seasons.current_pointer values(true,'s2');`);
-const state={publishPlayers:true,profiles:{},league:{meta:{seasonId:'s2',seasonStatus:'active',championTarget:100},weeklyFixtures:[],teams:[{id:'ta',name:'A',captain:'Cap A',budget:'۱۰ میلیون تومان',points:0},{id:'tb',name:'B',captain:'Cap B',budget:'10 میلیون تومان',points:0}],players:[{id:'a1',name:'Cap A',team:'A',price:'2'},{id:'a2',name:'Player A2',team:'A',price:'3'},{id:'a3',name:'Successor A',team:'A',price:'3'},{id:'b1',name:'Cap B',team:'B',price:'2'},{id:'b2',name:'Successor B',team:'B',price:'3'},{id:'b3',name:'Unverified B',team:'B',price:'3'}],loans:[],captains:[],statuses:[]}};
+const state={publishPlayers:true,profiles:{},league:{meta:{seasonId:'s2',seasonStatus:'active',championTarget:100},weeklyFixtures:[],teams:[{id:'ta',name:'A',captain:'Cap A',budget:'۱۰ میلیون تومان',points:0},{id:'tb',name:'B',captain:'Cap B',budget:'10 میلیون تومان',points:0}],players:[{id:'a1',name:'Cap A',team:'A',price:'2'},{id:'a2',name:'Player A2',team:'A',price:'3'},{id:'a3',name:'Successor A',team:'A',price:'3'},{id:'b1',name:'Cap B',team:'B',price:'2'},{id:'b2',name:'Successor B',team:'B',price:'3'},{id:'b3',name:'Unverified B',team:'B',price:'3'},{id:'a4',name:'Player A4',team:'A',price:'2'},{id:'b4',name:'Player B4',team:'B',price:'2'},{id:'a5',name:'Available A5',team:'',price:'2'}],loans:[],captains:[],statuses:[]}};
 await db.query('update league_private.snapshot set state=$1::jsonb,revision=3 where id=1',[JSON.stringify(state)]);
 assert.equal((await q("select count(*) n from league_contracts.seasons where season_id='s2'"))[0].n,1);
 assert.deepEqual((await q('select amount::text val from league_seasons.season_current_budget_v2 order by team_id')).map(x=>x.val),['10.00','10.00']);
@@ -66,7 +66,23 @@ insert into league_seasons.match_report_v2(season_id,fixture_id,report_revision,
 insert into league_seasons.match_team_state_v2(season_id,fixture_id,team_id,revision,lineup_status,lineup_players,approved_by,approval_reason,updated_by) values('s2','next','ta',1,'approved','[{"id":"a2"}]','${mgr}','Verified initial','${mgr}');`);
 // Existing market RPC is the exact repository migration, not a mock snapshot update.
 await actor(capA);await db.query("select set_config('app.stale','true',false)");await assert.rejects(rpc('list','a2'),/Verified active account/);await assert.rejects(q('select public.league_market_view()'),/Verified active account/);await assert.rejects(q('select league_market.act_market_legacy_v1($1,$2,$3,$4)',['list','a2',null,false]),/permission denied/);await actor(capA);await rpc('list','a2');await actor(capB);await db.query("select set_config('app.stale','true',false)");await assert.rejects(rpc('inquire','a2'),/Verified active account/);await actor(capB);await rpc('inquire','a2');await root();const rid=(await q("select id from league_market.requests where player_id='a2'"))[0].id;
-await actor(capA);await db.query("select set_config('app.stale','true',false)");await assert.rejects(rpc('accept',null,rid),/Verified active account/);await actor(capA);await rpc('accept',null,rid);await actor(mgr2);await rpc('approve',null,rid,true);await root();
+await actor(capA);await db.query("select set_config('app.stale','true',false)");await assert.rejects(rpc('accept',null,rid),/Verified active account/);await actor(capA);await rpc('accept',null,rid);await root();
+// A real market approval cannot reduce a team below the approved roster floor.
+await db.exec(`update league_seasons.season_registry set rules=jsonb_set(rules,'{minRoster}','4') where season_id='s2'`);
+const beforeMin=(await q('select state,revision from league_private.snapshot where id=1'))[0];
+const beforeRequest=(await q('select * from league_market.requests where id=$1',[rid]))[0];
+await actor(mgr2);await assert.rejects(rpc('approve',null,rid,true),/حداقل تعداد بازیکنان تیم/);await root();
+assert.deepEqual((await q('select state,revision from league_private.snapshot where id=1'))[0],beforeMin);
+assert.deepEqual((await q('select * from league_market.requests where id=$1',[rid]))[0],beforeRequest);
+assert.equal((await q("select count(*) n from league_seasons.season_roster where team_id='ta'"))[0].n,4);
+// Add the existing unassigned player legitimately via manager mutation.
+await db.query("select set_config('app.actor',$1,false)",[mgr]);
+await db.exec(`update league_private.snapshot set state=jsonb_set(state,'{league,players,8,team}','"A"'),revision=revision+1 where id=1`);
+assert.equal((await q("select count(*) n from league_seasons.season_roster where team_id='ta'"))[0].n,5);
+// Same real transfer succeeds at four, without a cap on the receiving team.
+await actor(mgr2);await rpc('approve',null,rid,true);await root();
+assert.equal((await q("select count(*) n from league_seasons.season_roster where team_id='ta'"))[0].n,4);
+assert.equal((await q("select count(*) n from league_seasons.season_roster where team_id='tb'"))[0].n,5);
 assert.equal((await q("select team_id from league_seasons.season_roster where player_id='a2'"))[0].team_id,'tb');
 assert.deepEqual((await q('select amount::text val from league_seasons.season_current_budget_v2 order by team_id')).map(x=>x.val),['13.00','7.00']);
 assert.equal((await q("select status from league_contracts.contracts where player_id='a2'"))[0].status,'transferred');

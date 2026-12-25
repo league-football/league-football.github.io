@@ -1,7 +1,7 @@
 /* V47: server-authorized voluntary sporting contracts. */
 let c47=null,c47epoch=0,c47busy=false,c47msg='',c47team='all';
 const c47status={active:'فعال',ending:'رو به پایان',expired:'منقضی‌شده',season_end:'پایان فصل',terminated:'فسخ توافقی',transferred:'پایان به‌دلیل انتقال',replaced:'تمدید شده'};
-const c47dur=d=>d==='season'?'تا پایان فصل':toFaDigits(d)+' روز';
+const c47dur=d=>d==='season'?'تا پایان فصل':['21','28','35','42','49','56'].includes(String(d))?toFaDigits(Number(d)/7)+' هفته':toFaDigits(d)+' روز';
 const c47date=d=>d?displayStoredDate(d):'تا پایان رسمی فصل';
 const c47route=()=>location.hash.slice(1).split('/')[0];
 // The server supplies inclusive validity dates separately from the signature.
@@ -39,8 +39,8 @@ function c47PendingLinks(items){
 }
 
 const c52Label=a=>a==null?'بدون بند فسخ':toFaDigits(String(a))+' میلیون تومان مجازی';
-function c52Amount(value){const raw=englishDigits(value).trim();if(!raw)return null;if(!/^([1-9]|1[012])$/.test(raw))throw Error('بند فسخ فقط یکی از اعداد صحیح ۱ تا ۱۲ میلیون است.');return raw}
-function c52Input(value){return '<label>بند فسخ (میلیون تومان مجازی)<select name="release_clause"><option value="" '+(value==null?'selected':'')+'>بدون بند فسخ</option>'+Array.from({length:12},(_,i)=>i+1).map(n=>'<option value="'+n+'" '+(value!=null&&Number(value)===n?'selected':'')+'>'+toFaDigits(n)+' میلیون</option>').join('')+'</select><small class="muted">فقط مبلغ صحیح از ۱ تا ۱۲ میلیون</small></label>'}
+function c52Amount(value){const raw=englishDigits(value).trim();if(!raw)return null;if(!/^([1-9]|1[0-9]|20)$/.test(raw))throw Error('بند فسخ فقط یکی از اعداد صحیح ۱ تا ۲۰ میلیون است.');return raw}
+function c52Input(value){return '<label>بند فسخ (میلیون تومان مجازی)<select name="release_clause"><option value="" '+(value==null?'selected':'')+'>بدون بند فسخ</option>'+Array.from({length:20},(_,i)=>i+1).map(n=>'<option value="'+n+'" '+(value!=null&&Number(value)===n?'selected':'')+'>'+toFaDigits(n)+' میلیون</option>').join('')+'</select><small class="muted">فقط مبلغ صحیح از ۱ تا ۲۰ میلیون</small></label>'}
 function c52Consent(){return '<label><input type="checkbox" name="player" required> رضایت داوطلبانه بازیکن تأیید شده است.</label><label><input type="checkbox" name="captain" required> موافقت کاپیتان ثبت شده است.</label>'}
 function c47OneStep(p){return c47?.one_step===true&&c47?.can_approve===true&&typeof c47.captain==='string'&&p.team===c47.captain;}
 function c47Card(p,profile=false){
@@ -49,9 +49,9 @@ function c47Card(p,profile=false){
  const days=c&&c.duration!=='season'&&Number.isInteger(c.remaining_days)&&c.remaining_days>=0?c.remaining_days:null;
  return '<article class="card glass c47-card"><div class="section-title"><div><h3>'+esc(profile?'قرارداد ورزشی بازیکن':p.name)+'</h3><p>تیم '+esc(p.team)+'</p></div><span class="tag">'+esc(c47DisplayStatus(last))+'</span></div>'+
  (last?'<div class="profile-stats c47-stats"><div class="profile-stat"><span class="muted">مدت</span><b>'+esc(c47dur(last.duration))+'</b></div><div class="profile-stat"><span class="muted">'+esc(dates.startLabel)+'</span><b>'+esc(dates.start)+'</b></div><div class="profile-stat"><span class="muted">'+esc(dates.endLabel)+'</span><b>'+esc(dates.end)+'</b></div>'+(days===null?'':'<div class="profile-stat"><span class="muted">باقی‌مانده</span><b>'+toFaDigits(days)+' روز قابل‌شمارش</b></div>')+'<div class="profile-stat"><span class="muted">بند فسخ</span><b>'+esc(c52Label(last.release_clause))+'</b></div></div>':'<p class="muted">قرارداد تأییدشده‌ای ثبت نشده است؛ عضویت تیم تغییر نمی‌کند.</p>')+
- c47DateNote(last)+'<p class="muted">پنجشنبه‌ها، جمعه‌ها و تعطیلی ۱۴ و ۱۵ آذر ۱۴۰۵ در شمارش قراردادهای روزشمار محاسبه نمی‌شوند. شروع شمارش اولین روز قابل‌شمارش و پایان نمایشی آخرین روز اعتبار است. قرارداد از زمان تأیید معتبر است؛ هنگام تمدید، مانده قرارداد قبلی به مدت جدید اضافه می‌شود. قراردادهای فصلی تابع پایان رسمی فصل هستند.</p>'+
+ c47DateNote(last)+'<p class="muted">هر هفته قرارداد شامل ۵ روز عادی لیگ است. پنجشنبه‌ها، جمعه‌ها و تعطیلی‌های رسمی ثبت‌شده در تقویم لیگ در شمارش قرارداد محاسبه نمی‌شوند. شروع شمارش اولین روز قابل‌شمارش و پایان نمایشی آخرین روز اعتبار است. قرارداد از زمان تأیید معتبر است؛ هنگام تمدید، مانده قرارداد قبلی به مدت جدید اضافه می‌شود. قراردادهای فصلی تابع پایان رسمی فصل هستند.</p>'+
  (o?'<p>پیشنهاد در انتظار مدیر اول: '+esc(o.kind==='clause'?'تغییر بند فسخ':c47dur(o.duration))+' · '+esc(c52Label(o.release_clause))+'</p>':'')+
- (allowed&&!o&&(!c||c.duration!=='season')?'<form class="c47-offer" data-player="'+esc(p.id)+'"><label>مدت <select name="duration">'+c47.durations.map(d=>'<option value="'+esc(d)+'" '+(d==='7'||d==='60'?'selected':'')+'>'+esc(c47dur(d))+'</option>').join('')+'</select></label>'+c52Input(c?.release_clause)+(direct?c52Consent():'')+'<button class="primary-action" type="submit" '+(c47busy?'disabled':'')+'>'+(direct?(c?'تمدید و تأیید قرارداد':'ثبت و تأیید قرارداد'):(c?'پیشنهاد تمدید':'پیشنهاد قرارداد'))+'</button></form>':'')+
+ (allowed&&!o&&(!c||c.duration!=='season')?'<form class="c47-offer" data-player="'+esc(p.id)+'"><label>مدت <select name="duration">'+c47.durations.map(d=>'<option value="'+esc(d)+'" '+(d===c47.durations[0]?'selected':'')+'>'+esc(c47dur(d))+'</option>').join('')+'</select></label>'+c52Input(c?.release_clause)+(direct?c52Consent():'')+'<button class="primary-action" type="submit" '+(c47busy?'disabled':'')+'>'+(direct?(c?'تمدید و تأیید قرارداد':'ثبت و تأیید قرارداد'):(c?'پیشنهاد تمدید':'پیشنهاد قرارداد'))+'</button></form>':'')+
  (allowed&&c&&!o?'<details><summary>افزودن یا تغییر بند فسخ</summary><form class="c47-offer" data-player="'+esc(p.id)+'" data-clause="1">'+c52Input(c.release_clause)+(direct?c52Consent():'')+'<button class="primary-action" type="submit" '+(c47busy?'disabled':'')+'>'+(direct?'ثبت و تأیید بند فسخ':'پیشنهاد تغییر بند فسخ')+'</button></form></details>':'')+
  (c47.admin&&c?'<button class="soft-btn" data-c47-terminate="'+esc(p.id)+'">فسخ با رضایت بازیکن</button>':'')+
  (h.length?'<details><summary>تاریخچه قراردادها</summary>'+h.map(x=>'<p class="muted">'+esc(x.team)+' · '+esc(c47dur(x.duration))+' · '+esc(c52Label(x.release_clause))+' · '+esc(c47DateRange(x).start)+' تا '+esc(c47DateRange(x).end)+' · '+esc(c47DisplayStatus(x))+' · تأیید: '+esc(c47date(x.start))+'</p>').join('')+'</details>':'')+'</article>';
