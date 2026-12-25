@@ -48,12 +48,23 @@ function render(container,data){
  if(data.status==='scheduled'){
   const block=create('div','');block.className='rule-item';create('h3','ترکیب احتمالی',block);
   create('small','پیش‌بینی فقط بر اساس حضور ثبت‌شده در سه بازی رسمی اخیر؛ ترکیب اصلی قطعی نیست و ممکن است تغییر کند.',block);
-  const position={gk:'دروازه‌بان',def:'مدافع',mid:'هافبک',att:'مهاجم'};
+  const formations=create('div','',block);formations.className='pregame-formation-grid';
+  if(formations.style){formations.style.display='grid';formations.style.gap='12px';formations.style.gridTemplateColumns='repeat(auto-fit,minmax(min(100%,300px),1fr))';}
+  const groups=[['att','خط حمله'],['mid','خط میانی'],['def','خط دفاع'],['gk','دروازه‌بان']];
   for(const [team,name] of [['home',data.home],['away',data.away]]){
-   create('h4',name,block);
+   const side=create('div','',formations);side.className='pregame-formation-side';if(side.style)side.style.minWidth='0';
+   create('h4',name,side);
    const players=list(data.pregameLineups).find(t=>t.team===team)?.players||[];
-   if(!players.length){create('p','هنوز اعلام نشده',block);continue;}
-   for(const p of players)create('p',p.name+' · '+position[p.position],block);
+   const pitch=create('div','',side);pitch.className='pro-pitch pregame-formation-pitch';
+   if(!players.length){const empty=create('div','',pitch);empty.className='pro-pitch-line';create('p','هنوز اعلام نشده',empty);continue;}
+   for(const [key,label] of groups){
+    const line=create('div','',pitch);line.className='pro-pitch-line';create('small',label,line);const row=create('div','',line);
+    for(const p of players.filter(x=>x.position===key)){
+     const tile=create('div','',row);tile.className='pro-pitch-player';if(tile.style)tile.style.cursor='default';
+     const shirt=create('span','–',tile);shirt.className='pro-shirt';if(shirt.style)shirt.style.setProperty('--team-accent',team==='home'?'#78b9e8':'#f5cb70');
+     create('span',p.name,tile);
+    }
+   }
   }
  }
  if(data.officialGoals.length){create('h3','گل‌ها');const ul=create('ul','');for(const g of data.officialGoals)create('li',(g.team==='home'?data.home:data.away)+': '+(g.scorerLabel||'گل‌زن نامشخص')+(g.ownGoal?' (گل به خودی)':''),ul);}
