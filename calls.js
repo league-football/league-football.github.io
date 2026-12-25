@@ -8,7 +8,28 @@ window.LeagueCalls=(()=>{
   dark:{start:'#1374ef',end:'#051639',pitch:'#93caff50',main:'#ffffff',accent:'#ffda79'},
   light:{start:'#d9eaff',end:'#f8fbff',pitch:'#557fa858',main:'#173757',accent:'#805a13'}
  }
+ const renewedReferee=r=>r?.sync===true&&r.title==='فراخوان مجدد عضویت در تیم داوران'
+ function paintRefereePoster(c,r,theme){
+ const light=theme==='light',g=c.getContext('2d'),bg=g.createLinearGradient(0,0,1080,760);
+ const tone=light?{a:'#e1f3fc',b:'#f6faff',ink:'#16334f',muted:'#375d83',kicker:'#2c607f',field:'#dfedf7',line:'#7599b5',gold:'#ffedb9',goldInk:'#644606'}:{a:'#153f4d',b:'#102136',ink:'#ffffff',muted:'#d8e9ee',kicker:'#a6e9dc',field:'#112d3b',line:'#90cbbd',gold:'#fbe286',goldInk:'#24220d'};
+ bg.addColorStop(0,tone.a);bg.addColorStop(1,tone.b);g.fillStyle=bg;g.fillRect(0,0,1080,760);c.dataset.posterTheme=theme;
+ function rect(x,y,w,h,r,fill,stroke){g.beginPath();g.roundRect(x,y,w,h,r);if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.strokeStyle=stroke;g.lineWidth=3;g.stroke()}}
+ rect(5,5,1070,750,36,null,tone.line);
+ g.direction='rtl';g.textAlign='right';function line(t,y,size,color=tone.ink){g.fillStyle=color;g.font='bold '+size+'px Arial';g.fillText(t,1010,y,645)}
+ line('THE FINAL KICK | آخرین ضربه',103,36,tone.kicker);line('فراخوان رسمی',151,36,tone.kicker);
+ line('فراخوان مجدد عضویت',250,65);line('در تیم داوران',327,65);
+ const d=new Date(r.ends),day=new Intl.DateTimeFormat('fa-IR',{timeZone:'Asia/Tehran',weekday:'long',day:'numeric',month:'long'}).format(d).replace('،',''),time=new Intl.DateTimeFormat('fa-IR',{timeZone:'Asia/Tehran',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(d);
+ rect(405,375,605,104,22,tone.gold);g.fillStyle=tone.goldInk;g.font='bold 45px Arial';g.fillText(day+' · '+time,982,443,548);
+ line('ثبت درخواست از حساب اختصاصی',540,40,tone.muted);
+ line(sign,650,40,tone.muted);
+ rect(46,235,325,305,24,tone.field,tone.line);g.save();g.strokeStyle=tone.line;g.globalAlpha=.35;g.lineWidth=3;g.strokeRect(62,251,293,273);g.beginPath();g.moveTo(208,251);g.lineTo(208,524);g.arc(208,387,53,0,Math.PI*2);g.stroke();g.restore();
+ function card(x,y,angle,fill,stroke){g.save();g.translate(x,y);g.rotate(angle);g.shadowColor='#08172888';g.shadowBlur=14;g.shadowOffsetY=8;rect(-60,-86,120,172,13,fill,stroke);g.shadowColor='transparent';g.strokeStyle='#ffffff88';g.lineWidth=5;g.beginPath();g.moveTo(-44,-69);g.lineTo(44,-69);g.stroke();g.restore()}
+ card(145,351,-.21,'#f3d16a','#fff3b3');card(258,341,.23,'#ee6b64','#ffb8a9');
+ g.save();g.translate(190,463);g.rotate(-.16);g.shadowColor='#071727a0';g.shadowBlur=12;g.shadowOffsetY=7;g.fillStyle=light?'#91b5cc':'#bad7e5';g.strokeStyle='#163a52';g.lineWidth=6;g.beginPath();g.moveTo(-65,-28);g.lineTo(68,-28);g.lineTo(116,-4);g.lineTo(116,34);g.lineTo(62,34);g.arc(-17,5,55,.55,Math.PI*1.35);g.closePath();g.fill();g.stroke();g.shadowColor='transparent';g.fillStyle='#25465b';g.beginPath();g.arc(-17,5,22,0,Math.PI*2);g.fill();g.fillRect(74,1,42,12);g.restore();
+ return c
+ }
  function paintPoster(c,r,theme=resolvedTheme()){
+ if(renewedReferee(r))return paintRefereePoster(c,r,theme);
  const tone=palettes[theme],g=c.getContext('2d'),bg=g.createLinearGradient(0,0,1080,760)
  bg.addColorStop(0,tone.start);bg.addColorStop(1,tone.end);g.fillStyle=bg;g.fillRect(0,0,1080,760)
  c.dataset.posterTheme=theme
@@ -29,7 +50,7 @@ window.LeagueCalls=(()=>{
  function card(r){
  const a=document.createElement('article'),p=document.createElement('p'),link=document.createElement('a'),c=poster(r)
  a.className='call-card'
- p.textContent=r.body+' — '+sign;link.href=c.toDataURL();link.download='league.png';link.textContent='دریافت پوستر PNG';link.addEventListener('click',()=>{if(c.dataset.posterTheme!==resolvedTheme())paintPoster(c,r);link.href=c.toDataURL()});a.append(c,p,link);return a
+ p.textContent=r.body+' — '+sign;if(renewedReferee(r))p.style.whiteSpace='pre-line';link.href=c.toDataURL();link.download='league.png';link.textContent='دریافت پوستر PNG';link.addEventListener('click',()=>{if(c.dataset.posterTheme!==resolvedTheme())paintPoster(c,r);link.href=c.toDataURL()});a.append(c,p,link);if(renewedReferee(r)){const entry=document.createElement('a');entry.href='/account/#referee';entry.textContent='ورود مستقیم به مرکز داوری';entry.style.cssText='display:block;margin:10px 0;font-weight:800';a.append(entry)}return a
  }
  async function news(el,api){
  if(!el)return;
