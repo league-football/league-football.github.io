@@ -1,10 +1,10 @@
 import fs from 'node:fs/promises';import assert from 'node:assert/strict';
 const {PGlite}=await import(process.env.PGLITE_PATH||'@electric-sql/pglite');const db=new PGlite();
 await db.exec(`create role anon;create role authenticated;create role service_role;
-create schema league_seasons;create table league_seasons.season_registry(season_id text primary key,status text,start_date date default current_date,revision bigint default 0);insert into league_seasons.season_registry(season_id,status) values('s','active'),('new','ready'),('new2','ready');
+create schema league_seasons;create table league_seasons.season_registry(season_id text primary key,status text,start_date date default (now() at time zone 'Asia/Tehran')::date,revision bigint default 0);insert into league_seasons.season_registry(season_id,status) values('s','active'),('new','ready'),('new2','ready');
 create table league_seasons.current_pointer(singleton bool,season_id text);insert into league_seasons.current_pointer values(true,'s');
 create table league_seasons.match_v2(season_id text,fixture_id text,revision bigint,match_date date,status text,home_team_id text,away_team_id text,home_score int,away_score int,referee_uid uuid,primary key(season_id,fixture_id));
-insert into league_seasons.match_v2 values('s','m',2,current_date,'approved','h','a',2,1,'00000000-0000-0000-0000-000000000003');
+insert into league_seasons.match_v2 values('s','m',2,(now() at time zone 'Asia/Tehran')::date,'approved','h','a',2,1,'00000000-0000-0000-0000-000000000003');
 create table league_seasons.match_report_v2(season_id text,fixture_id text,report_revision bigint,status text,home_score int,away_score int,referee_uid uuid,reviewed_by uuid,goals jsonb,cards jsonb,match_stats jsonb);
 insert into league_seasons.match_report_v2 values('s','m',1,'approved',2,1,'00000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000004','[{"scorerId":"p1","ownGoal":false}]','[]','{"participants":[{"playerId":"p1","teamId":"h","role":"forward","minutes":20}],"completeness":{"participants":true,"goals":true,"assists":true,"cards":true,"awards":true},"assists":[],"cards":[{"playerId":"p1","yellow":2,"red":false}],"bestPlayerId":"p1"}');
 create table league_seasons.match_appeal_v2(id uuid,season_id text,fixture_id text,status text,revision bigint);insert into league_seasons.match_appeal_v2 values('10000000-0000-0000-0000-000000000001','s','m','approved',2),('10000000-0000-0000-0000-000000000002','s','m','approved',2);
@@ -30,7 +30,7 @@ assert.equal((await db.query("select starts_on::text as start_text from league_m
 assert.equal((await db.query("select league_seasons.performance_market_value_v2('new','free') v")).rows[0].v.tier,4);
 assert.equal((await db.query("select count(*) n from league_seasons.season_roster where season_id='new' and player_id='free'")).rows[0].n,0);
 // Three verified complete new-season matches produce tier 6, while the old profile still contains 5.
-await db.exec(`insert into league_seasons.match_v2 select 'new',q,2,current_date,'approved','h','a',2,1,'00000000-0000-0000-0000-000000000003' from unnest(array['n1','n2','n3']) q;
+await db.exec(`insert into league_seasons.match_v2 select 'new',q,2,(now() at time zone 'Asia/Tehran')::date,'approved','h','a',2,1,'00000000-0000-0000-0000-000000000003' from unnest(array['n1','n2','n3']) q;
 insert into league_seasons.match_report_v2 select 'new',q,1,'approved',2,1,'00000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000004','[{"scorerId":"p1","ownGoal":false}]','[]','{"participants":[{"playerId":"p1","teamId":"h","role":"forward","minutes":20}],"completeness":{"participants":true,"goals":true,"assists":true,"cards":true,"awards":true},"assists":[{"playerId":"p1","goalIndex":0}],"cards":[],"bestPlayerId":"p1"}' from unnest(array['n1','n2','n3']) q;
 update league_seasons.season_registry set status='closed' where season_id='new';`);
 const currentState=JSON.stringify({league:{meta:{seasonId:'new'},players:[{id:'p1',price:5},{id:'p2',price:3},{id:'free',price:4}]}});
