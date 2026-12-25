@@ -52,7 +52,7 @@ function renderDashboard(){const doc=d();if(!doc)return;mount();const dash=doc.q
  const st=status, active=dashboardActive();dash.dataset.experienceStatus=st.status;dash.dataset.experienceCurrent=String(active);
  const badge=doc.querySelector('#heroBadges [data-hero-stat="3"]');if(!badge)return;
  const title=st.available&&st.title?st.title:String(ctx.league.meta?.seasonTitle||'فصل '+String(ctx.league.meta?.seasonId||'۱۴۰۵'));
- const compact={active:'',closed:'پایان‌یافته',archived:'بایگانی',paused:'تعلیق',ready:'آماده‌سازی',draft:'پیش‌نویس',none:'بدون فصل',unknown:'تأیید نشده'}[st.status]||'تأیید نشده';
+ const compact={active:'فعال',closed:'پایان‌یافته',archived:'بایگانی',paused:'تعلیق',ready:'آماده‌سازی',draft:'پیش‌نویس',none:'بدون فصل',unknown:'تأیید نشده'}[st.status]||'تأیید نشده';
  badge.textContent=title+(compact?' · '+compact:'');badge.title=st.label+(st.updatedAt?' · آخرین ثبت رسمی: '+tehranDate(st.updatedAt):'');
 }
 function rpc(name,args){if(!ctx.client||!navigator.onLine)return Promise.reject(Error('offline'));return Promise.resolve(ctx.client.rpc(name,args||{})).then(r=>{if(r?.error)throw r.error;return r?.data})}
