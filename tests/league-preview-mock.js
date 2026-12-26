@@ -1,7 +1,7 @@
 /* Isolated synthetic demo only. Never import from the production site. */
 (() => {
   'use strict';
-  const requested=Number(new URLSearchParams(location.search).get('demoTeams')),teamCount=[3,5,6].includes(requested)?requested:([3,5,6].includes(Number(localStorage.getItem('league-qa-team-count')))?Number(localStorage.getItem('league-qa-team-count')):3);
+  const requested=Number(new URLSearchParams(location.search).get('demoTeams')),teamCount=[3,4,5,6].includes(requested)?requested:([3,4,5,6].includes(Number(localStorage.getItem('league-qa-team-count')))?Number(localStorage.getItem('league-qa-team-count')):3);
   localStorage.setItem('league-qa-team-count',String(teamCount));
   const modeQuery=new URLSearchParams(location.search).get('demoNormalized');if(modeQuery==='1'||modeQuery==='0')localStorage.setItem('league-qa-normalized-mode',modeQuery);const normalized=localStorage.getItem('league-qa-normalized-mode')==='1';
   const prefix='league-qa-demo-v2:'+teamCount+':'+(normalized?'normalized:':''), read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(prefix+key))??fallback}catch{return fallback}},write=(key,value)=>localStorage.setItem(prefix+key,JSON.stringify(value));
