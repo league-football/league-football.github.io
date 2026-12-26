@@ -132,4 +132,18 @@ const res=await direct(corrected);assert.equal(res.status,'approved');assert.equ
 await db.exec('reset role');const saved=(await db.query("select match_stats from league_seasons.match_report_v2 where fixture_id='direct' and status='approved' order by report_revision desc limit 1")).rows[0].match_stats;assert.deepEqual(saved.assists,types);
 const projected=(await db.query("select public.league_match_stats_public('s2','direct') result")).rows[0].result;assert.deepEqual(projected.goals.map(x=>[x.scorerLabel,x.assistStatus,x.assistLabel,x.goalType]),[['A scorer','none',null,'penalty'],['B scorer','none',null,'free-kick']]);
 const projMetrics=(await db.query("select item from league_monthly.official_fixture_input('s2') where fixture_id='direct'")).rows[0].item;assert.ok(projMetrics.participants.every(x=>x.metrics.assists===0));assert.equal(projMetrics.participants.find(x=>x.playerId==='p-a').metrics.goals,1);
+// A player can play multiple positions during a school match. Reproduce the old rejection before applying the patch.
+const flexible={...corrected,expectedRevision:3,matchStats:{...corrected.matchStats,bestDefenderId:'p-a',bestGoalkeeperId:'p-a2'},reason:'Confirm awards for secondary roles'};
+await actor(manager);await assert.rejects(direct(flexible),/Award does not match verified playing role/);
+await db.exec('reset role');
+await db.exec(await readFile(new URL('../migrations/20261226_flexible_match_awards.sql',import.meta.url),'utf8'));
+await actor(player);await assert.rejects(direct(flexible),/Verified manager required/);
+await actor(manager);
+await assert.rejects(direct({...flexible,matchStats:{...flexible.matchStats,bestGoalkeeperId:'p-unknown'}}),/Ineligible match award player/);
+await assert.rejects(direct({...flexible,matchStats:{...flexible.matchStats,participants:flexible.matchStats.participants.filter(x=>x.playerId!=='p-a2')}}),/Event player not in confirmed participants/);
+const flex=await direct(flexible);assert.equal(flex.status,'approved');
+await db.exec('reset role');
+const flexSaved=(await db.query("select match_stats from league_seasons.match_report_v2 where fixture_id='direct' and status='approved' order by report_revision desc limit 1")).rows[0].match_stats;
+assert.deepEqual(flexSaved,flexible.matchStats,'all coverage flags, awards, roles, assists and cards are retained');
+console.log('PASS cross-position awards, complete coverage, manager and participant safeguards');
 await db.close();console.log('PASS manager quick result: manager permission, real scorer and stats validation, unassigned official match, no fabricated referee, revision and correction, atomic rollback, existing assignment preserved');
