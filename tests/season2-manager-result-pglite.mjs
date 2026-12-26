@@ -119,4 +119,17 @@ await actor(manager);await rpc('create',{id:'with-ref',home:'A',away:'B',date:da
 await direct({...resultArgs,id:'with-ref',expectedRevision:1});
 await db.exec('reset role');row=(await db.query("select m.referee_uid,r.referee_uid as report_ref,r.reviewed_by from league_seasons.match_v2 m join league_seasons.match_report_v2 r using(season_id,fixture_id) where m.fixture_id='with-ref'")).rows[0];assert.equal(row.referee_uid,ref);assert.equal(row.report_ref,ref);assert.equal(row.reviewed_by,manager);
 const notices=(await db.query("select fixture_id,recipient_uid,kind from league_experience.normalized_match_events order by fixture_id")).rows;assert.deepEqual(notices,[{fixture_id:'with-ref',recipient_uid:ref,kind:'referee_report'}]);
+// The production-compatible patch preserves old reports and adds two explicit direct goal types.
+await db.exec(await readFile(new URL('../migrations/20261226_set_piece_goal_type.sql',import.meta.url),'utf8'));
+await db.exec(`alter table league_private.snapshot add column id integer default 1; update league_private.snapshot set state=state||'{"publishPlayers":true,"profiles":{"p-a":{"name":"A scorer"},"p-b":{"name":"B scorer"}}}'::jsonb;`);
+const types=[{goalIndex:0,playerId:null,goalType:'penalty'},{goalIndex:1,playerId:null,goalType:'free-kick'}];
+const corrected={...resultArgs,expectedRevision:2,homeScore:1,goals:resultArgs.goals.filter(x=>x.scorerId),matchStats:{...resultArgs.matchStats,assists:types,completeness:{participants:true,goals:true,assists:true,cards:true,awards:true}},reason:'Classify two direct set-piece goals'};
+await actor(player);await assert.rejects(direct(corrected),/Verified manager required/);
+await actor(manager);
+for(const invalid of [{goalIndex:0,playerId:'p-a2',goalType:'penalty'},{goalIndex:0,playerId:null,goalType:'random'},{goalIndex:0,playerId:null,goalType:null}])await assert.rejects(direct({...corrected,matchStats:{...corrected.matchStats,assists:[invalid,types[1]]}}),/Invalid direct set-piece goal/);
+assert.equal((await list()).find(m=>m.id==='direct').revision,2,'rejected method cannot alter the official report');
+const res=await direct(corrected);assert.equal(res.status,'approved');assert.equal(res.homeScore,1);assert.equal(res.awayScore,1);
+await db.exec('reset role');const saved=(await db.query("select match_stats from league_seasons.match_report_v2 where fixture_id='direct' and status='approved' order by report_revision desc limit 1")).rows[0].match_stats;assert.deepEqual(saved.assists,types);
+const projected=(await db.query("select public.league_match_stats_public('s2','direct') result")).rows[0].result;assert.deepEqual(projected.goals.map(x=>[x.scorerLabel,x.assistStatus,x.assistLabel,x.goalType]),[['A scorer','none',null,'penalty'],['B scorer','none',null,'free-kick']]);
+const projMetrics=(await db.query("select item from league_monthly.official_fixture_input('s2') where fixture_id='direct'")).rows[0].item;assert.ok(projMetrics.participants.every(x=>x.metrics.assists===0));assert.equal(projMetrics.participants.find(x=>x.playerId==='p-a').metrics.goals,1);
 await db.close();console.log('PASS manager quick result: manager permission, real scorer and stats validation, unassigned official match, no fabricated referee, revision and correction, atomic rollback, existing assignment preserved');
