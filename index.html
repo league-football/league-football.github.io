@@ -454,6 +454,8 @@ html[data-theme=light] #newsPage .contract-deadline-poster{background:linear-gra
 #newsPage .assistant-news-poster::before{background:none}
 #newsPage .anp-intro{background:#173a51!important}#newsPage .anp-features{background:#17443e!important}#newsPage .anp-feedback{background:#49343c!important}
 @media(max-width:600px){#newsPage .match-pause-poster{grid-template-columns:minmax(0,1fr) 92px;padding:12px;gap:6px}#newsPage .mpp-copy{gap:6px}#newsPage .mpp-copy strong{font-size:18px}#newsPage .mpp-kicker{font-size:10px}#newsPage .mpp-art{max-height:110px}#newsPage .news-ref-pin{padding:3px 6px;gap:4px;font-size:11px}#newsPage .news-ref-entry{padding:0 7px}}
+
+#matchCenterContent .match-detail-secondary{display:block;color:var(--ink);font-size:0.9375rem;line-height:1.8;overflow-wrap:anywhere}#matchCenterContent .match-detail-meta{line-height:1.75;overflow-wrap:anywhere}#matchCenterContent .match-detail-secondary time{unicode-bidi:isolate;direction:rtl}
 </style><style id="referee-deadline-news-style">#newsPage .referee-deadline-poster{background:linear-gradient(115deg,#24484c,#132238 76%);border-color:#6b958c}#newsPage .rdp-result{font-size:13px;font-weight:800;line-height:1.75;color:#b8f1dc}#newsPage .referee-deadline-poster .mpp-date{line-height:1.6}@media(max-width:600px){#newsPage .referee-deadline-poster{grid-template-columns:minmax(0,1fr) 76px}#newsPage .rdp-result{font-size:12px}}@media(max-width:350px){#newsPage .referee-deadline-poster{grid-template-columns:minmax(0,1fr) 58px}}</style><style id="season-final-style">.season-final-poster{display:flex;align-items:center;gap:18px;padding:24px;margin:12px 0;border-radius:20px;background:radial-gradient(ellipse at 10% 10%,#245eaa,#0b2445 65%);border:1px solid #639be2;color:#fff;box-shadow:0 8px 24px #102e5622;overflow:hidden}.season-final-poster h2{font-size:clamp(20px,3vw,34px);margin:8px 0;color:#fff}.season-final-poster strong{color:#ffe18a;font-size:clamp(17px,2.4vw,25px)}.season-final-poster p{color:#e2edff;margin:8px 0}.sf-cup{font-size:clamp(45px,9vw,100px);flex-shrink:0}.season-final-poster small{color:#c3ddff}#nextKickoffPanel,#dashboardRaceCard{display:none!important}@media(max-width:480px){.season-final-poster{padding:16px;gap:10px}}</style><script src="/league-season-schedule.js?v=1"></script><link rel="stylesheet" href="/news-pins.css?v=3-compact"><link rel="stylesheet" href="/calls.css?v=2"><link rel="stylesheet" href="/league-news-themes.css?v=1"></head>
 <body>
   <div class="app">
@@ -773,7 +775,7 @@ html[data-theme=light] #newsPage .contract-deadline-poster{background:linear-gra
           <button class="soft-btn" data-page="admin">پنل مدیریت</button>
           <button class="soft-btn" data-page="settings">تنظیمات و نصب</button>
         </div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>window.LEAGUE_CONFIG={"url":"https://tzcmwolpvoygelavuxwz.supabase.co","anonKey":"sb_publishable_hMB2y-crpSpao8340NlDTQ_XrzVu_0j"};</script><script src="/league-match-extra-stats.js?v=5-flexible-match-awards"></script><script src="/league-monthly-performance.js?v=1"></script><script src="/league-runtime.min.js?v=season2-contract-explanation-1"></script><script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>window.LEAGUE_CONFIG={"url":"https://tzcmwolpvoygelavuxwz.supabase.co","anonKey":"sb_publishable_hMB2y-crpSpao8340NlDTQ_XrzVu_0j"};</script><script src="/league-match-extra-stats.js?v=5-flexible-match-awards"></script><script src="/league-monthly-performance.js?v=1"></script><script src="/league-runtime.min.js?v=season2-localized-match-detail-1"></script><script>
     const pages = {
       dashboard: {label:'داشبورد', el:'dashboardPage'},
       table: {label:'جدول لیگ', el:'tablePage'},
@@ -928,12 +930,17 @@ async function openMatchCenter(){
  const host=$('#matchCenterContent'),route=window.LeagueMatchCenter.route(location.hash);if(!route){window.LeagueMatchCenter.render(host,null);return}
  const selected=location.hash;host.textContent='در حال دریافت اطلاعات مسابقه…';
  const current=String(league.meta.seasonId||'1405');let rows=[];
+ const getList=()=>client.rpc('league_match_v2_list',{sid:route.seasonId});
+ const getStats=()=>client.rpc('league_match_stats_public',{sid:route.seasonId,fid:route.id});
+ const parallel=client&&!connectionOffline()&&seasonBridge.mode==='normalized'&&current===route.seasonId;
+ const listPending=parallel?Promise.resolve().then(getList).catch(error=>({error})):null;
+ const statsPending=parallel?Promise.resolve().then(getStats).catch(()=>null):null;
  try{
-  if(client&&!connectionOffline()){const c=await client.rpc('league_season_core_view',{id_arg:route.seasonId});if(!c.error&&c.data?.revision!=null){const r=await client.rpc('league_match_v2_list',{sid:route.seasonId});if(r.error)throw r.error;const names=new Map((c.data.teams||[]).map(t=>[t.id,t.name]));if(location.hash===selected){const detail=window.LeagueMatchCenter.detail((r.data||[]).map(m=>({...m,home:names.get(m.home)||m.home,away:names.get(m.away)||m.away})),route.seasonId,route.id);try{const stats=await client.rpc('league_match_stats_public',{sid:route.seasonId,fid:route.id});if(!stats.error&&detail)detail.matchStats=stats.data}catch{}if(location.hash===selected)window.LeagueMatchCenter.render(host,detail)}return}}
+  if(client&&!connectionOffline()){const c=await client.rpc('league_season_core_view',{id_arg:route.seasonId});if(!c.error&&c.data?.revision!=null){const r=await (listPending||getList());if(r.error)throw r.error;const names=new Map((c.data.teams||[]).map(t=>[t.id,t.name]));if(location.hash===selected){const detail=window.LeagueMatchCenter.detail((r.data||[]).map(m=>({...m,home:names.get(m.home)||m.home,away:names.get(m.away)||m.away})),route.seasonId,route.id);try{const stats=await (statsPending||getStats());if(stats&&!stats.error&&detail)detail.matchStats=stats.data}catch{}if(location.hash===selected)window.LeagueMatchCenter.render(host,detail)}return}}
   if(route.seasonId===current){rows=fixtures()}else if(client&&!connectionOffline()){const r=await client.rpc('league_season_view',{id_arg:route.seasonId});if(r.error)throw r.error;rows=Array.isArray(r.data?.fixtures)?r.data.fixtures:[]}
   if(location.hash!==selected)return;
   const scoped=rows.map(m=>({...m,id:String(m.id),seasonId:String(m.seasonId||route.seasonId),official:m.official===true||(m.seasonId==null&&route.seasonId===current&&m.status==='played'&&validPlayed(m))||(route.seasonId!==current&&m.status==='played'&&validPlayed(m)),competition:m.competition||m.type||null}));
-  const detail=window.LeagueMatchCenter.detail(scoped,route.seasonId,route.id);if(client&&!connectionOffline()){try{const stats=await client.rpc('league_match_stats_public',{sid:route.seasonId,fid:route.id});if(!stats.error&&detail)detail.matchStats=stats.data}catch{}}if(location.hash===selected)window.LeagueMatchCenter.render(host,detail);
+  const detail=window.LeagueMatchCenter.detail(scoped,route.seasonId,route.id);if(client&&!connectionOffline()){try{const stats=await (statsPending||getStats());if(stats&&!stats.error&&detail)detail.matchStats=stats.data}catch{}}if(location.hash===selected)window.LeagueMatchCenter.render(host,detail);
  }catch(e){if(location.hash===selected)host.textContent='اطلاعات رسمی مسابقه در دسترس نیست؛ دوباره تلاش کنید.'}
 }
 function rankGoalPlayers(players){
@@ -1349,7 +1356,7 @@ async function pollMarket(){
 }
 
 function message(t){$('#adminStatus').textContent=t}
-async function fetchState(){const data=await connectionRead('league','get_league',d=>d?.state&&d.state.league&&d.state.profiles&&Number.isFinite(Number(d.revision)));state=data.state;revision=data.revision;rankHistory=Array.isArray(data.rankHistory)?data.rankHistory:[];window.LeagueNext?.received(data);seasonBridge=await window.LeagueSeasonBridge.read(client,state.league);await refreshMarket()}
+async function fetchState(){const data=await connectionRead('league','get_league',d=>d?.state&&d.state.league&&d.state.profiles&&Number.isFinite(Number(d.revision)));state=data.state;revision=data.revision;rankHistory=Array.isArray(data.rankHistory)?data.rankHistory:[];window.LeagueNext?.received(data);const [bridge]=await Promise.all([window.LeagueSeasonBridge.read(client,state.league),refreshMarket()]);seasonBridge=bridge}
 function fixturePointTotals(snapshot){
  const totals=new Map();
  for(const m of snapshot?.league?.weeklyFixtures||[]){

@@ -1,0 +1,24 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),C=require('../league-match-center.js');
+function element(tag){return {tag,className:'',children:[],textContent:'',ownerDocument:{createElement:element},replaceChildren(){this.children=[]},appendChild(e){this.children.push(e)}}}
+const host=element('main'),base={id:'m',seasonId:'s2',home:'A',away:'B',official:true,status:'approved',homeScore:3,awayScore:2,date:'2026-12-26',slot:2,competition:'league',serverUpdatedAt:'2026-12-26T06:34:59.396589+00:00',publicDetails:{approved:true,goals:[]}};
+const get=(m)=>C.detail([m],m.seasonId,m.id);
+C.render(host,get(base));const meta=host.children.find(e=>e.className==='match-detail-meta'),note=host.children.find(e=>e.className==='match-detail-secondary');
+assert.match(meta.textContent,/۱۴۰۵.*دی.*۵.*زنگ ۲.*لیگ/);assert.equal(meta.dir,'rtl');assert.equal(note.dir,'rtl');assert.equal(note.children[0].tag,'time');assert.equal(note.children[0].dir,'rtl');assert.match(note.children[0].textContent,/۱۰:۰۴.*تهران/);assert.equal(note.children[0].dateTime,'2026-12-26T06:34:59.396Z');
+assert.doesNotMatch(meta.textContent+note.children[0].textContent,/league|2026|\+00:00/);
+C.render(host,get({...base,competition:'cup',serverUpdatedAt:'2026-12-26T21:15:00Z'}));assert.match(host.children.find(e=>e.className==='match-detail-meta').textContent,/جام حذفی/);assert.match(host.children.find(e=>e.className==='match-detail-secondary').children[0].textContent,/دی ۶.*۰۰:۴۵/);
+for(const value of ['bad','2026-02-31T12:00:00Z','2026-12-26T06:34:59',null]){C.render(host,get({...base,date:'2026-02-31',competition:'toString',serverUpdatedAt:value}));assert.equal(host.children.some(e=>e.className==='match-detail-secondary'),false);assert.match(host.children.find(e=>e.className==='match-detail-meta').textContent,/نوع مسابقه نامشخص/);}
+console.log('PASS Persian league/cup labels, Jalali date, Tehran local time with midnight rollover, RTL and invalid timestamps');
+const html=fs.readFileSync(require('node:path').join(__dirname,'..','index.html'),'utf8');
+const readFn=html.slice(html.indexOf('async function fetchState()'),html.indexOf('function fixturePointTotals'));
+const openFn=html.slice(html.indexOf('async function openMatchCenter()'),html.indexOf('function rankGoalPlayers'));
+const defer=()=>{let resolve,reject;let promise=new Promise((r,j)=>{resolve=r;reject=j});return {promise,resolve,reject}};
+const tick=()=>new Promise(r=>setImmediate(r));
+(async()=>{
+ let b=defer(),m=defer(),called=[];const ctx=vm.createContext({window:{LeagueSeasonBridge:{read(){called.push('bridge');return b.promise}}},connectionRead:async()=>({state:{league:{},profiles:{}},revision:8}),refreshMarket(){called.push('market');return m.promise},client:{},state:null,revision:0,rankHistory:[],seasonBridge:null});
+ vm.runInContext(readFn,ctx);let complete=false,reading=ctx.fetchState().then(()=>complete=true);await tick();assert.deepEqual(called,['bridge','market']);b.resolve({mode:'normalized'});await tick();assert.equal(complete,false);m.resolve(true);await reading;assert.equal(ctx.seasonBridge.mode,'normalized');assert.equal(ctx.revision,8);
+ let core=defer(),list=defer(),stats=defer(),calls=[],renders=[];const hash='#match/s2/m';const mockHost={textContent:''};const cx=vm.createContext({window:{LeagueMatchCenter:{...C,render(_h,d){renders.push(d)}}},location:{hash},$:()=>mockHost,league:{meta:{seasonId:'s2'}},seasonBridge:{mode:'normalized'},connectionOffline:()=>false,client:{rpc(name){calls.push(name);return ({league_season_core_view:core,league_match_v2_list:list,league_match_stats_public:stats})[name].promise}},fixtures:()=>[],validPlayed:()=>false});vm.runInContext(openFn,cx);const opening=cx.openMatchCenter();await tick();assert.equal(new Set(calls).size,3,'all independent reads start before resolving any');core.resolve({data:{revision:1,teams:[]}});list.resolve({data:[base]});stats.resolve({data:{goals:[]}});await opening;assert.equal(renders.length,1);assert.equal(renders[0].matchStats.goals.length,0);assert.equal(renders[0].score.home,3);
+ // One unavailable stats request may not suppress a valid official match.
+ core=defer();list=defer();stats=defer();const failure=cx.openMatchCenter();await tick();core.resolve({data:{revision:2,teams:[]}});list.resolve({data:[base]});stats.reject(Error('unavailable'));await failure;assert.equal(renders.length,2);assert.equal(renders[1].score.home,3);
+ core=defer();list=defer();stats=defer();const stale=cx.openMatchCenter();await tick();cx.location.hash='#table';core.resolve({data:{revision:3,teams:[]}});list.resolve({data:[base]});stats.resolve({data:{goals:[]}});await stale;assert.equal(renders.length,2,'stale response cannot repaint another page');
+ console.log('PASS independent boot and detail reads overlap; render still waits for validated data, optional stats failure and stale navigation safe');
+})().catch(e=>{console.error(e);process.exit(1)});

@@ -34,20 +34,33 @@ function detail(fixtures,seasonId,id){
 }
 function href(seasonId,id){return '#match/'+encodeURIComponent(seasonId)+'/'+encodeURIComponent(id)}
 function route(hash){const match=/^#match\/([^/]+)\/([^/]+)$/.exec(String(hash||''));if(!match)return null;try{const seasonId=decodeURIComponent(match[1]),id=decodeURIComponent(match[2]);return seasonId&&id?{seasonId,id}:null}catch{return null}}
+const faDigits=value=>String(value).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
+const dateFormatter=new Intl.DateTimeFormat('fa-IR',{calendar:'persian',numberingSystem:'arabext',timeZone:'Asia/Tehran',weekday:'long',year:'numeric',month:'long',day:'numeric'});
+const timeFormatter=new Intl.DateTimeFormat('fa-IR',{numberingSystem:'arabext',timeZone:'Asia/Tehran',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+function localDay(value){
+ if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return null;
+ const date=new Date(value+'T12:00:00Z');return Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===value?dateFormatter.format(date):null;
+}
+function localStamp(value){
+ if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/i.test(value))return null;
+ if(!localDay(value.slice(0,10)))return null;const date=new Date(value);
+ return Number.isFinite(date.getTime())?{dateTime:date.toISOString(),label:dateFormatter.format(date)+'، ساعت '+timeFormatter.format(date)+' (به وقت تهران)'}:null;
+}
+const competitionLabel=value=>new Map([['league','لیگ'],['cup','جام حذفی'],['لیگ','لیگ'],['جام حذفی','جام حذفی']]).get(value)??(value?'نوع مسابقه نامشخص':null);
 const labels={scheduled:'برنامه‌ریزی‌شده',in_progress:'در جریان',pending_review:'در انتظار تأیید مدیر',played:'نتیجه رسمی',approved:'نتیجه رسمی',postponed:'تعویق',cancelled:'لغو'};
 function render(container,data){
  if(!container||!container.ownerDocument)throw Error('Invalid container');const doc=container.ownerDocument;
  container.replaceChildren();const create=(tag,value,parent=container)=>{const e=doc.createElement(tag);e.textContent=value;parent.appendChild(e);return e;};
  if(!data){create('p','مسابقه یافت نشد.');return;}
  create('h2',data.home+' — '+data.away);create('p',labels[data.status]||'وضعیت نامشخص');
- create('p',[data.date,data.slot!=null?'زنگ '+data.slot:null,data.competition].filter(Boolean).join(' | '));
+ const meta=create('p',[localDay(data.date),data.slot!=null?'زنگ '+faDigits(data.slot):null,competitionLabel(data.competition)].filter(Boolean).join(' · '));meta.className='match-detail-meta';meta.dir='rtl';
  if(data.score)create('strong',(data.score.kind==='official'?'نتیجه رسمی: ':'نتیجه موقت: ')+data.score.home+' – '+data.score.away);
  else if(data.awaitingReview)create('p','نتیجه هنوز رسمی نشده است.');
  if(['scheduled','in_progress'].includes(data.status)){const block=create('div','');block.className='rule-item';create('h3','داور مسابقه',block);create('p',data.refereeLabel||(data.refereeAssignmentKnown?'تعیین نشده':'اطلاعات داور در دسترس نیست'),block);}
  else if(data.refereeLabel)create('p','داور: '+data.refereeLabel);
  if(data.status==='scheduled'){
   const block=create('div','');block.className='rule-item';create('h3','ترکیب احتمالی',block);
-  create('small','پیش‌بینی فقط بر اساس حضور ثبت‌شده در سه بازی رسمی اخیر؛ ترکیب اصلی قطعی نیست و ممکن است تغییر کند.',block);
+  create('small','پیش‌بینی فقط بر اساس حضور ثبت‌شده در سه بازی رسمی اخیر؛ ترکیب اصلی قطعی نیست و ممکن است تغییر کند.',block).className='match-detail-secondary';
   const formations=create('div','',block);formations.className='pregame-formation-grid';
   if(formations.style){formations.style.display='grid';formations.style.gap='12px';formations.style.gridTemplateColumns='repeat(auto-fit,minmax(min(100%,300px),1fr))';}
   const groups=[['att','خط حمله'],['mid','خط میانی'],['def','خط دفاع'],['gk','دروازه‌بان']];
@@ -85,7 +98,7 @@ function render(container,data){
   create('h3','منتخب‌های مسابقه');for(const [key,label] of [['bestDefenderLabel','بهترین مدافع'],['bestGoalkeeperLabel','بهترین دروازه‌بان'],['bestPlayerLabel','بهترین بازیکن مسابقه']])create('p',label+': '+(stats[key]||unknown));
  }
  if(data.publicLineups.length){create('h3','ترکیب‌های منتشرشده');for(const t of data.publicLineups)create('p',(t.team==='home'?data.home:data.away)+': '+t.players.join('، '));}
- if(data.officialSummary)create('p',data.officialSummary);if(data.updatedAt)create('small','آخرین به‌روزرسانی سرور: '+data.updatedAt);
+ if(data.officialSummary)create('p',data.officialSummary);const stamp=localStamp(data.updatedAt);if(stamp){const note=create('small','آخرین به‌روزرسانی سرور: ');note.className='match-detail-secondary';note.dir='rtl';const time=create('time',stamp.label,note);time.dateTime=stamp.dateTime;time.dir='rtl';}
 }
 const bound=new WeakSet();
 function bindDashboard(container){
