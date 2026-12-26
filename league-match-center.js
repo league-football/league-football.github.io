@@ -67,11 +67,20 @@ function render(container,data){
    }
   }
  }
- if(data.officialGoals.length){create('h3','گل‌ها');const ul=create('ul','');for(const g of data.officialGoals)create('li',(g.team==='home'?data.home:data.away)+': '+(g.scorerLabel||'گل‌زن نامشخص')+(g.ownGoal?' (گل به خودی)':''),ul);}
  if(data.score?.kind==='official'){
   const stats=data.matchStats||{},unknown='ثبت نشده';
-  if(Array.isArray(stats.goals)&&stats.goals.length){create('h3','گل‌زن و پاس گل');const ul=create('ul','');for(const g of stats.goals)create('li',(g.team==='home'?data.home:data.away)+': '+(g.scorerLabel||unknown)+' | پاس گل: '+(g.assistStatus==='none'?'بدون پاس گل':g.assistLabel||unknown),ul);}
-  else create('p','پاس گل: '+unknown);
+  // The detailed public report contains the actual scorer labels and assists.
+  // The summary projection can intentionally omit player labels; do not render
+  // it as a second, misleading list when the detailed report is available.
+  const basic=list(data.officialGoals),rich=list(stats.goals).filter(g=>g&&['home','away'].includes(g.team));
+  const aligned=rich.length===basic.length&&rich.every((g,i)=>g.team===basic[i].team);
+  const useRich=rich.length>0&&(aligned||!basic.length||rich.length>=basic.length);
+  const rows=useRich?rich.map((g,i)=>({...g,scorerLabel:g.scorerLabel||(aligned?basic[i].scorerLabel:null),ownGoal:aligned&&basic[i].ownGoal===true})):basic;
+  if(rows.length){
+   create('h3',useRich?'گل‌زن و پاس گل':'گل‌ها');const ul=create('ul','');
+   for(const g of rows)create('li',(g.team==='home'?data.home:data.away)+': '+(g.scorerLabel||'گل‌زن نامشخص')+(g.ownGoal?' (گل به خودی)':'')+(useRich?' | پاس گل: '+(g.assistStatus==='none'?'بدون پاس گل':g.assistLabel||unknown):''),ul);
+  }
+  if(!useRich)create('p','پاس گل: '+unknown);
   create('h3','کارت‌ها');if(Array.isArray(stats.cards)){if(!stats.cards.length)create('p','بدون کارت ثبت شد.');for(const c of stats.cards)create('p',(c.playerLabel||unknown)+' · '+(c.yellow===2?'دو اخطار و اخراج':c.yellow===1?'یک کارت زرد':'')+(c.red?' · قرمز مستقیم':''));}else create('p','ثبت نشده یا برای این نقش در دسترس نیست.');
   create('h3','منتخب‌های مسابقه');for(const [key,label] of [['bestDefenderLabel','بهترین مدافع'],['bestGoalkeeperLabel','بهترین دروازه‌بان'],['bestPlayerLabel','بهترین بازیکن مسابقه']])create('p',label+': '+(stats[key]||unknown));
  }
