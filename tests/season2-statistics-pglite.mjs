@@ -29,4 +29,16 @@ let draft=await award('draft',form);assert.equal(draft.status,'draft');assert.eq
 await actor(b);await assert.rejects(award('approve',{expectedRevision:0}),/revision conflict/);let approved=await award('approve',{expectedRevision:1});assert.equal(approved.status,'approved');assert.equal((await read('s2')).awards.length,1);
 await actor(a);await award('draft',{...form,expectedRevision:2});assert.equal((await read('s2')).awards.length,1);
 await db.exec("reset role; update league_private.snapshot set revision=revision+1,state=jsonb_set(state,'{publishPlayers}','true')");await actor('','anon');res=await read('s2');assert.equal(res.players.length,2);assert.equal(res.cardsVisible,false);assert.equal(res.fixtures[0].events.length,1);assert.equal(res.awards.length,1);assert.equal(JSON.stringify(res).includes('Verified sporting reason'),false);
+await db.exec(`reset role;
+alter table league_seasons.match_report_v2 add column if not exists match_stats jsonb;
+insert into league_seasons.season_roster values('s2','p3','A');
+update league_seasons.match_v2 set home_roster='["p1","p3"]',away_roster='["p2"]' where fixture_id='m1';
+update league_seasons.match_report_v2 set match_stats='{"assists":[{"goalIndex":0,"playerId":"p3"}],"completeness":{"assists":true}}' where fixture_id='m1';`);
+await load('../migrations/20261226_assistant_official_assists.sql');
+await actor('','anon');res=await read('s2');assert.equal(res.fixtures[0].assistCoverage,true);assert.equal(res.fixtures[0].events.filter(e=>e.type==='assist'&&e.playerId==='p3').length,1);assert.equal(res.fixtures[0].events.filter(e=>e.type==='yellow').length,0);
+await actor(a);res=await read('s2');assert.equal(res.fixtures[0].events.filter(e=>e.type==='yellow').length,1);
+await db.exec(`reset role;update league_seasons.match_report_v2 set match_stats='{"assists":[{"goalIndex":0,"playerId":null,"goalType":"penalty"}],"completeness":{"assists":true}}' where fixture_id='m1';`);
+await actor('','anon');res=await read('s2');assert.equal(res.fixtures[0].assistCoverage,true);assert.equal(res.fixtures[0].events.filter(e=>e.type==='assist').length,0);
+await db.exec("reset role; update league_private.snapshot set state=jsonb_set(state,'{publishPlayers}','false')");
+await actor('','anon');res=await read('s2');assert.equal(res.fixtures[0].assistCoverage,false);assert.equal(res.fixtures[0].events,null);
 await db.close();console.log('PASS isolated integrated PostgreSQL stats projection + role/private data + weekly approval history');

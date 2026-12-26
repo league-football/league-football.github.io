@@ -1,0 +1,15 @@
+const assert=require('node:assert/strict'), C=require('../league-season-stats-center.js'), H=require('../league-season-assistant.js');
+const {raw}=require('./season2-statistics-center.cjs');
+const source=C.snapshot({...raw,completeFixtureHistory:false,teams:raw.teams.map(t=>({...t,budget:20,budgetBasis:'current'})),officialStandings:raw.teams.map(t=>({teamId:t.id,rank:t.id==='a'?1:2,points:t.id==='a'?6:0})),players:raw.players.map(p=>({...p,name:p.id==='p1'?'بازیکن الف':'بازیکن ب'})),fixtures:[{...raw.fixtures[0],date:'2026-12-26',events:[{id:'e1',type:'goal',playerId:'p1'},{id:'e1',type:'goal',playerId:'p1'},{id:'e2',type:'goal',playerId:'p2',ownGoal:true},{id:'e3',type:'assist',playerId:'p2'}]},{...raw.fixtures[0],id:'previous',date:'2026-12-19',events:[{id:'e4',type:'goal',playerId:'p1'}]}]});
+const response=(q,opts={})=>H.answer(q,source,{nowDate:'2026-12-26',...opts})[0];
+assert.match(response('جدول بودجه تیم ها'),/۲۰ میلیون/);assert.doesNotMatch(response('جدول بودجه تیم ها'),/امتیاز/);
+assert.match(response('جدول لیگ'),/الف — ۶ امتیاز/);
+assert.match(response('بهترین گل زن لیگ در حال حاضر کیه؟'),/بازیکن الف — ۲ گل/);
+assert.match(response('بهترین پاسور لیگ کیه؟'),/بازیکن ب — ۱ پاس گل/);
+assert.match(response('نتایج این هفته'),/۲۰۲۶-۱۲-۲۶/);assert.doesNotMatch(response('نتایج این هفته'),/۲۰۲۶-۱۲-۱۹/);
+assert.match(response('بهترین گل زن کل تاریخ لیگ'),/آمار جامع تمام فصل‌ها تأیید نشده/);
+assert.match(response('شماره تلفن بازیکن'),/خصوصی/);
+const merged=H.mergeCurrent({teams:[{name:'الف',budget:1,points:0}],players:[{id:'p1',price:1,goals:99},{id:'p2',price:6}],fixtures:[]},source,{performance_value_active:true,performance_value_season:'s2',performance_values:{p1:{tier:5},p2:{tier:2}}});
+assert.equal(merged.seasonId,'s2');assert.equal(merged.teams[0].budget,20);assert.equal(merged.teams[0].points,6);assert.equal(merged.players[0].price,5);assert.equal(merged.players[0].goals,2);assert.equal(merged.players[1].assists,1);assert.equal(merged.fixtures.length,2);
+assert.equal(H.mergeCurrent({teams:[],players:[{id:'p1',price:6}],fixtures:[]},source,null).players[0].price,null);
+console.log('PASS current assistant budgets, official table, goal/assist counts, exact week, scope, privacy, market values');
