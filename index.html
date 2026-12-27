@@ -777,7 +777,7 @@ html[data-theme=light] #newsPage .contract-deadline-poster{background:linear-gra
           <button class="soft-btn" data-page="admin">پنل مدیریت</button>
           <button class="soft-btn" data-page="settings">تنظیمات و نصب</button>
         </div>
-<script src="/vendor/supabase-2.121.0.js"></script><script>window.LEAGUE_CONFIG={"url":"https://tzcmwolpvoygelavuxwz.supabase.co","anonKey":"sb_publishable_hMB2y-crpSpao8340NlDTQ_XrzVu_0j"};</script><script src="/league-match-extra-stats.js?v=5-flexible-match-awards"></script><script src="/league-monthly-performance.js?v=1"></script><script src="/league-runtime.min.js?v=season2-team-contract-extension-2"></script><script>
+<script src="/vendor/supabase-2.121.0.js"></script><script>window.LEAGUE_CONFIG={"url":"https://tzcmwolpvoygelavuxwz.supabase.co","anonKey":"sb_publishable_hMB2y-crpSpao8340NlDTQ_XrzVu_0j"};</script><script src="/league-match-extra-stats.js?v=5-flexible-match-awards"></script><script src="/league-monthly-performance.js?v=1"></script><script src="/league-runtime.min.js?v=season2-team-contract-extension-2"></script><script src="/league-special-finals.js?v=1"></script><script>
     const pages = {
       dashboard: {label:'داشبورد', el:'dashboardPage'},
       table: {label:'جدول لیگ', el:'tablePage'},
@@ -825,7 +825,7 @@ html[data-theme=light] #newsPage .contract-deadline-poster{background:linear-gra
           <div class="meta"><div>${esc(c.note)}</div><div>مرجع هماهنگی تیم ${esc(c.team)}</div></div>
         </div>
       `).join('');
-      $('#nextMatches').innerHTML=fixtureCards(upcomingFixtures().slice(0,8),'هنوز مسابقه آینده ثبت نشده است.',false,true);
+      $('#nextMatches').innerHTML=(window.LeagueSpecialFinals?.hasRows()?window.LeagueSpecialFinals.upcoming(upcomingFixtures(),'هنوز مسابقه آینده ثبت نشده است.',fixtureCards,faDate,true,8,teamCrest):fixtureCards(upcomingFixtures().slice(0,8),'هنوز مسابقه آینده ثبت نشده است.',false,true));
       window.LeagueMatchCenter.bindDashboard($('#nextMatches'));
       $('#quickNotes').innerHTML = league.quickNotes.map(n=>`<div class="rule-item"><p>${esc(n)}</p></div>`).join('');
     }
@@ -1025,7 +1025,7 @@ function bindQuickResults(){
 
 function renderMatches(){
       const allRows=fixtures();const terminal=m=>validPlayed(m)||m.status==='cancelled';
-      const grouped=(rows,empty,reverse=false)=>{const groups=new Map();for(const m of rows){if(!groups.has(m.date))groups.set(m.date,[]);groups.get(m.date).push(m)}const dates=[...groups.keys()].sort((a,b)=>reverse?b.localeCompare(a):a.localeCompare(b));return dates.length?dates.map(d=>'<section class="ln-match-day"><h4>'+esc(faDate(d))+'</h4>'+fixtureCards(groups.get(d),'',true)+'</section>').join(''):'<div class="empty">'+esc(empty)+'</div>'};
+      const grouped=(rows,empty,reverse=false)=>window.LeagueSpecialFinals?.hasRows()?window.LeagueSpecialFinals.grouped(rows,empty,reverse,fixtureCards,faDate,admin,teamCrest):groupedLegacy(rows,empty,reverse);const groupedLegacy=(rows,empty,reverse=false)=>{const groups=new Map();for(const m of rows){if(!groups.has(m.date))groups.set(m.date,[]);groups.get(m.date).push(m)}const dates=[...groups.keys()].sort((a,b)=>reverse?b.localeCompare(a):a.localeCompare(b));return dates.length?dates.map(d=>'<section class="ln-match-day"><h4>'+esc(faDate(d))+'</h4>'+fixtureCards(groups.get(d),'',true)+'</section>').join(''):'<div class="empty">'+esc(empty)+'</div>'};
       $('#schedule8Azar').innerHTML=grouped(allRows.filter(m=>!terminal(m)),'مسابقه‌ای در انتظار برگزاری یا اعلام نتیجه نیست.');
       $('#lnResultsList').innerHTML=grouped(allRows.filter(terminal),'نتیجه قطعی یا لغو ثبت نشده است.',true);
       $('#matchAdminShortcut').hidden=!admin||seasonBridge.mode==='unavailable';
@@ -1034,7 +1034,7 @@ function renderMatches(){
       const old=(league.schedule8Azar||[]).map(m=>'<div class="rule-item"><h4>'+esc(m.break)+' · '+esc(m.fixture)+'</h4><p>'+esc(m.type)+'</p><p>'+esc(m.pre)+'</p></div>').join('');
       const reports=(league.resultsHistory||[]).map(item=>'<div class="timeline-item"><span class="tag date">'+esc(displayStoredDate(item.date))+'</span><p>'+esc(item.summary)+'</p><ul class="result-list">'+(item.results||[]).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div>').join('');
       $('#historyTimeline').innerHTML=fixtureCards(archived,'هنوز نتیجه یا برنامه گذشته جدید ثبت نشده است.',true)+'<details><summary>آرشیو برنامه ۸ آذر ۱۴۰۵</summary>'+old+'</details>'+reports;
-      bindQuickResults();const calendar=$('#exportWeekICS');if(calendar)calendar.onclick=exportLeagueCalendar;
+      bindQuickResults();window.LeagueSpecialFinals?.bind({client,admin,onChanged:async()=>{await fetchState();renderAll()}});const calendar=$('#exportWeekICS');if(calendar)calendar.onclick=exportLeagueCalendar;
     }
 
     function renderTeams(){
@@ -1137,7 +1137,7 @@ function renderExtra(){
  {const list=$('#newsList'),template=$('#referee-news-template');if(list&&template){const article=template.content.firstElementChild.cloneNode(true);const dateKey=s=>window.LeagueNewsPins?.dateKey?.(s)||0;const anchor=[...list.children].find(e=>dateKey(e.dataset.newsDate)<=14050918);list.querySelector('.empty')?.remove();list.insertBefore(article,anchor||null);window.LeagueRefereeNews?.render();window.LeagueNewsPins?.sync(admin&&!preview)}}
 
 
- $('#drawList').innerHTML=fixtureCards(upcomingFixtures(),'هنوز قرعه‌کشی جدید منتشر نشده است.')+(state.draws||[]).map(r=>'<div class="rule-item"><h4>'+esc(displayStoredDate(r.date))+' · '+esc(r.title)+'</h4><p class="news-text">'+esc(r.text)+'</p></div>').join('')+'<details><summary>آرشیو قرعه ۲ و ۳ آذر</summary>'+(league.draw23Azar||[]).map(r=>'<div class="rule-item"><h4>زنگ '+esc(r.break)+'</h4><p>دوشنبه ۲ آذر: '+esc(r.mon)+'<br>سه‌شنبه ۳ آذر: '+esc(r.tue)+'</p></div>').join('')+'</details>';
+ $('#drawList').innerHTML=(window.LeagueSpecialFinals?.hasRows()?window.LeagueSpecialFinals.upcoming(upcomingFixtures(),'هنوز قرعه‌کشی جدید منتشر نشده است.',fixtureCards,faDate,false,Infinity,teamCrest):fixtureCards(upcomingFixtures(),'هنوز قرعه‌کشی جدید منتشر نشده است.'))+(state.draws||[]).map(r=>'<div class="rule-item"><h4>'+esc(displayStoredDate(r.date))+' · '+esc(r.title)+'</h4><p class="news-text">'+esc(r.text)+'</p></div>').join('')+'<details><summary>آرشیو قرعه ۲ و ۳ آذر</summary>'+(league.draw23Azar||[]).map(r=>'<div class="rule-item"><h4>زنگ '+esc(r.break)+'</h4><p>دوشنبه ۲ آذر: '+esc(r.mon)+'<br>سه‌شنبه ۳ آذر: '+esc(r.tue)+'</p></div>').join('')+'</details>';
 
 }
 function profileField(p,[key,label,type],form){if(form&&key==='price'&&(p.performancePriceActive||p.performancePriceUnavailable))return '<div class="profile-field"><span>ارزش فعلی خودکار (میلیون)</span><strong>'+esc(display(p.price))+'</strong><small>طبق عملکرد تأییدشده؛ قابل ویرایش دستی نیست.</small></div>';const v=p[key]??'';if(!form)return `<div class="profile-field"><span>${label}</span><strong>${display(v)}</strong></div>`;const opts=type==='team'?league.teams.map(t=>t.name):type==='foot'?['راست','چپ','هر دو']:type==='contract'?['دائمی','قرضی']:null;let input=opts?`<select name="${key}" ${key==='team'?'required':''}><option value="">نامشخص</option>${[...new Set([...opts,...(v&&!opts.includes(v)?[v]:[])])].map(x=>`<option value="${esc(x)}" ${x===v?'selected':''}>${esc(x)}</option>`).join('')}</select>`:type==='textarea'?`<textarea name="${key}" maxlength="1000">${esc(v)}</textarea>`:`<input name="${key}" value="${esc(v)}" ${['number','price'].includes(type)?`type="number" min="0" step="${type==='price'?'0.01':'1'}"`:'type="text" maxlength="250"'} ${key==='name'?'required':''} placeholder="ثبت نشده">`;return `<label class="profile-field"><span>${label}</span>${input}</label>`;}
@@ -1362,7 +1362,7 @@ async function pollMarket(){
 }
 
 function message(t){$('#adminStatus').textContent=t}
-async function fetchState(){const data=await connectionRead('league','get_league',d=>d?.state&&d.state.league&&d.state.profiles&&Number.isFinite(Number(d.revision)));state=data.state;revision=data.revision;rankHistory=Array.isArray(data.rankHistory)?data.rankHistory:[];window.LeagueNext?.received(data);const [bridge]=await Promise.all([window.LeagueSeasonBridge.read(client,state.league),refreshMarket()]);seasonBridge=bridge}
+async function fetchState(){const data=await connectionRead('league','get_league',d=>d?.state&&d.state.league&&d.state.profiles&&Number.isFinite(Number(d.revision)));state=data.state;revision=data.revision;rankHistory=Array.isArray(data.rankHistory)?data.rankHistory:[];window.LeagueNext?.received(data);const [bridge]=await Promise.all([window.LeagueSeasonBridge.read(client,state.league),refreshMarket(),window.LeagueSpecialFinals?.refresh(client)]);seasonBridge=bridge}
 function fixturePointTotals(snapshot){
  const totals=new Map();
  for(const m of snapshot?.league?.weeklyFixtures||[]){
