@@ -10,8 +10,8 @@ create table league_seasons.current_pointer(singleton bool primary key,season_id
 create table league_seasons.season_registry(season_id text primary key,status text);insert into league_seasons.season_registry values('1405-2','active');
 create table league_seasons.season_roster(season_id text,player_id text,team_id text);
 create table league_seasons.season_teams(season_id text,team_id text,name text,captain_id text);
-insert into league_seasons.season_teams values('1405-2','A','A','captain'),('1405-2','B','B','othercap'),('1405-2','8-4','۸/۴','ext-captain');
-insert into league_seasons.season_roster values('1405-2','signed','A'),('1405-2','unsigned','A'),('1405-2','captain','A'),('1405-2','invalid','A'),('1405-2','already','A'),('1405-2','ext-captain','8-4'),('1405-2','ext-signed','8-4'),('1405-2','ext-unsigned','8-4');
+insert into league_seasons.season_teams values('1405-2','A','A','captain'),('1405-2','B','B','othercap'),('1405-2','8-4','۸/۴','ext-captain'),('1405-2','8-1','۸/۱','am-captain');
+insert into league_seasons.season_roster values('1405-2','signed','A'),('1405-2','unsigned','A'),('1405-2','captain','A'),('1405-2','invalid','A'),('1405-2','already','A'),('1405-2','ext-captain','8-4'),('1405-2','ext-signed','8-4'),('1405-2','ext-unsigned','8-4'),('1405-2','am-captain','8-1'),('1405-2','am-signed','8-1'),('1405-2','am-unsigned','8-1');
 create table league_private.snapshot(id int primary key,state jsonb);
 insert into league_private.snapshot values(1,'{"league":{"meta":{"seasonId":"1405-2"}}}');
 create table league_contracts.contracts(season_id text,player_id text,team text,status text,created_at timestamptz default now(),end_date date);
@@ -22,7 +22,7 @@ insert into league_contracts.contracts values('1405-2','signed','A','signed',now
 insert into league_contracts.offers values('1405-2','unsigned','A','pending',null),('1405-2','signed','A','pending',null),('1405-2','ext-signed','۸/۴','pending',null),('1405-2','ext-unsigned','۸/۴','pending',null);
 insert into league_market.listings values('already','A',4,'00000000-0000-0000-0000-000000000001');
 create function league_seasons.captain_verified_uid_v3(who uuid) returns bool language sql as $$select true$$;
-create function league_seasons.market_dynamic_player_v2(s jsonb,pid text) returns jsonb language sql as $$select jsonb_build_object('team',case when pid like 'ext-%' then '۸/۴' else 'A' end,'price',case when pid='invalid' then 'null'::jsonb else '4'::jsonb end)$$;
+create function league_seasons.market_dynamic_player_v2(s jsonb,pid text) returns jsonb language sql as $$select jsonb_build_object('team',case when pid like 'ext-%' then '۸/۴' when pid like 'am-%' then '۸/۱' else 'A' end,'price',case when pid='invalid' then 'null'::jsonb else '4'::jsonb end)$$;
 create function league_market.eligible(s jsonb,p jsonb) returns bool language sql as $$select true$$;
 create function league_contracts.get_view() returns jsonb language sql as $$select '{"history":[]}'::jsonb$$;create function league_market.view_market() returns jsonb language sql as $$select '{"listings":[]}'::jsonb$$;
 create function cron.schedule(a text,b text,c text) returns bigint language sql as $$select 1::bigint$$;
@@ -32,9 +32,9 @@ const mig=await readFile(new URL('../migrations/20261227_initial_contract_cutove
 const extension=await readFile(new URL('../migrations/20261227_team_contract_extension.sql',import.meta.url),'utf8');await db.exec(extension);
 const q=async s=>(await db.query(s)).rows;
 const fails=async(s,match)=>await assert.rejects(db.exec(s),match);
-await db.exec("update league_contracts.initial_setup_window_v1 set cutoff_at=clock_timestamp()+interval '1 hour';update league_contracts.initial_setup_team_exception_v1 set cutoff_at=clock_timestamp()+interval '25 hours'");
+await db.exec("update league_contracts.initial_setup_window_v1 set cutoff_at=clock_timestamp()+interval '1 hour';update league_contracts.initial_setup_team_exception_v1 set cutoff_at=clock_timestamp()+case when team_id='8-1' then interval '9 hours' else interval '25 hours' end");
 assert.equal((await q("select league_contracts.apply_setup_cutover_v1() ok"))[0].ok,false);
-assert.equal((await q("select league_contracts.setup_status_v1() d"))[0].d.team_extensions[0].open,true);
+assert.equal((await q("select league_contracts.setup_status_v1() d"))[0].d.team_extensions.every(e=>e.open),true);
 await fails("insert into league_market.requests values('unsigned','seller_pending')",/نقل‌وانتقالات/);
 await db.exec("update league_contracts.initial_setup_window_v1 set cutoff_at=clock_timestamp()-interval '1 hour'");
 assert.equal((await q("select league_contracts.apply_setup_cutover_v1() ok"))[0].ok,true);
@@ -46,7 +46,15 @@ await fails("insert into league_contracts.offers values('1405-2','unsigned','A',
 await db.exec("insert into league_contracts.contracts values('1405-2','ext-signed','۸/۴','signed',now()-interval '1 minute',null); insert into league_contracts.offers values('1405-2','ext-unsigned','۸/۴','pending',null); insert into league_market.requests values('unsigned','seller_pending')");
 assert.equal((await q("select league_contracts.apply_setup_cutover_v1() ok"))[0].ok,true);
 assert.equal((await q("select count(*)::int n from league_market.listings where seller='۸/۴'"))[0].n,0);
-await db.exec("update league_contracts.initial_setup_team_exception_v1 set cutoff_at=clock_timestamp()-interval '1 second'");
+assert.equal((await q("select count(*)::int n from league_contracts.initial_setup_outcome_v1 where team='۸/۱'"))[0].n,0);
+await db.exec("insert into league_contracts.contracts values('1405-2','am-signed','۸/۱','signed',now()-interval '1 minute',null); insert into league_contracts.offers values('1405-2','am-unsigned','۸/۱','pending',null)");
+await db.exec("update league_contracts.initial_setup_team_exception_v1 set cutoff_at=clock_timestamp()-interval '1 second' where team_id='8-1'");
+assert.equal((await q("select league_contracts.apply_setup_cutover_v1() ok"))[0].ok,true);
+assert.equal((await q("select count(*)::int n from league_market.listings where seller='۸/۱'"))[0].n,1);
+assert.equal((await q("select count(*)::int n from league_market.listings where seller='۸/۴'"))[0].n,0);
+await fails("insert into league_contracts.contracts values('1405-2','am-unsigned','۸/۱','signed',now(),null)",/مهلت تنظیم قرارداد اولیه/);
+assert.equal((await q("select count(*)::int n from league_contracts.contracts where team='۸/۱' and status='signed'"))[0].n,1);
+await db.exec("update league_contracts.initial_setup_team_exception_v1 set cutoff_at=clock_timestamp()-interval '1 second' where team_id='8-4'");
 assert.equal((await q("select league_contracts.apply_setup_cutover_v1() ok"))[0].ok,true);
 assert.deepEqual(await q("select player_id,outcome from league_contracts.initial_setup_outcome_v1 where team='۸/۴' order by player_id"), [{player_id:'ext-captain',outcome:'protected'},{player_id:'ext-signed',outcome:'signed'},{player_id:'ext-unsigned',outcome:'listed'}]);
 assert.equal((await q("select count(*)::int n from league_market.listings where seller='۸/۴'"))[0].n,1);
@@ -56,6 +64,6 @@ await fails("insert into league_contracts.contracts values('1405-2','ext-unsigne
 await db.exec("insert into league_contracts.offers values('1405-2','ext-signed','۸/۴','pending',null)");
 assert.equal((await q("select league_contracts.apply_setup_cutover_v1() ok"))[0].ok,true);
 assert.equal((await q("select count(*)::int n from league_market.listings where seller='۸/۴'"))[0].n,1);
-assert.deepEqual((await q("select listed_count,protected_count,unsigned_count from league_contracts.initial_setup_team_exception_v1"))[0],{listed_count:1,protected_count:1,unsigned_count:2});
+assert.deepEqual((await q("select listed_count,protected_count,unsigned_count from league_contracts.initial_setup_team_exception_v1 where team_id='8-4'"))[0],{listed_count:1,protected_count:1,unsigned_count:2});
 assert.equal((await q("select has_function_privilege('authenticated','league_contracts.apply_setup_cutover_v1()','execute') p"))[0].p,false);
-await db.close();console.log('PASS distinct original and 8/4 deadlines, market opening, unsigned listing, signed and captain protection, rejection after extension, retry and private guards');
+await db.close();console.log('PASS independent original, morning 8/1, and evening 8/4 deadlines, market opening, unsigned listing, signed and captain protection, rejection after extension, retry and private guards');
