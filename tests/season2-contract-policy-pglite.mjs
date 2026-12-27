@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {PGlite} from '@electric-sql/pglite';
+const late=process.env.CONTRACT_LATE==='1';
 const closures=process.env.CONTRACT_CLOSURES==='1';
-const weeks=closures||process.env.CONTRACT_WEEKS==='1';
+const weeks=late||closures||process.env.CONTRACT_WEEKS==='1';
 const newDurations=['21','28','35','42','49','56','season'];
 const approvedDurations=weeks?newDurations:['14','season'];
 const term=weeks?'21':'14';
@@ -152,5 +153,58 @@ await root();assert.equal((await q("select release_clause::int n from league_con
 assert.equal((await q("select count(*) n from league_contracts.contracts where season_id='1405' and player_id='legacy1'"))[0].n,1);
 await actor(mgr,true);await assert.rejects(contract('offer',{player:'m1',duration:term}),/Verified active account/);await assert.rejects(view(),/Verified active account/);await assert.rejects(q('select league_contracts.act_legacy_v1($1,$2)',['offer',{player:'m1',duration:term}]),/permission denied/);await assert.rejects(archive('1405'),/Verified active manager/);
 await actor(outsider);await assert.rejects(contract('offer',{player:'m1',duration:term}),/Verified manager or stable team captain/);await actor(null);v=await view();assert.equal(v.one_step,false);assert.equal(v.can_approve,false);assert.deepEqual(v.offers,[]);
+if(late){
+ await actor(mgr);const oldA=await contract('offer',{player:'m1',duration:term});await actor(p3);const oldE=await contract('offer',{player:'m5',duration:term});await actor(mgr);await root();
+ await db.exec(`create schema if not exists cron;create function cron.schedule(a text,b text,c text) returns bigint language sql as $$select 1::bigint$$;
+ create or replace function league_seasons.captain_verified_uid_v3(who uuid) returns bool language sql as $$select true$$;
+ create or replace function league_seasons.market_dynamic_player_v2(s jsonb,pid text) returns jsonb language sql as $$select league_market.player(s,pid)$$;`);
+ await load('migrations/20261227_initial_contract_cutover.sql');
+ await load('migrations/20261227_team_contract_extension.sql');
+ await load('migrations/20261228_contract_approval_unlist.sql');
+ await db.exec("insert into league_contracts.initial_setup_window_v1(season_id,cutoff_at) values('s2',clock_timestamp()-interval '1 minute');insert into league_contracts.initial_setup_team_exception_v1(season_id,team_id,cutoff_at) values('s2','team5',clock_timestamp()+interval '1 hour');");
+ // First operation is attempted approval of pending initial offer while cron is not processed.
+ await actor(mgr2);const oldResult=await contract('approve',{offer:oldA.id,...consent});assert.equal(oldResult.ok,false);await root();
+ assert.equal((await q('select status from league_contracts.offers where id=$1',[oldA.id]))[0].status,'cancelled');
+ assert.equal((await q('select status from league_contracts.offers where id=$1',[oldE.id]))[0].status,'pending');
+ assert.equal((await q("select count(*)::int n from league_contracts.contracts where player_id='m1' and season_id='s2'"))[0].n,0);
+ await db.exec("update league_contracts.initial_setup_team_exception_v1 set cutoff_at=clock_timestamp()-interval '1 second' where season_id='s2' and team_id='team5'");
+ await actor(mgr2);const extResult=await contract('approve',{offer:oldE.id,...consent});assert.equal(extResult.ok,false);await root();
+ assert.equal((await q('select status from league_contracts.offers where id=$1',[oldE.id]))[0].status,'cancelled');
+ assert.equal((await q("select count(*)::int n from league_contracts.contracts where player_id='m5' and season_id='s2'"))[0].n,0);
+ const listed=async p=>(await q("select count(*)::int n from league_market.listings where player_id=$1",[p]))[0].n;
+ const req=async(p,id,state='seller_pending')=>db.query("insert into league_market.requests(id,player_id,player_name,buyer,seller,price,status,buyer_actor,kind) values($1,$2,'synthetic','B',(select name from league_seasons.season_roster r join league_seasons.season_teams t using(season_id,team_id) where r.season_id='s2' and player_id=$2),2,$3,$4,'normal')",[id,p,state,mgr2]);
+ const snapBefore=(await q("select state,revision from league_private.snapshot where id=1"))[0];
+ for(const [p,cap,seq] of [['m1',mgr,1],['m5',p3,2]]){
+  assert.equal(await listed(p),1);
+  const rid='00000000-0000-4000-8000-00000000000'+seq;
+  await req(p,rid);
+  await actor(capA);await assert.rejects(contract('offer',{player:p,duration:term}),/same team required/);
+  await actor(cap);const first=await contract('offer',{player:p,duration:term});
+  await root();assert.equal(await listed(p),1);
+  await actor(mgr2);await contract('reject',{offer:first.id});
+  await root();assert.equal(await listed(p),1);
+  await actor(cap);const offer=await contract('offer',{player:p,duration:term});
+  if(cap!==mgr)await assert.rejects(contract('approve',{offer:offer.id,...consent}),/Verified manager required/);
+  await actor(mgr2);await assert.rejects(contract('approve',{offer:offer.id,player_consent:false,captain_consent:true}),/رضایت/);
+  await root();assert.equal(await listed(p),1);assert.equal((await q('select status from league_market.requests where id=$1',[rid]))[0].status,'seller_pending');
+  if(seq===1){
+   await root();await db.exec("create function league_market.synthetic_approval_failure() returns trigger language plpgsql as $$begin if new.event='contract_approved_unlisted' then raise exception 'synthetic rollback';end if;return new;end$$;create trigger synthetic_approval_failure before insert on league_market.events for each row execute function league_market.synthetic_approval_failure()");
+   await actor(mgr2);await assert.rejects(contract('approve',{offer:offer.id,...consent}),/synthetic rollback/);await root();
+   assert.equal(await listed(p),1);assert.equal((await q('select status from league_contracts.offers where id=$1',[offer.id]))[0].status,'pending');
+   assert.equal((await q('select status from league_market.requests where id=$1',[rid]))[0].status,'seller_pending');
+   assert.equal((await q("select count(*)::int n from league_contracts.contracts where player_id=$1 and season_id='s2'",[p]))[0].n,0);
+   await db.exec("drop trigger synthetic_approval_failure on league_market.events;drop function league_market.synthetic_approval_failure()");
+  }
+  await actor(mgr2);await contract('approve',{offer:offer.id,...consent});await root();
+  assert.equal(await listed(p),0);assert.equal((await q('select status from league_market.requests where id=$1',[rid]))[0].status,'cancelled');
+  assert.equal((await q("select count(*)::int n from league_market.events where event='contract_approved_unlisted' and player_id=$1 and actor=$2",[p,mgr2]))[0].n,1);
+ }
+ // Renewal of a signed player on a deliberate listing removes it only on successful new signed approval.
+ await db.query("insert into league_market.listings(player_id,seller,price,actor) values('m3','Team 3',2,$1) on conflict do nothing",[mgr]);
+ await actor(capA);const renewal=await contract('offer',{player:'m3',duration:term});await root();assert.equal(await listed('m3'),1);
+ await actor(mgr2);await contract('approve',{offer:renewal.id,...consent});await root();assert.equal(await listed('m3'),0);
+ assert.deepEqual((await q("select state,revision from league_private.snapshot where id=1"))[0],snapBefore);
+ console.log('PASS ordinary and extended post-deadline contracts, renewal, owner-only offers, dual consent, final-only atomic unlisting and no budget/roster change',teamCount);
+}
 console.log('PASS actual legacy 1405 exception, normalized stable team/manager policy, one-step consent, equal manager review, durations, release clauses, stale/guest protection and historical archive',teamCount,'teams');
 }finally{await db.close()}}
