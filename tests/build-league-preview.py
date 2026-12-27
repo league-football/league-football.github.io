@@ -57,7 +57,7 @@ def build(name,width,port):
         if not f.exists():continue
         s=f.read_text()
         # Do not let the production client load from a CDN, even if the demo SDK fails.
-        s,n=re.subn(r'<script\s+(?:defer\s+)?src="https://cdn\.jsdelivr\.net/npm/@supabase/supabase-js[^"]*"\s*>\s*</script>','<script src="/preview-mock.js"></script>',s)
+        s,n=re.subn(r'<script\s+(?:defer\s+)?src="(?:https://cdn\.jsdelivr\.net/npm/@supabase/supabase-js[^"]*|/vendor/supabase-[0-9.]+\.js)"\s*>\s*</script>','<script src="/preview-mock.js"></script>',s)
         if f.name=='index.html' and f.parent.name in ('account','assistant','statistics',name):assert n==1,str(f)
         s=re.sub(r'<link[^>]+(?:href="https://cdn\.jsdelivr\.net[^"]*"|href="https://fonts\.[^"]*")[^>]*>','',s)
         s=s.replace('https://tzcmwolpvoygelavuxwz.supabase.co','https://preview-backend.invalid')

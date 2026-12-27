@@ -71,6 +71,7 @@ jobs:
       - run: npm install --no-save --no-package-lock playwright@1.57.0
       - run: npx playwright install --with-deps chromium
       - run: python3 tests/build-league-preview.py
+      - run: node tests/season2-sdk-local-browser.cjs
       - run: |
           set -e
           for f in tests/season2-variable-teams.cjs tests/season2-preview-browser.cjs tests/season2-lab-browser.cjs tests/season2-role-ui-browser.cjs tests/season2-core-manager-integrated.mjs tests/season2-account-browser.cjs tests/season2-account-normalized-browser.cjs tests/season2-normalized-ops-preview-browser.cjs tests/season2-statistics-browser.cjs tests/season2-assistant-current-browser.cjs tests/season2-experience-browser.cjs tests/season2-cup-browser.cjs tests/sitewide-news-pins.cjs tests/team-formation-news-browser.cjs tests/news-theme-browser.cjs tests/team-correction-browser.cjs tests/referee-renewal-browser.cjs tests/goal-difference.cjs tests/pregame-referee-display.cjs tests/season2-draw-referee-browser.cjs tests/season2-manager-result-browser.cjs tests/season2-match-detail-localization-browser.cjs tests/season2-dashboard-points-budget-browser.cjs tests/season2-team-formation-corrected-browser.cjs tests/goal-difference-browser.cjs tests/season2-closure-browser.cjs tests/calls-browser.cjs tests/season2-contract-cutover-browser.cjs; do node "$f"; done
