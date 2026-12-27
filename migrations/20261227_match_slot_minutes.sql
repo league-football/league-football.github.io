@@ -27,6 +27,5 @@ begin
  return new;
 end $$;
 revoke all on function league_seasons.match_slot_minutes_v1() from public,anon,authenticated;
-drop trigger if exists match_slot_minutes_v1 on league_seasons.match_report_v2;
 create trigger match_slot_minutes_v1 before insert or update of match_stats on league_seasons.match_report_v2
 for each row execute function league_seasons.match_slot_minutes_v1();
