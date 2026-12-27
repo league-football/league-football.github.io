@@ -27,7 +27,7 @@
    ['تعویق مسابقات لیگ فوتبال تا اطلاع ثانوی','۱۴۰۵/۰۹/۱۹'],
    ['دستیار هوشمند لیگ','۱۴۰۵/۰۹/۱۷']
   ].map(([title,date],i)=>({news_id:'news:00000000-0000-4000-8000-'+String(i+10).padStart(12,'0'),title,date,category:'اطلاعیه رسمی',text:'فقط نمونه آزمایشی برای بررسی نسخه پوستر.'}));
-  const getState=()=>{const v=read('state',initial);if(teamNewsPreview&&!v.news.some(n=>n.news_id===teamNewsDraft.news_id))v.news.push(clone(teamNewsDraft));if(themeNewsPreview){if(!v.news.some(n=>n.news_id===teamNewsDraft.news_id))v.news.push(clone(teamNewsDraft));for(const row of historicalPosterFixtures)if(!v.news.some(n=>n.news_id===row.news_id))v.news.push(clone(row))}return v};
+  const getState=()=>{const v=read('state',initial);if(teamNewsPreview||themeNewsPreview){for(const row of v.news)if(row.title==='خبر نمونه لیگ')row.date='2026-12-23';}if(teamNewsPreview&&!v.news.some(n=>n.news_id===teamNewsDraft.news_id))v.news.push(clone(teamNewsDraft));if(themeNewsPreview){if(!v.news.some(n=>n.news_id===teamNewsDraft.news_id))v.news.push(clone(teamNewsDraft));for(const row of historicalPosterFixtures)if(!v.news.some(n=>n.news_id===row.news_id))v.news.push(clone(row))}return v};
 
   const who=()=>role()==='manager2'?'demo-manager2':role()==='manager'?'demo-manager':role()==='captain'?'demo-captain':role()==='referee'?'demo-referee':'demo-player';
   const profile=()=>clone(players[role()==='captain'?0:role()==='referee'?6:1]);
@@ -56,7 +56,9 @@
     return err('unsupported referee operation','22023');
   };
   const ops=()=>({admin:isAdmin(),referee:refActive(),captain_team:isCaptain(),fixtures:fixtures.map(f=>({...f,can_report:refActive()&&f.home!==profile().team&&f.away!==profile().team})),players,referees:[{id:'demo-referee',user_id:'demo-referee',label:'داور نمونه',active:true}],assignments:[],eligibility:[],attendance:[],lineups:[],reports:[],appeals:[]});
-  const market=()=>({admin:isAdmin(),captain_team:isCaptain(),listings:[],managed_listings:[],requests:[],events:[],unread:0,published:true});
+  const contractPhase=new URLSearchParams(location.search).get('demoContractWindow');if(['before','after'].includes(contractPhase))write('contract-window-preview',contractPhase);
+  const contractSetup=()=>{const phase=read('contract-window-preview',null);return phase?{cutoff_at:'2026-12-27T20:30:00Z',market_open:phase==='after',processed:phase==='after'}:null};
+  const market=()=>({admin:isAdmin(),captain_team:isCaptain(),listings:contractSetup()?.market_open?[{player_id:players[1].id,seller:players[1].team,price:players[1].price,valid:true}]:[],managed_listings:[],requests:[],events:[],unread:0,published:true,initial_setup:contractSetup()});
   const account=()=>({admin:isAdmin(),linked:!isAdmin(),captain_team:isCaptain(),profile:profile(),fixtures,contracts:[],requests:[],teams});
   // Preview-only season core. Local synthetic records; never production-ready.
   const coreRecords=()=>read('core-records',{});
@@ -137,7 +139,7 @@
       case 'league_assistant_identity_v1':return user()?ok({label:isAdmin()?'مدیر نمونه':profile().name,role:isAdmin()?'مدیر':'بازیکن',team:isAdmin()?null:profile().team}):err('auth');
       case 'league_assistant_snapshot_v1':return user()?ok({authorized:true,state:getState(),revision:1,team:profile().team}):err('auth');
       case 'league_assistant_learning_v1':return ok({items:[]});
-      case 'league_contracts_view':return ok({admin:isAdmin(),history:[],offers:[],durations:[3,7,14],contracts:[]});
+      case 'league_contracts_view':return ok({admin:isAdmin(),history:[],offers:[],durations:[3,7,14],contracts:[],initial_setup:contractSetup(),...(contractSetup()?{season:getState().league.meta.seasonId,today:day(0)}:{})});
       case 'league_review_view':return ok({admin:isAdmin(),captain_team:isCaptain(),requests:[]});
       case 'league_stats_read': { const l=getState().league,sid=l.meta.seasonId;if(p.season_arg!==sid)return err('season unavailable');const teamId=n=>'synthetic-team-'+teams.indexOf(n);return ok({available:true,season:{id:sid,title:l.meta.seasonTitle,current:true,status:read('experience-status',l.meta.seasonStatus)},teams:squad.map(t=>({id:teamId(t.name),seasonId:sid,name:t.name,budget:null,initialBudget:null,initialPoints:null})),players:players.map(x=>({id:x.id,seasonId:sid,name:x.name,teamId:teamId(x.team),position:x.position,public:true})),fixtures:fixtures.map(f=>({...f,seasonId:sid,home:teamId(f.home),away:teamId(f.away),competition:'league',revision:0,official:f.status==='played'})),pointsRule:null,tieBreakers:[],cardsVisible:false,completeFixtureHistory:false,awardPositions:[],awards:[],honors:[],permissions:{manageAwards:false},asOf:new Date().toISOString()}); }
       case 'league_match_stats_public':{const f=fixtures.find(x=>x.id===p.fid);if(!f||f.status!=='played')return ok({});return ok({goals:[{team:'home',scorerLabel:'بازیکن نمونه ۱',assistStatus:'recorded',assistLabel:'بازیکن نمونه ۲'},{team:'home',scorerLabel:'بازیکن نمونه ۳',assistStatus:'none'},{team:'away',scorerLabel:'بازیکن نمونه ۴',assistStatus:'unknown'}],bestDefenderLabel:'بازیکن نمونه ۲',bestGoalkeeperLabel:'بازیکن نمونه ۳',bestPlayerLabel:'بازیکن نمونه ۱',...(isAdmin()?{cards:[{playerLabel:'بازیکن نمونه ۴',yellow:1,red:false}]}:{})})}
