@@ -777,7 +777,7 @@ html[data-theme=light] #newsPage .contract-deadline-poster{background:linear-gra
           <button class="soft-btn" data-page="admin">پنل مدیریت</button>
           <button class="soft-btn" data-page="settings">تنظیمات و نصب</button>
         </div>
-<script src="/vendor/supabase-2.121.0.js"></script><script>window.LEAGUE_CONFIG={"url":"https://tzcmwolpvoygelavuxwz.supabase.co","anonKey":"sb_publishable_hMB2y-crpSpao8340NlDTQ_XrzVu_0j"};</script><script src="/league-match-extra-stats.js?v=5-flexible-match-awards"></script><script src="/league-monthly-performance.js?v=1"></script><script src="/league-runtime.min.js?v=season2-market-contract-lock-1"></script><script src="/league-special-finals.js?v=1"></script><script>
+<script src="/vendor/supabase-2.121.0.js"></script><script>window.LEAGUE_CONFIG={"url":"https://tzcmwolpvoygelavuxwz.supabase.co","anonKey":"sb_publishable_hMB2y-crpSpao8340NlDTQ_XrzVu_0j"};</script><script src="/league-match-extra-stats.js?v=6-slot-minutes"></script><script src="/league-monthly-performance.js?v=1"></script><script src="/league-runtime.min.js?v=season2-prediction-slot-minutes-1"></script><script src="/league-special-finals.js?v=1"></script><script>
     const pages = {
       dashboard: {label:'داشبورد', el:'dashboardPage'},
       table: {label:'جدول لیگ', el:'tablePage'},
@@ -996,7 +996,7 @@ function bindQuickResults(){
   }
   const getCurrentScorers=()=>['home','away'].flatMap(side=>expandGoalRows([...host.querySelectorAll('[data-goal-rows="'+side+'"] [data-scorer-row]')].map(r=>({playerId:r.querySelector('select').value,count:r.querySelector('input').value})),Number(form.elements[side+'Score'].value)||0,side,choices[side]));
   const getDraftScorers=()=>['home','away'].flatMap(side=>{const out=[],used=new Set(),score=Number(form.elements[side+'Score'].value);if(form.elements[side+'Score'].value===''||!Number.isSafeInteger(score)||score<1||score>99)return out;for(const row of host.querySelectorAll('[data-goal-rows="'+side+'"] [data-scorer-row]')){const id=row.querySelector('select').value,count=Number(row.querySelector('input').value);if(!choices[side].has(id)||used.has(id)||!Number.isSafeInteger(count)||count<1||count>99)continue;used.add(id);const allowed=Math.min(count,score-out.length);for(let n=0;n<allowed;n++)out.push({playerId:id,side,name:choices[side].get(id)});}return out;});
-  const statsEditor=window.LeagueMatchExtraStats.mount(panel.querySelector('#quickExtraStats'),{getGoals:getDraftScorers,players:['home','away'].flatMap(side=>[...choices[side]].map(([id,name])=>({id,name,side,teamId:official?(side==='home'?official.match.home:official.match.away):m[side]}))),existing:originalStats,originalGoals,goalsComplete:()=>getCurrentScorers().length===Number(form.elements.homeScore.value)+Number(form.elements.awayScore.value)});
+  const statsEditor=window.LeagueMatchExtraStats.mount(panel.querySelector('#quickExtraStats'),{getGoals:getDraftScorers,players:['home','away'].flatMap(side=>[...choices[side]].map(([id,name])=>({id,name,side,teamId:official?(side==='home'?official.match.home:official.match.away):m[side]}))),existing:originalStats,originalGoals,slot:m.slot,goalsComplete:()=>getCurrentScorers().length===Number(form.elements.homeScore.value)+Number(form.elements.awayScore.value)});
   const syncAssists=()=>statsEditor.refresh();host.addEventListener('input',syncAssists);host.addEventListener('change',syncAssists);host.addEventListener('click',syncAssists);for(const field of [form.elements.homeScore,form.elements.awayScore]){field.addEventListener('input',syncAssists);field.addEventListener('change',syncAssists);}
   form.elements.unknown.checked=(m.status==='played'||m.status==='pending_review'||m.status==='in_progress')&&knownScorers.length<Number(m.homeScore||0)+Number(m.awayScore||0);
   panel.querySelector('[data-cancel-result]').onclick=()=>panel.remove();
@@ -1315,7 +1315,7 @@ function renderMarketPage(){
  marketBind(account);
  $('#marketStatus').textContent=marketMessage||(!marketAvailable?'مرکز معاملات در دسترس نیست؛ اتصال را بررسی کنید.':marketData.initial_setup?.market_open===false?'نقل‌وانتقالات از ساعت ۰۰:۰۰ پس از پایان مهلت قراردادهای یکشنبه ۶ دی آغاز می‌شود.':marketData.initial_setup?.market_open===true&&!marketData.initial_setup.processed?'مهلت قراردادها پایان یافته؛ فهرست فروش در حال تکمیل است.':'');
  if(!marketAvailable){tabs.innerHTML='';root.innerHTML='<div class="notice">فهرست معاملات قابل دریافت نیست.</div>';return}
- const items=[['list','بازار فروش']];if(ct||adm)items.push(['manage',adm?'مدیریت لیست‌های فروش':'لیست فروش من']);
+ const items=[['list','بازار فروش'],['clauses','بند فسخ قراردادها']];if(ct||adm)items.push(['manage',adm?'مدیریت لیست‌های فروش':'لیست فروش من']);
  if(ct){items.push(['mine','بازیکنان تیم من'],['inbox','دریافتی'],['sent','ارسالی'])}
  if(adm){items.push(['admin','تأیید مدیر'],['log','گزارش فعالیت‌ها'])}
  if(ct||adm)items.push(['events','اعلان‌ها']);
@@ -1323,8 +1323,11 @@ function renderMarketPage(){
  tabs.innerHTML=items.map(([id,label])=>'<button type="button" class="'+(marketTab===id?'selected':'')+'" data-market-tab="'+id+'">'+label+(id==='inbox'?' · '+toFaDigits(marketData.requests.filter(r=>r.seller===ct&&r.status==='seller_pending').length):id==='admin'?' · '+toFaDigits(marketData.requests.filter(r=>r.status==='admin_pending').length):id==='events'&&marketData.unread?' · '+toFaDigits(marketData.unread):'')+'</button>').join('');
  tabs.querySelectorAll('[data-market-tab]').forEach(b=>b.onclick=()=>{marketTab=b.dataset.marketTab;renderMarketPage()});
  if(marketTab==='list'){
-  const entries=marketSaleEntries();
+  const entries=marketData.listings.map(l=>league.players.find(p=>p.id===l.player_id)).filter(Boolean);
   root.innerHTML=entries.length?'<div class="market-list-grid">'+entries.map(p=>'<article class="market-request"><button class="league-table-link" type="button" data-market-profile="'+esc(p.id)+'">'+esc(p.name)+'</button><p class="muted">تیم '+esc(p.team)+'</p>'+marketPlayerControl(p)+(marketClause(p)?'<button type="button" class="soft-btn" data-market-contract="'+esc(p.id)+'">مشاهده قرارداد ←</button>':'')+'</article>').join('')+'</div>':'<div class="empty">بازیکنی در بازار فروش آنلاین ثبت نشده است.</div>';
+ }else if(marketTab==='clauses'){
+  const entries=(marketData.release_clauses||[]).map(l=>league.players.find(p=>p.id===l.player_id)).filter(Boolean);
+  root.innerHTML='<div class="notice">بازیکنان این بخش قرارداد و بند فسخ دارند؛ حضور در این بخش به معنی قرار داشتن در لیست فروش نیست.</div>'+(entries.length?'<div class="market-list-grid">'+entries.map(p=>'<article class="market-request"><button class="league-table-link" type="button" data-market-profile="'+esc(p.id)+'">'+esc(p.name)+'</button><p class="muted">تیم '+esc(p.team)+'</p>'+marketClauseControl(p)+'<button type="button" class="soft-btn" data-market-contract="'+esc(p.id)+'">مشاهده قرارداد ←</button></article>').join('')+'</div>':'<div class="empty">بند فسخ فعالی ثبت نشده است.</div>');
  }else if(marketTab==='manage'){
   const ls=marketData.managed_listings||[];const marked=marketSaleEntries().filter(p=>(adm||p.team===ct)&&!ls.some(l=>l.player_id===p.id)&&marketSaleMarked(p));root.innerHTML=ls.length?'<div class="market-list-grid">'+ls.map(l=>'<article class="market-request"><h4>'+esc(marketName(l.player_id))+'</h4><p class="muted">فروشنده '+esc(l.seller)+' · '+marketAmount(l.price)+'</p><p>'+ (l.valid?'فعال':'نیازمند بررسی قیمت یا پرونده')+'</p>'+marketRemovalControl(l.player_id,'خروج از لیست فروش')+'</article>').join('')+'</div>':(marked.length?'':'<div class="empty">لیست فروش فعالی ندارید.</div>');if(marked.length)root.innerHTML+='<div class="market-list-grid">'+marked.map(p=>'<article class="market-request"><button class="league-table-link" type="button" data-market-profile="'+esc(p.id)+'">'+esc(p.name)+'</button>'+marketPlayerControl(p)+'</article>').join('')+'</div>';
  }else if(marketTab==='mine'){

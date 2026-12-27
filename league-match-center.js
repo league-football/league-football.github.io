@@ -23,7 +23,7 @@ function detail(fixtures,seasonId,id){
   // Match lineup prediction is derived by the public server from complete
   // official actual participation, not private lineups or inferred starters.
   const source=m.status==='scheduled'&&m.publicPregamePrediction?.generated===true&&m.publicPregamePrediction?.publishPlayers===true&&m.publicPregamePrediction?.source==='official-complete-participation'&&m.publicPregamePrediction?.basisMatches===3?m.publicPregamePrediction:{};
-  const pregameLineups=list(source.teams).filter(t=>t&&['home','away'].includes(t.team)).map(t=>({team:t.team,players:list(t.players).filter(p=>p&&typeof p.name==='string'&&p.name.trim()&&['gk','def','mid','att'].includes(p.position)).map(p=>({name:p.name.trim(),position:p.position}))}));
+  const pregameLineups=list(source.teams).filter(t=>t&&['home','away'].includes(t.team)).map(t=>({team:t.team,expectedCount:Number.isSafeInteger(t.expectedCount)&&t.expectedCount>0&&t.expectedCount<=30?t.expectedCount:null,players:list(t.players).filter(p=>p&&typeof p.name==='string'&&p.name.trim()&&['gk','def','mid','att'].includes(p.position)).map(p=>({name:p.name.trim(),position:p.position}))}));
   const share=m.publicDetails&&m.publicDetails.approved===true&&isOfficial?m.publicDetails:{};
   const namedGoals=list(share.goals).filter(g=>g&&['home','away'].includes(g.team)).map(g=>({team:g.team,scorerLabel:typeof g.scorerLabel==='string'?g.scorerLabel:null,ownGoal:g.ownGoal===true,minute:Number.isSafeInteger(g.minute)&&g.minute>=0?g.minute:null}));
   return {id:m.id,seasonId:m.seasonId,home:String(m.home||''),away:String(m.away||''),date:m.date??null,slot:m.slot??null,competition:m.competition??null,status:m.status,revision:m.revision??0,
@@ -60,14 +60,15 @@ function render(container,data){
  else if(data.refereeLabel)create('p','داور: '+data.refereeLabel);
  if(data.status==='scheduled'){
   const block=create('div','');block.className='rule-item';create('h3','ترکیب احتمالی',block);
-  create('small','پیش‌بینی فقط بر اساس حضور ثبت‌شده در سه بازی رسمی اخیر؛ ترکیب اصلی قطعی نیست و ممکن است تغییر کند.',block).className='match-detail-secondary';
+  create('small','بر اساس حضور ثبت‌شده در حداقل دو بازی از سه بازی رسمی اخیر و پست‌های پرتکرار؛ ترکیب قطعی نیست.',block).className='match-detail-secondary';
   const formations=create('div','',block);formations.className='pregame-formation-grid';
   if(formations.style){formations.style.display='grid';formations.style.gap='12px';formations.style.gridTemplateColumns='repeat(auto-fit,minmax(min(100%,300px),1fr))';}
   const groups=[['att','خط حمله'],['mid','خط میانی'],['def','خط دفاع'],['gk','دروازه‌بان']];
   for(const [team,name] of [['home',data.home],['away',data.away]]){
    const side=create('div','',formations);side.className='pregame-formation-side';if(side.style)side.style.minWidth='0';
    create('h4',name,side);
-   const players=list(data.pregameLineups).find(t=>t.team===team)?.players||[];
+   const predicted=list(data.pregameLineups).find(t=>t.team===team),players=predicted?.players||[];
+   if(predicted?.expectedCount&&players.length<predicted.expectedCount)create('small',faDigits(players.length)+' از '+faDigits(predicted.expectedCount)+' نفر با سابقه کافی؛ ترکیب ناقص است.',side).className='match-detail-secondary';
    const pitch=create('div','',side);pitch.className='pro-pitch pregame-formation-pitch';
    if(!players.length){const empty=create('div','',pitch);empty.className='pro-pitch-line';create('p','هنوز اعلام نشده',empty);continue;}
    for(const [key,label] of groups){
