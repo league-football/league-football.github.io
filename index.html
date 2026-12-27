@@ -1335,7 +1335,7 @@ function renderMarketPage(){
   root.innerHTML=(marketTab==='admin'?'<div class="notice">انتقال فقط بعد از رضایت بازیکن و تأیید کاپیتان فروشنده، با کنترل دوباره بودجه انجام می‌شود.</div>':'')+(rs.length?'<div class="market-list-grid">'+rs.map(r=>marketRequestCard(r,marketTab)).join('')+'</div>':'<div class="empty">هنوز درخواستی ثبت نشده است.</div>');
  }else{
   const log=marketData.events||[];
-  root.innerHTML='<div class="market-action-row"><span class="muted">آخرین ۲۰۰ فعالیت · زمان ایران</span>'+marketButton('read',null,null,'علامت‌گذاری اعلان‌ها به‌عنوان خوانده‌شده')+'</div>'+(log.length?log.map(e=>'<article class="market-log"><strong>'+esc(marketEventLabels[e.event]||e.event)+'</strong><p>'+esc(e.actor_role==='admin'?'مدیر لیگ':e.actor_team?'کاپیتان '+e.actor_team:'کاپیتان')+' · '+esc(marketName(e.player_id))+(e.buyer?' · خریدار '+esc(e.buyer):'')+(e.seller?' · فروشنده '+esc(e.seller):'')+'</p><small>'+esc(marketDate(e.created_at))+'</small></article>').join(''):'<div class="empty">هنوز اعلانی وجود ندارد.</div>');
+  root.innerHTML='<div class="market-action-row"><span class="muted">آخرین ۲۰۰ فعالیت · زمان ایران</span>'+marketButton('read',null,null,'علامت‌گذاری اعلان‌ها به‌عنوان خوانده‌شده')+'</div>'+(log.length?log.map(e=>'<article class="market-log"><strong>'+esc(marketEventLabels[e.event]||e.event)+'</strong><p>'+esc(e.actor_role==='system'?'سامانه لیگ':e.actor_role==='admin'?'مدیر لیگ':e.actor_team?'کاپیتان '+e.actor_team:'کاپیتان')+' · '+esc(marketName(e.player_id))+(e.buyer?' · خریدار '+esc(e.buyer):'')+(e.seller?' · فروشنده '+esc(e.seller):'')+'</p><small>'+esc(marketDate(e.created_at))+'</small></article>').join(''):'<div class="empty">هنوز اعلانی وجود ندارد.</div>');
  }
  marketBind(root);renderMarketNav();
 }
