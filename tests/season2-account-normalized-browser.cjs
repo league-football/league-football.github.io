@@ -32,7 +32,7 @@ const mime={'.html':'text/html; charset=utf-8','.js':'application/javascript','.
  for(const width of [390,1440])for(const user of ['player','referee','admin']){
   calls=[];const ctx=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block'}),page=await ctx.newPage();const errors=[];
   page.on('pageerror',e=>errors.push(String(e.message)));await page.exposeFunction('__testRPC',(name,p)=>server(user,name,p));
-  await page.route('**/*',async r=>{const u=new URL(r.request().url());if(u.hostname==='cdn.jsdelivr.net')return r.fulfill({body:sdk,contentType:'application/javascript'});if(u.origin!==origin)return r.abort();const f=path.resolve(root,u.pathname.slice(1)+(u.pathname.endsWith('/')?'index.html':''));if(!f.startsWith(root+path.sep))return r.abort();if(fs.existsSync(f)&&fs.statSync(f).isFile())return r.fulfill({body:fs.readFileSync(f),contentType:mime[path.extname(f)]||'application/octet-stream'});return r.abort();});
+  await page.route('**/*',async r=>{const u=new URL(r.request().url());if(u.hostname==='cdn.jsdelivr.net'||(u.origin===origin&&/^\/vendor\/supabase-[0-9.]+\.js$/.test(u.pathname)))return r.fulfill({body:sdk,contentType:'application/javascript'});if(u.origin!==origin)return r.abort();const f=path.resolve(root,u.pathname.slice(1)+(u.pathname.endsWith('/')?'index.html':''));if(!f.startsWith(root+path.sep))return r.abort();if(fs.existsSync(f)&&fs.statSync(f).isFile())return r.fulfill({body:fs.readFileSync(f),contentType:mime[path.extname(f)]||'application/octet-stream'});return r.abort();});
   await page.goto(origin+'/account/?'+user);await page.locator('[data-role='+user+']').click();
   if(user!=='admin'){
    const folds=page.locator('details.role-fold');assert.ok(await folds.count()>=2);

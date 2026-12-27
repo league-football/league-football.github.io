@@ -41,7 +41,7 @@ const mime={'.html':'text/html; charset=utf-8','.js':'application/javascript','.
   const ctx=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block'}),page=await ctx.newPage();const errors=[];
   page.on('pageerror',e=>errors.push(String(e.message)));
   await page.exposeFunction('__testRPC',(name,p)=>server(user,name,p));
-  await page.route('**/*',async r=>{const u=new URL(r.request().url());if(u.hostname==='cdn.jsdelivr.net')return r.fulfill({body:mock,contentType:'application/javascript'});
+  await page.route('**/*',async r=>{const u=new URL(r.request().url());if(u.hostname==='cdn.jsdelivr.net'||(u.origin===origin&&/^\/vendor\/supabase-[0-9.]+\.js$/.test(u.pathname)))return r.fulfill({body:mock,contentType:'application/javascript'});
    if(u.origin!==origin)return r.abort();
    const f=path.resolve(root,u.pathname.slice(1)+(u.pathname.endsWith('/')?'index.html':''));
    if(!f.startsWith(root+path.sep))return r.abort();
