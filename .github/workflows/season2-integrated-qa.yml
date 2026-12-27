@@ -26,6 +26,7 @@ jobs:
           node tests/pregame-referee-sql-pglite.mjs
           node tests/pregame-prediction-pglite.mjs
           node tests/season2-manager-result-pglite.mjs
+          node tests/season2-contract-cutover-pglite.mjs
   native-concurrency:
     runs-on: ubuntu-latest
     services:

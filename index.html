@@ -777,7 +777,7 @@ html[data-theme=light] #newsPage .contract-deadline-poster{background:linear-gra
           <button class="soft-btn" data-page="admin">پنل مدیریت</button>
           <button class="soft-btn" data-page="settings">تنظیمات و نصب</button>
         </div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>window.LEAGUE_CONFIG={"url":"https://tzcmwolpvoygelavuxwz.supabase.co","anonKey":"sb_publishable_hMB2y-crpSpao8340NlDTQ_XrzVu_0j"};</script><script src="/league-match-extra-stats.js?v=5-flexible-match-awards"></script><script src="/league-monthly-performance.js?v=1"></script><script src="/league-runtime.min.js?v=season2-localized-match-detail-1"></script><script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>window.LEAGUE_CONFIG={"url":"https://tzcmwolpvoygelavuxwz.supabase.co","anonKey":"sb_publishable_hMB2y-crpSpao8340NlDTQ_XrzVu_0j"};</script><script src="/league-match-extra-stats.js?v=5-flexible-match-awards"></script><script src="/league-monthly-performance.js?v=1"></script><script src="/league-runtime.min.js?v=season2-initial-contract-window-1"></script><script>
     const pages = {
       dashboard: {label:'داشبورد', el:'dashboardPage'},
       table: {label:'جدول لیگ', el:'tablePage'},
@@ -1251,7 +1251,8 @@ function marketSaleBlock(p){const base=state?.league?.players?.find(x=>x.id===p.
 function marketClause(p){return (marketData.release_clauses||[]).find(x=>x.player_id===p?.id)}
 function marketSaleEntries(){if(!marketAvailable)return [];const ids=new Set(marketData.listings.map(l=>l.player_id));return [...marketData.listings.map(l=>league.players.find(p=>p.id===l.player_id)).filter(Boolean),...league.players.filter(p=>!ids.has(p.id)&&(marketSaleMarked(p)||!!marketClause(p)))]}
 function marketSaleNotice(p){const reason=marketSaleBlock(p);return '<span class="market-sale-tag">در وضعیت فروش · '+esc(p.priceText||'قیمت ثبت نشده')+'</span><p class="muted">'+esc(reason||'وضعیت فروش ثبت شده؛ برای استعلام، ثبت آنلاین لازم است.')+'</p>'}
-function marketButton(action,pid,rid,label,primary=false,disabled=false){return '<button type="button" class="'+(primary?'primary-action':'soft-btn')+'" data-market-action="'+esc(action)+'" data-market-player="'+esc(pid||'')+'" data-market-request="'+esc(rid||'')+'" '+(disabled?'disabled':'')+'>'+esc(label)+'</button>'}
+function marketSetupBlocked(action){return marketData.initial_setup?.market_open===false&&['list','inquire','activate_clause','accept','approve'].includes(action)}
+function marketButton(action,pid,rid,label,primary=false,disabled=false){disabled=disabled||marketSetupBlocked(action);return '<button type="button" class="'+(primary?'primary-action':'soft-btn')+'" data-market-action="'+esc(action)+'" data-market-player="'+esc(pid||'')+'" data-market-request="'+esc(rid||'')+'" '+(disabled?'disabled':'')+'>'+esc(label)+'</button>'}
 function marketPlayerControl(p){
  if(!marketAvailable)return '';
  const l=marketListing(p),ct=marketCaptain(),adm=marketAdmin(),stale=(marketData.managed_listings||[]).find(x=>x.player_id===p.id&&!x.valid);
@@ -1307,7 +1308,7 @@ function renderMarketPage(){
  $('#marketRefresh').onclick=async()=>{if(busy||marketRefreshing)return;marketRefreshing=true;try{await fetchState();marketMessage=marketAvailable?'اطلاعات تازه شد.':'مرکز معاملات در دسترس نیست.';renderAll();renderMarketPage()}catch(e){marketMessage='دریافت اطلاعات جدید انجام نشد.';renderMarketPage()}finally{marketRefreshing=false}};
  account.innerHTML='<div class="market-account-strip"><div><b>'+esc(ct?'کاپیتان تیم '+ct+(adm?' · مدیر لیگ':''):adm?'مدیر لیگ':'بازدیدکننده')+'</b><small>'+esc(ct||adm?'فقط پیام‌های سیستمی؛ بدون چت آزاد':'برای ارسال استعلام با حساب کاپیتان وارد شوید.')+'</small></div>'+(!ct&&!adm?'<button class="soft-btn" type="button" data-market-login>ورود به حساب</button>':'<button class="soft-btn" type="button" data-market-login>حساب کاربری</button>')+'</div>';
  marketBind(account);
- $('#marketStatus').textContent=marketMessage||(!marketAvailable?'مرکز معاملات در دسترس نیست؛ اتصال را بررسی کنید.':'');
+ $('#marketStatus').textContent=marketMessage||(!marketAvailable?'مرکز معاملات در دسترس نیست؛ اتصال را بررسی کنید.':marketData.initial_setup?.market_open===false?'نقل‌وانتقالات از ساعت ۰۰:۰۰ پس از پایان مهلت قراردادهای یکشنبه ۶ دی آغاز می‌شود.':marketData.initial_setup?.market_open===true&&!marketData.initial_setup.processed?'مهلت قراردادها پایان یافته؛ فهرست فروش در حال تکمیل است.':'');
  if(!marketAvailable){tabs.innerHTML='';root.innerHTML='<div class="notice">فهرست معاملات قابل دریافت نیست.</div>';return}
  const items=[['list','بازار فروش']];if(ct||adm)items.push(['manage',adm?'مدیریت لیست‌های فروش':'لیست فروش من']);
  if(ct){items.push(['mine','بازیکنان تیم من'],['inbox','دریافتی'],['sent','ارسالی'])}
@@ -1337,6 +1338,7 @@ async function marketDo(action,pid,rid,button){
  if(busy||passwordSetup)return;
  try{connectionGuard('market')}catch(e){marketMessage=e.message;if(location.hash.startsWith('#market'))$('#marketStatus').textContent=marketMessage;else alert(marketMessage);return}
  if(!marketAvailable)return;
+ if(marketSetupBlocked(action)){alert('مهلت نقل‌وانتقالات هنوز آغاز نشده است.');return}
  const p=league.players.find(x=>x.id===pid),r=marketData.requests.find(x=>x.id===rid);const useQuote=['list','inquire'].includes(action)&&marketData.performance_value_active===true;if(useQuote&&(!p?.performancePriceActive||!Number.isInteger(p.price)||!p.priceRevision)){alert('ارزش رسمی بازیکن هنوز تأیید نشده است. صفحه را تازه‌سازی کنید.');return}const quote=useQuote?{season_arg:league.meta.seasonId,tier_arg:p.price,revision_arg:p.priceRevision}:null;
  let successor=null;if(action==='list'&&marketIsCaptain(p)){if(marketCaptain()!==p.team){alert('فقط حساب کاپیتان همین تیم می‌تواند جانشین را انتخاب کند.');return}successor=await marketChooseSuccessor(p);if(!successor)return;if(busy||passwordSetup)return}
  const questions={list:'این بازیکن با قیمت ثبت‌شده در پرونده به لیست فروش اضافه شود؟',unlist:'از لیست فروش حذف شود؟ تمام استعلام‌های فعال این بازیکن لغو می‌شوند.',inquire:'استعلام خرید با قیمت فعلی برای کاپیتان فروشنده ارسال شود؟',accept:'با فروش این بازیکن موافق هستید؟',reject:'استعلام رد شود؟',cancel:'استعلام خرید لغو شود؟',admin_reject:'درخواست انتقال رد شود؟',approve:'آیا رضایت خود بازیکن را گرفته‌اید؟ با تأیید نهایی، بودجه‌ها و تیم بازیکن فوراً تغییر خواهند کرد.'};
