@@ -97,10 +97,10 @@ $function$
 ;
 REVOKE ALL ON FUNCTION league_seasons.match_prediction_v2(text,text) FROM public,anon,authenticated;
 CREATE OR REPLACE FUNCTION public.league_special_final_prediction_v1(kind_arg text)
- RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'pg_catalog' AS $
+ RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'pg_catalog' AS $special$
  SELECT CASE WHEN kind_arg IN ('cup-final','supercup')
  THEN league_seasons.match_prediction_v2('1405-2','special-'||kind_arg) ELSE NULL END;
-$;
+$special$;
 REVOKE ALL ON FUNCTION public.league_special_final_prediction_v1(text) FROM public,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.league_special_final_prediction_v1(text) TO anon,authenticated;
 COMMIT;

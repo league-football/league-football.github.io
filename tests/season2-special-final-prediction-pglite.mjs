@@ -32,4 +32,20 @@ const resolved=await special(specialPrefix.replace("'A','B','scheduled',null::te
 assert.equal(resolved.teams.length,2);assert.ok(resolved.teams.every(t=>t.players.length===4));
 const hidden=await special(specialPrefix.replace('"publishPlayers":true','"publishPlayers":false'),'special-cup-final');assert.equal(hidden,null);
 assert.equal(await special(specialPrefix,'special-unknown'),null);
-await db.close();console.log('PASS fixed four starters regardless of total attendance, observed goalkeeper, role coverage, eligibility, partial evidence and privacy');
+await db.exec(`
+create role anon; create role authenticated;
+create schema league_seasons; create schema league_private;
+create table league_seasons.match_v2(season_id text,fixture_id text,match_date date,slot int,home_team_id text,away_team_id text,status text,home_score int,away_score int);
+create table league_seasons.special_final_v1(season_id text,kind text,match_date date,slot int,home_team_id text,away_team_id text,status text,winner_team_id text);
+create table league_seasons.current_pointer(singleton bool,season_id text);
+create table league_seasons.season_registry(season_id text,status text);
+create table league_private.snapshot(id int,state jsonb);
+create table league_seasons.match_report_v2(season_id text,fixture_id text,report_revision int,status text,home_score int,away_score int,match_stats jsonb);
+create table league_seasons.season_roster(season_id text,player_id text,team_id text);
+create table league_seasons.match_eligibility_v2(season_id text,fixture_id text,team_id text,player_id text,eligible bool);
+`);
+await db.exec(sql);
+await db.exec('set role anon');
+assert.equal((await db.query("select public.league_special_final_prediction_v1('unknown') as result")).rows[0].result,null);
+await assert.rejects(db.query("select league_seasons.match_prediction_v2('s','target')"));
+await db.exec('reset role');await db.close();console.log('PASS fixed four starters regardless of total attendance, observed goalkeeper, role coverage, eligibility, partial evidence and privacy');
