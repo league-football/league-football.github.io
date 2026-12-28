@@ -42,13 +42,13 @@ const CONFIG={"url":"https://tzcmwolpvoygelavuxwz.supabase.co","anonKey":"sb_pub
  function reviewQueueMarkup(data,players){
  const pending=players.filter(p=>p.status==='pending_verification');
  return '<section class="reviewQueue"><h3>درخواست‌های اتصال در انتظار بررسی <span class="tag">'+fa(pending.length)+'</span></h3>'+
- '<p class="muted">هر درخواست فقط یک تأیید نهایی نیاز دارد. مدیر صادرکننده دعوت و صاحب حساب نمی‌توانند همان درخواست را نهایی کنند.</p>'+
- (!data.reviewer_configured?'<div class="reviewNotice"><strong>تأیید نهایی در دسترس نیست</strong><p>هیچ تأییدکننده مستقلی فعال نیست. درخواست‌ها محفوظ می‌مانند.</p></div>':'')+
+ '<p class="muted">هر درخواست فقط یک تأیید نهایی نیاز دارد. مدیر صادرکننده دعوت یا مدیر واجد شرایط دیگر می‌تواند درخواست را نهایی کند؛ صاحب حساب نمی‌تواند درخواست خودش را تأیید کند.</p>'+
+ (!data.reviewer_configured?'<div class="reviewNotice"><strong>تأیید نهایی در دسترس نیست</strong><p>هیچ مدیر واجد شرایط فعالی برای تأیید وجود ندارد. درخواست‌ها محفوظ می‌مانند.</p></div>':'')+
  (pending.length?pending.map(p=>'<article class="reviewRow"><h4>'+esc(p.name)+' — '+esc(p.team)+'</h4><p>نوع حساب: '+(p.account_kind==='existing'?'حساب قبلی':p.account_kind==='new'?'حساب جدید':'ثبت‌نام')+'</p>'+
  '<span class="tag">پرونده هنوز متصل نشده</span>'+
- (p.own_pending?'<p>درخواست خود شماست. مدیر دیگر باید مالکیت پرونده را تأیید کند. نیازی به ثبت‌نام دوباره نیست.</p>':p.can_finalize?'<p>این درخواست با یک تأیید نهایی از حساب شما تکمیل می‌شود.</p>':p.can_precheck?'<p>شما صادرکننده دعوت هستید. مدیر دیگر باید یک بار تأیید نهایی کند؛ بررسی اولیه به‌تنهایی حساب را فعال نمی‌کند.</p>':'<p>این حساب مجاز به نهایی کردن این درخواست نیست. مدیر واجد شرایط می‌تواند آن را با یک تأیید نهایی تکمیل کند.</p>')+
+ (p.own_pending?'<p>درخواست خود شماست. مدیر دیگر باید مالکیت پرونده را تأیید کند. نیازی به ثبت‌نام دوباره نیست.</p>':p.can_finalize?'<p>این درخواست با یک تأیید نهایی از حساب شما تکمیل می‌شود.</p>':p.can_precheck?'<p>بررسی اولیه به‌تنهایی حساب را فعال نمی‌کند؛ یک مدیر واجد شرایط باید تأیید نهایی کند.</p>':'<p>این حساب مجاز به نهایی کردن این درخواست نیست. مدیر واجد شرایط می‌تواند آن را با یک تأیید نهایی تکمیل کند.</p>')+
  (p.manager_reviewed?'<p class="muted">بررسی اولیه قبلی ثبت شده، اما تأیید نهایی انجام نشده است.</p>':'')+
- (p.can_finalize&&!p.own_pending?'<form data-finalize="'+esc(p.id)+'"><label class="checkline"><input type="checkbox" name="consent" required> هویت، مالکیت حساب و رضایت بازیکن را مستقل از صادرکننده بررسی کردم.</label><button>تأیید نهایی و اتصال پرونده</button></form>':'')+'</article>').join(''):'<p>درخواست منتظر بررسی وجود ندارد.</p>')+'</section>';
+ (p.can_finalize&&!p.own_pending?'<form data-finalize="'+esc(p.id)+'"><label class="checkline"><input type="checkbox" name="consent" required> هویت واقعی بازیکن، مالکیت حساب و رضایت بازیکن را بررسی و تأیید کردم.</label><button>تأیید نهایی و اتصال پرونده</button></form>':'')+'</article>').join(''):'<p>درخواست منتظر بررسی وجود ندارد.</p>')+'</section>';
 }
 
  async function enrollmentPanel(){
@@ -297,4 +297,3 @@ const CONFIG={"url":"https://tzcmwolpvoygelavuxwz.supabase.co","anonKey":"sb_pub
  api.auth.onAuthStateChange((event,s)=>{if(event==='SIGNED_OUT'){login();return}if(event==='SIGNED_IN'&&activeUser&&s?.user?.id!==activeUser){epoch++;activeUser=null;me=null;root.textContent='در حال بررسی حساب جدید…';setTimeout(()=>refresh().catch(e=>{root.textContent='ارتباط با بخش حساب برقرار نشد.';message(errorMessage(e),true)}),0)}});
  refresh().catch(e=>{root.textContent='ارتباط با بخش حساب برقرار نشد.';message(errorMessage(e),true)});
 })();
-

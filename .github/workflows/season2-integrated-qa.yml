@@ -34,6 +34,7 @@ jobs:
           node tests/season2-contract-team-extension-pglite.mjs
           node tests/special-finals-pglite.mjs
           node tests/season2-special-final-editor-pglite.mjs
+          node tests/season2-single-manager-approval-pglite.mjs
           node tests/season2-unsigned-market-protection-pglite.mjs
           CONTRACT_LATE=1 node tests/season2-contract-policy-pglite.mjs
   native-concurrency:
