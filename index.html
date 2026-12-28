@@ -777,7 +777,7 @@ html[data-theme=light] #newsPage .contract-deadline-poster{background:linear-gra
           <button class="soft-btn" data-page="admin">پنل مدیریت</button>
           <button class="soft-btn" data-page="settings">تنظیمات و نصب</button>
         </div>
-<script src="/vendor/supabase-2.121.0.js"></script><script>window.LEAGUE_CONFIG={"url":"https://tzcmwolpvoygelavuxwz.supabase.co","anonKey":"sb_publishable_hMB2y-crpSpao8340NlDTQ_XrzVu_0j"};</script><script src="/league-match-extra-stats.js?v=6-slot-minutes"></script><script src="/league-monthly-performance.js?v=1"></script><script src="/league-runtime.min.js?v=season2-prediction-slot-minutes-1"></script><script src="/league-special-finals.js?v=2-details"></script><script>
+<script src="/vendor/supabase-2.121.0.js"></script><script>window.LEAGUE_CONFIG={"url":"https://tzcmwolpvoygelavuxwz.supabase.co","anonKey":"sb_publishable_hMB2y-crpSpao8340NlDTQ_XrzVu_0j"};</script><script src="/league-match-extra-stats.js?v=6-slot-minutes"></script><script src="/league-monthly-performance.js?v=1"></script><script src="/league-runtime.min.js?v=season2-prediction-slot-minutes-1"></script><script src="/league-special-finals.js?v=3-editor"></script><script>
     const pages = {
       dashboard: {label:'داشبورد', el:'dashboardPage'},
       table: {label:'جدول لیگ', el:'tablePage'},
@@ -931,7 +931,7 @@ function scorerSummary(m){const entries=scorerEntries(m);if(!entries.length)retu
 async function openCupBracket(){const host=$('#cupBracketContent');host.textContent='در حال دریافت جام رسمی…';try{const sid=String(league.meta.seasonId||'1405');const core=await client.rpc('league_season_core_view',{id_arg:sid});if(core.error||core.data?.revision==null){host.textContent='جام‌های تاریخی در بخش آمار و آرشیو موجود است.';return}const ui=await loadSeasonModule('LeagueMatchOpsUI','/league-match-ops-ui.js?v=3-auto-referee');if(location.hash==='#cup')ui.mountCup(host,{client,seasonId:sid,teams:core.data.teams||[],manager:false})}catch{host.textContent='اطلاعات رسمی جام در دسترس نیست.'}}
 async function openMatchCenter(){
  const host=$('#matchCenterContent'),route=window.LeagueMatchCenter.route(location.hash);if(!route){window.LeagueMatchCenter.render(host,null);return}
- if(window.LeagueSpecialFinals?.specialKind(route)){await window.LeagueSpecialFinals.openDetail(host,route,client&&!connectionOffline()?client:null);return;}
+ if(window.LeagueSpecialFinals?.specialKind(route)){await window.LeagueSpecialFinals.openDetail(host,route,client&&!connectionOffline()?client:null,admin&&!passwordSetup,async()=>{await fetchState();renderAll()});return;}
  const selected=location.hash;host.textContent='در حال دریافت اطلاعات مسابقه…';
  const current=String(league.meta.seasonId||'1405');let rows=[];
  const getList=()=>client.rpc('league_match_v2_list',{sid:route.seasonId});

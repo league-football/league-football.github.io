@@ -33,6 +33,7 @@ jobs:
           node tests/season2-contract-cutover-pglite.mjs
           node tests/season2-contract-team-extension-pglite.mjs
           node tests/special-finals-pglite.mjs
+          node tests/season2-special-final-editor-pglite.mjs
           node tests/season2-unsigned-market-protection-pglite.mjs
           CONTRACT_LATE=1 node tests/season2-contract-policy-pglite.mjs
   native-concurrency:
@@ -81,6 +82,7 @@ jobs:
       - run: python3 tests/build-league-preview.py
       - run: node tests/season2-sdk-local-browser.cjs
       - run: node tests/special-finals-browser.cjs
+      - run: node tests/season2-special-final-editor-browser.cjs
       - run: node tests/special-event-news-browser.cjs
       - run: node tests/season2-unsigned-market-protection-browser.cjs
       - run: node tests/prediction-variable-browser.cjs
