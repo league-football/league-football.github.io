@@ -19,7 +19,7 @@ const scored=p.locator('#lnResultsList [data-special="cup-final"]');await scored
 for(const theme of ['light','dark']){
  await p.evaluate(t=>document.documentElement.dataset.theme=t,theme);
  const result=await scored.evaluate(el=>{const a=el.querySelector('.tfk-special-main-score'),b=el.querySelector('.tfk-special-penalties'),ap=a.getBoundingClientRect(),bp=b.getBoundingClientRect();return {main:a.textContent,pen:b.textContent,below:bp.top>=ap.bottom-1,small:parseFloat(getComputedStyle(b).fontSize)<parseFloat(getComputedStyle(a).fontSize),readable:getComputedStyle(b).color===getComputedStyle(a).color,overflow:document.documentElement.scrollWidth>innerWidth+3}});
- assert.ok(result.below&&result.small&&result.readable&&!result.overflow);assert.ok(result.pen.includes('۴ – ۳'));
+ assert.ok(result.below&&result.small&&result.readable&&!result.overflow,JSON.stringify({width,theme,result}));assert.ok(result.pen.includes('۴ – ۳'));
 }
 
 
