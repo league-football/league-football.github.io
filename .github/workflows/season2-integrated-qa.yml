@@ -27,6 +27,7 @@ jobs:
           node tests/pregame-prediction-pglite.mjs
           node tests/season2-prediction-variable-pglite.mjs
           node tests/season2-prediction-four-pglite.mjs
+          node tests/season2-special-final-prediction-pglite.mjs
           node tests/season2-match-slot-minutes-pg.mjs
           node tests/season2-manager-result-pglite.mjs
           node tests/season2-contract-cutover-pglite.mjs
