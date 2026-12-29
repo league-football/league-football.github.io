@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict';
+import {PGlite} from '@electric-sql/pglite';
+import {readFile} from 'node:fs/promises';
+const db=new PGlite();
+await db.exec(`
+create role anon;create role authenticated;create schema league_seasons;create schema league_private;create schema league_player_v1;
+grant usage on schema league_seasons to anon,authenticated;
+create table league_seasons.special_final_v1(season_id text,kind text,match_date date,slot int,home_team_id text,away_team_id text,status text,home_score int,away_score int,home_penalties int,away_penalties int,winner_team_id text,editor_roster jsonb,primary key(season_id,kind));
+create table league_seasons.season_teams(season_id text,team_id text,name text);
+insert into league_seasons.season_teams select s,t,t from unnest(array['1405-2','1405-3']) s cross join unnest(array['A','B','C']) t;
+create table league_seasons.season_roster(season_id text,player_id text,team_id text);
+insert into league_seasons.season_roster select s,p,t from unnest(array['1405-2','1405-3']) s cross join (values('a','A'),('b','B'),('c','C'),('d','B')) v(p,t);
+create table league_private.snapshot(id int,state jsonb);
+insert into league_private.snapshot values(1,'{"publishPlayers":true,"league":{"players":[{"id":"a","name":"Alice","status":"فعال"},{"id":"b","name":"Bob","status":"فعال"},{"id":"c","name":"Carol","status":"فعال"},{"id":"d","name":"Dave","status":"فعال"}]}}');
+create table league_player_v1.bindings(uid uuid,player_id text);
+insert into league_player_v1.bindings values('00000000-0000-0000-0000-000000000001','b'),('00000000-0000-0000-0000-000000000002','c');
+create function league_player_v1.active_uid() returns uuid language sql as $$select nullif(current_setting('app.actor',true),'')::uuid$$;
+create function league_player_v1.run(op text,args jsonb) returns jsonb language sql as $$select case when op='view' then jsonb_build_object('linked',exists(select 1 from league_player_v1.bindings where uid=league_player_v1.active_uid()),'profile',jsonb_build_object('cups','۱')) else '{"unchanged":true}'::jsonb end$$;
+create function league_seasons.core_view(id_arg text,private_arg boolean) returns jsonb language sql as $$select jsonb_build_object('current',coalesce(id_arg,'1405-2')='1405-2','id',coalesce(id_arg,'1405-2'))$$;
+grant execute on function league_seasons.core_view(text,boolean) to anon,authenticated;
+create function public.league_season_core_view(id_arg text default null) returns jsonb language sql stable as $$select league_seasons.core_view(id_arg,false)$$;
+create function public.league_player_account_v1(op text,args jsonb default '{}') returns jsonb language sql security definer as $$select league_player_v1.run(op,args)$$;
+revoke all on function public.league_player_account_v1(text,jsonb) from public,anon;
+grant execute on function public.league_player_account_v1(text,jsonb) to authenticated;
+insert into league_seasons.special_final_v1 values
+('1405-2','cup-final','2026-12-28',3,'A','B','approved',0,0,1,3,'B','[{"id":"a","team":"home"},{"id":"b","team":"away"},{"id":"d","team":"away"}]'),
+('1405-2','supercup','2026-12-28',4,null,'C','approved',1,2,null,null,'C','[{"id":"b","team":"home"},{"id":"d","team":"home"},{"id":"c","team":"away"}]'),
+('1405-3','cup-final','2027-01-20',3,'A','B','scheduled',null,null,null,null,null,null);
+`);
+const migration=await readFile(new URL('../migrations/20261229_special_final_trophies.sql',import.meta.url),'utf8');
+await db.exec(migration);
+const q=async(sql)=>(await db.query(sql)).rows[0].x;
+const get=()=>q("select public.league_season_core_view(null)->'specialHonors' x");
+await db.exec('set role anon');
+let awards=await get();assert.equal(awards.length,2);assert.deepEqual(awards.find(h=>h.kind==='cup-final').playerIds,['b','d']);assert.deepEqual(awards.find(h=>h.kind==='supercup').playerIds,['c']);
+await assert.rejects(q('select league_seasons.special_trophy_rows_v1() x'));
+await assert.rejects(q("select public.league_player_account_v1('view') x"));
+await db.exec("reset role; update league_private.snapshot set state=jsonb_set(state,'{publishPlayers}','false'); set role anon");
+assert.ok((await get()).every(h=>h.playerIds.length===0));
+await db.exec("reset role; set role authenticated; set app.actor='00000000-0000-0000-0000-000000000001'");
+const self=await q("select public.league_player_account_v1('view') x");assert.equal(self.profile.cups,2);assert.equal(self.profile.specialHonors[0].kind,'cup-final');assert.ok(!('playerIds' in self.profile.specialHonors[0]));
+assert.deepEqual(await q("select public.league_player_account_v1('other') x"),{unchanged:true});
+await db.exec("set app.actor='00000000-0000-0000-0000-000000000003'");
+assert.equal((await q("select public.league_player_account_v1('view') x")).linked,false);
+await db.exec("reset role; update league_private.snapshot set state=jsonb_set(state,'{publishPlayers}','true'); update league_seasons.special_final_v1 set status='approved',home_score=0,away_score=1,winner_team_id='B' where season_id='1405-3'");
+awards=await get();assert.equal(awards.length,3);assert.deepEqual(awards.filter(h=>h.teamId==='B').map(h=>h.playerIds),[['b','d'],['b','d']]);
+await db.exec("update league_seasons.season_roster set team_id='A' where season_id='1405-3' and player_id='b'; update league_seasons.special_final_v1 set away_score=2 where season_id='1405-3'");
+assert.deepEqual((await get()).find(h=>h.id==='1405-3:cup-final').playerIds,['b','d']);
+await db.exec("update league_seasons.special_final_v1 set home_score=3,winner_team_id='A' where season_id='1405-3'");
+assert.deepEqual((await get()).find(h=>h.id==='1405-3:cup-final').playerIds,['a']);
+await db.exec("update league_seasons.special_final_v1 set status='cancelled' where season_id='1405-3'");
+assert.equal((await get()).length,2);
+await db.exec(migration);assert.equal((await get()).length,2);
+await db.close();console.log('PASS special trophies: approved only, shootout, frozen roster, correction, cancellation, idempotency, privacy, own account, other ops preserved');

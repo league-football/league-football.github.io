@@ -195,7 +195,7 @@ function exCareerView(p){
 }
 function exHonorsView(){
  const teams=league.teams.filter(t=>exKnown(t.cups)&&/^\d+$/.test(englishDigits(String(t.cups))));
- return '<div class="stats-honor-heading"><span aria-hidden="true">🏆</span><div><h3>تالار افتخارات لیگ</h3><p>جام‌های ثبت‌شده تیم‌ها</p></div></div><div class="stats-record-grid">'+(teams.length?teams.map(t=>'<div class="stats-record stats-honor">'+teamCrest(t.name)+'<b>تیم '+esc(t.name)+'</b><strong>'+exN(t.cups)+'</strong><small>جام ثبت‌شده</small></div>').join(''):'<p class="muted">در انتظار ثبت جام‌ها</p>')+'</div><p class="muted">صدرنشینی یا برتری آماری به‌تنهایی به معنای کسب جام نیست.</p>'+officialRecordCards();
+ return '<div class="stats-honor-heading"><span aria-hidden="true">🏆</span><div><h3>تالار افتخارات لیگ</h3><p>جام‌های ثبت‌شده تیم‌ها</p></div></div><div class="stats-record-grid">'+(teams.length?teams.map(t=>'<div class="stats-record stats-honor">'+teamCrest(t.name)+'<b>تیم '+esc(t.name)+'</b><strong>'+exN(t.cups)+'</strong><small>جام ثبت‌شده</small></div>').join(''):'<p class="muted">در انتظار ثبت جام‌ها</p>')+'</div>'+specialTrophyCards(window.LeagueSeasonBridge.trophyRows(seasonBridge.projection?.core))+'<p class="muted">صدرنشینی یا برتری آماری به‌تنهایی به معنای کسب جام نیست.</p>'+officialRecordCards();
 }
 const favoriteKey='league-favorite-team-v1';
 function exFavoriteRead(){try{const saved=window.LeagueExperience?.publicSettings();const v=saved?saved.favorite:window.LeagueExperience?.hasAccount()?'':localStorage.getItem(favoriteKey)||'';return league.teams.some(t=>t.name===v)?v:''}catch{return ''}}

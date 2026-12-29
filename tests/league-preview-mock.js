@@ -60,10 +60,12 @@
   const contractPhase=new URLSearchParams(location.search).get('demoContractWindow');if(['before','after'].includes(contractPhase))write('contract-window-preview',contractPhase);
   const demoTeamExtension=new URLSearchParams(location.search).get('demoTeamExtension');if(['open','closed'].includes(demoTeamExtension))write('contract-team-extension-preview',demoTeamExtension);const contractSetup=()=>{const phase=read('contract-window-preview',null),extension=read('contract-team-extension-preview',null);return phase?{cutoff_at:'2026-12-27T20:30:00Z',market_open:phase==='after',processed:phase==='after',...(extension?{team_extensions:[{team:'۸/۴',cutoff_at:'2026-12-28T20:30:00Z',open:extension==='open',processed:extension==='closed'},{team:'۸/۱',cutoff_at:'2026-12-28T04:30:00Z',open:extension==='open',processed:extension==='closed'}]}:{})}:null};
   const market=()=>({admin:isAdmin(),captain_team:isCaptain(),listings:contractSetup()?.market_open?[{player_id:players[1].id,seller:players[1].team,price:players[1].price,valid:true}]:[],managed_listings:new URLSearchParams(location.search).get('demoForcedSale')==='1'&&role()!=='public'?[{player_id:players[1].id,seller:players[1].team,price:players[1].price,valid:true,can_remove:role()==='manager'}]:[],requests:[],events:[],unread:0,published:true,release_clauses:new URLSearchParams(location.search).get('demoClauseIsolation')==='1'?[{player_id:players[3].id,seller:players[3].team,price:3,eligible:true},{player_id:players[4].id,seller:players[4].team,price:4,eligible:true}]:[],initial_setup:contractSetup()});
-  const account=()=>({admin:isAdmin(),linked:!isAdmin(),captain_team:isCaptain(),profile:profile(),fixtures,contracts:[],requests:[],teams});
+  const demoTrophies=new URLSearchParams(location.search).get('demoSpecialTrophies')==='1';
+  const trophyRows=()=>demoTrophies?[{id:'demo:cup-final',kind:'cup-final',teamId:teams[0],teamName:teams[0],date:'2026-12-28',playerIds:players.filter(p=>p.team===teams[0]).map(p=>p.id)},{id:'demo:supercup',kind:'supercup',teamId:teams[1],teamName:teams[1],date:'2026-12-28',playerIds:players.filter(p=>p.team===teams[1]).map(p=>p.id)}]:[];
+  const account=()=>{const p=profile(),specialHonors=trophyRows().filter(h=>h.playerIds.includes(p.id));return {admin:isAdmin(),linked:!isAdmin(),captain_team:isCaptain(),profile:{...p,cups:p.cups+specialHonors.length,specialHonors},fixtures,contracts:[],requests:[],teams};};
   // Preview-only season core. Local synthetic records; never production-ready.
   const coreRecords=()=>read('core-records',{});
-  const coreCurrent=()=>{const l=getState().league;return {id:l.meta.seasonId,title:l.meta.seasonTitle,status:read('experience-status',l.meta.seasonStatus||'unknown'),current:true,revision:normalized?1:null,server_now:new Date().toISOString(),updated_at:'2026-12-01T00:00:00Z',notice_key:'static:season-start-1405',teams:l.teams.map(t=>({id:t.id||t.name,name:t.name})),honors:[]}};
+  const coreCurrent=()=>{const l=getState().league;return {id:l.meta.seasonId,title:l.meta.seasonTitle,status:read('experience-status',l.meta.seasonStatus||'unknown'),current:true,revision:normalized?1:null,server_now:new Date().toISOString(),updated_at:'2026-12-01T00:00:00Z',notice_key:'static:season-start-1405',teams:l.teams.map(t=>({id:t.id||t.name,name:t.name})),honors:[],specialHonors:trophyRows()}};
   const corePublic=(x)=>x&&['draft','ready'].includes(x.status)?null:x?{id:x.id,title:x.title,status:x.status,current:false,revision:x.revision,server_now:new Date().toISOString(),updated_at:null,teams:x.teams.map(t=>({id:t.id,name:t.name,initialBudget:t.initialBudget,initialPoints:t.initialPoints})),honors:[]}:null;
   const coreTeamValid=(items,ready=false)=>{
     if(!Array.isArray(items)||items.length>64||ready&&items.length<2)return false;
@@ -199,4 +201,5 @@
     const a=document.createElement('a');a.textContent='تغییر حساب آزمایشی';a.href='/preview-launch.html';a.target='_top';a.style.color='#fff';banner.append(a);document.body.prepend(banner);
   });
 })();
+
 

@@ -9,10 +9,14 @@ function legacyGoals(snapshot){
  return teams.map(t=>{const c=counts.get(t.name),known=active&&c&&c.n>0;return {...t,goalsFor:known?c.gf:null,goalsAgainst:known?c.ga:null,goalDifference:known?c.gf-c.ga:null,goalDifferenceScope:known?'recorded':'unknown'};});
 }
 
+const trophyLabel=kind=>kind==='cup-final'?'قهرمانی جام حذفی':kind==='supercup'?'قهرمانی سوپرکاپ':'';
+function trophyRows(core){const seen=new Set();return arr(core?.specialHonors).filter(h=>h&&typeof h.id==='string'&&trophyLabel(h.kind)&&typeof h.teamId==='string'&&typeof h.teamName==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(h.date)&&!seen.has(h.id)&&seen.add(h.id));}
+function titleCount(raw,count){const v=String(raw??'').trim().replace(/[۰-۹]/g,c=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(c))).replace(/[٠-٩]/g,c=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(c)));if(!/^\d+$/.test(v)||!Number.isSafeInteger(Number(v)))return count||raw;return Number(v)+count;}
+function withHonors(subject,core,isTeam){const honors=trophyRows(core).filter(h=>isTeam?h.teamId===subject.id:arr(h.playerIds).includes(subject.id));return {...subject,legacyCups:subject.cups,specialHonors:honors,cups:titleCount(subject.cups,honors.length)};}
 function convert(core,fixtures,standings,legacy,stats=null){
  if(!core||core.current!==true||!Number.isSafeInteger(core.revision)||!Array.isArray(core.teams)||!Array.isArray(fixtures)||!Array.isArray(standings)||String(legacy?.meta?.seasonId||'1405')!==core.id)return null;
  const ids=new Map(core.teams.map(t=>[t.id,t.name])),byId=new Map(standings.map(t=>[t.teamId,t]));if(ids.size!==core.teams.length||byId.size!==ids.size||[...ids.keys()].some(id=>!byId.has(id)))return null;
- const teams=core.teams.map(t=>{const old=arr(legacy.teams).find(x=>x.id===t.id||x.name===t.name)||{},r=byId.get(t.id);if(!Number.isSafeInteger(r.points)||!Number.isSafeInteger(r.rank))throw Error('Standings unavailable');return {...old,id:t.id,name:t.name,points:r.points,rank:r.rank,...goalFields(r),seasonId:core.id}});
+ const teams=core.teams.map(t=>{const old=arr(legacy.teams).find(x=>x.id===t.id||x.name===t.name)||{},r=byId.get(t.id);if(!Number.isSafeInteger(r.points)||!Number.isSafeInteger(r.rank))throw Error('Standings unavailable');return withHonors({...old,id:t.id,name:t.name,points:r.points,rank:r.rank,...goalFields(r),seasonId:core.id},core,true)});
  const statRows=new Map(arr(stats?.fixtures).map(f=>[f.id,f]));const statPlayers=new Map(arr(stats?.players).map(p=>[p.id,p.name]));
  const verifiedScorers=m=>{if(m.status!=='approved'||m.official!==true)return [];const rec=statRows.get(m.id);if(!rec||rec.revision!==m.revision||rec.official!==true)return [];const prefix=m.id+':goal:';return arr(rec.events).flatMap(e=>{if(e.type!=='goal'||e.ownGoal===true||typeof e.id!=='string'||!e.id.startsWith(prefix)||!statPlayers.has(e.playerId))return [];const i=Number(e.id.slice(prefix.length))-1;const g=m.publicDetails?.goals?.[i];return Number.isSafeInteger(i)&&i>=0&&['home','away'].includes(g?.team)&&g.ownGoal!==true?[{playerId:e.playerId,name:statPlayers.get(e.playerId),side:g.team}]:[]});};
  const matches=fixtures.filter(m=>m.seasonId===core.id&&ids.has(m.home)&&ids.has(m.away)).map(m=>({id:m.id,seasonId:m.seasonId,home:ids.get(m.home),away:ids.get(m.away),homeTeamId:m.home,awayTeamId:m.away,date:m.date,slot:String(m.slot),type:m.competition==='league'?'لیگ':'جام حذفی',competition:m.competition,status:m.official===true&&m.status==='approved'?'played':m.status,official:m.official===true,homeScore:m.official===true?m.homeScore:null,awayScore:m.official===true?m.awayScore:null,liveHomeScore:m.status==='in_progress'?m.liveHomeScore:null,liveAwayScore:m.status==='in_progress'?m.liveAwayScore:null,revision:m.revision,homePenalties:m.penalties?.home,awayPenalties:m.penalties?.away,cupTie:m.cupTieId,cupLeg:m.cupLeg,scorers:verifiedScorers(m)}));
@@ -54,5 +58,5 @@ async function read(client,legacy){
   return projection?{mode:'normalized',projection}:{mode:'unavailable',core:c.data};
  }catch{return {mode:'unavailable'}}
 }
-return Object.freeze({convert,changesOfficial,read,legacyGoals});
+return Object.freeze({convert,changesOfficial,read,legacyGoals,withHonors,trophyRows,trophyLabel,titleCount});
 });
