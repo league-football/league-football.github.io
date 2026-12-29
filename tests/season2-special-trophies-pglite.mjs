@@ -15,6 +15,7 @@ insert into league_private.snapshot values(1,'{"publishPlayers":true,"league":{"
 create table league_player_v1.bindings(uid uuid,player_id text);
 insert into league_player_v1.bindings values('00000000-0000-0000-0000-000000000001','b'),('00000000-0000-0000-0000-000000000002','c');
 create function league_player_v1.active_uid() returns uuid language sql as $$select nullif(current_setting('app.actor',true),'')::uuid$$;
+create function league_seasons.core_manager() returns boolean language sql as $$select league_player_v1.active_uid() is not null and current_setting('app.manager',true)='yes'$$;
 create function league_player_v1.run(op text,args jsonb) returns jsonb language sql as $$select case when op='view' then jsonb_build_object('linked',exists(select 1 from league_player_v1.bindings where uid=league_player_v1.active_uid()),'profile',jsonb_build_object('cups','۱')) else '{"unchanged":true}'::jsonb end$$;
 create function league_seasons.core_view(id_arg text,private_arg boolean) returns jsonb language sql as $$select jsonb_build_object('current',coalesce(id_arg,'1405-2')='1405-2','id',coalesce(id_arg,'1405-2'))$$;
 grant execute on function league_seasons.core_view(text,boolean) to anon,authenticated;
@@ -38,6 +39,8 @@ await assert.rejects(q("select public.league_player_account_v1('view') x"));
 await db.exec("reset role; update league_private.snapshot set state=jsonb_set(state,'{publishPlayers}','false'); set role anon");
 assert.ok((await get()).every(h=>h.playerIds.length===0));
 await db.exec("reset role; set role authenticated; set app.actor='00000000-0000-0000-0000-000000000001'");
+assert.ok((await get()).every(h=>h.playerIds.length===0));
+await db.exec("set app.manager='yes'");assert.equal((await get()).find(h=>h.kind==='cup-final').playerIds.length,2);await db.exec("set app.manager='no'");
 const self=await q("select public.league_player_account_v1('view') x");assert.equal(self.profile.cups,2);assert.equal(self.profile.specialHonors[0].kind,'cup-final');assert.ok(!('playerIds' in self.profile.specialHonors[0]));
 assert.deepEqual(await q("select public.league_player_account_v1('other') x"),{unchanged:true});
 await db.exec("set app.actor='00000000-0000-0000-0000-000000000003'");

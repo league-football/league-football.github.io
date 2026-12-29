@@ -12,8 +12,8 @@ assert.ok(await p.locator('#teamDetailContent').innerText().then(s=>s.includes('
 assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+3));
 await p.goto(origin+'/'+qs+'#team/'+encodeURIComponent('۸/۲'));await p.locator('[data-special-honor="demo:supercup"]').waitFor();
 assert.equal(await p.locator('[data-special-honor="demo:cup-final"]').count(),0);
-await p.goto(origin+'/'+qs+'#profile/demo-p1');await p.locator('[data-special-honor="demo:cup-final"]').waitFor();assert.equal(await p.locator('[data-special-honor="demo:supercup"]').count(),0);assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+3));
-await p.goto(origin+'/'+qs+'#profile/demo-p7');await p.getByText('بازیکن نمونه 7',{exact:true}).first().waitFor();assert.equal(await p.locator('[data-special-honor]').count(),0);
+await p.goto(origin+'/'+qs+'#profile/demo-p1');await p.locator('#profileContent [data-special-honor="demo:cup-final"]').waitFor();assert.equal(await p.locator('#profileContent [data-special-honor="demo:supercup"]').count(),0);assert.equal(await p.locator('#profileContent [data-special-honor]').count(),1);assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+3));
+await p.goto(origin+'/'+qs+'#profile/demo-p7');await p.locator('#profileContent').getByRole('heading',{name:'بازیکن نمونه 7',exact:true}).waitFor();assert.equal(await p.locator('#profileContent [data-special-honor]').count(),0);
 await p.goto(origin+'/account/?demoRole=player&demoTeams=4&demoNormalized=1&demoSpecialTrophies=1');await p.locator('[data-special-honor="demo:cup-final"]').waitFor({state:'attached'});assert.equal(await p.locator('[data-special-honor="demo:supercup"]').count(),0);
 assert.deepEqual(errors,[]);assert.deepEqual(outbound,[]);await context.close();console.log('PASS special trophy team, player and private panel at width',width);
 }})().catch(e=>{console.error(e);process.exitCode=1}).finally(async()=>{if(browser)await browser.close();server.kill()});

@@ -52,9 +52,9 @@ REVOKE ALL ON FUNCTION league_seasons.special_trophy_rows_v1() FROM PUBLIC,anon,
 CREATE OR REPLACE FUNCTION league_seasons.public_special_trophies_v1()
 RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'pg_catalog' AS $$
  SELECT coalesce(jsonb_agg(jsonb_build_object('id',h.id,'kind',h.kind,'teamId',h.team_id,'teamName',h.team_name,'date',h.match_date,'playerIds',
-  (SELECT coalesce(jsonb_agg(DISTINCT p->>'id' ORDER BY p->>'id'),'[]') FROM league_private.snapshot s
+  CASE WHEN league_seasons.core_manager() THEN h.player_ids ELSE (SELECT coalesce(jsonb_agg(DISTINCT p->>'id' ORDER BY p->>'id'),'[]') FROM league_private.snapshot s
    CROSS JOIN LATERAL jsonb_array_elements(coalesce(s.state#>'{league,players}','[]')) p
-   WHERE s.id=1 AND s.state->'publishPlayers'='true'::jsonb AND p->>'status'='فعال' AND h.player_ids ? (p->>'id'))) ORDER BY h.match_date,h.id),'[]')
+   WHERE s.id=1 AND s.state->'publishPlayers'='true'::jsonb AND p->>'status'='فعال' AND h.player_ids ? (p->>'id')) END) ORDER BY h.match_date,h.id),'[]')
  FROM league_seasons.special_trophy_rows_v1() h
 $$;
 REVOKE ALL ON FUNCTION league_seasons.public_special_trophies_v1() FROM PUBLIC,anon,authenticated;
