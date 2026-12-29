@@ -158,6 +158,7 @@ function init(pages){
  // Close mobile menu with Escape or outside click. Existing navigation keeps its original handlers.
  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&more.classList.contains("open")){more.classList.remove("open");q("#moreBtn").setAttribute("aria-expanded","false");q("#moreBtn").focus()}});
  document.addEventListener("click",e=>{if(!e.target.closest("#moreMenu,#moreBtn")&&more.classList.contains("open")){more.classList.remove("open");q("#moreBtn").setAttribute("aria-expanded","false")}});
+ window.addEventListener('league-call-news-rendered',refreshNewsMetric);
  observeStatus();decorate(document);
 }
 function prepare(key,id){
@@ -215,9 +216,13 @@ function afterRoute(key,id){
 function refresh(){
  if(typeof state==="undefined"||!state||!league)return;initial=false;delete document.documentElement.dataset.lnLoading;const loading=q("#lnInitialLoading");if(loading)loading.hidden=true;
  const rows=fixtures(),played=rows.filter(validPlayed),planned=rows.filter(m=>m.status==="scheduled");
- Object.assign(values,{teams:safeCount(league.meta?.activeTeamsCount),players:safeCount(league.meta?.currentPlayersCount),played:played.length,results:rows.filter(m=>validPlayed(m)||m.status==="cancelled").length,scheduled:rows.filter(m=>!validPlayed(m)&&m.status!=="cancelled").length,goals:played.reduce((n,m)=>n+Number(m.homeScore)+Number(m.awayScore),0),loans:Array.isArray(league.loans)?league.loans.filter(l=>!transferLoanArchived(l,todayISO())).length:null,listings:marketAvailable?marketSaleEntries().length:null,news:Array.isArray(state.news)?state.news.length:null});
+ Object.assign(values,{teams:safeCount(league.meta?.activeTeamsCount),players:safeCount(league.meta?.currentPlayersCount),played:played.length,results:rows.filter(m=>validPlayed(m)||m.status==="cancelled").length,scheduled:rows.filter(m=>!validPlayed(m)&&m.status!=="cancelled").length,goals:played.reduce((n,m)=>n+Number(m.homeScore)+Number(m.awayScore),0),loans:Array.isArray(league.loans)?league.loans.filter(l=>!transferLoanArchived(l,todayISO())).length:null,listings:marketAvailable?marketSaleEntries().length:null,news:newsCount()});
  updateMetrics();stamp();updateNotices();decorate(q(".page.active")||document);
 }
+// Count the same rendered articles as the news page, including approved
+// static announcements and the asynchronously received call feed.
+function newsCount(){if(!q('#newsList')||!q('#callsNews'))return null;return all('#newsList > article[data-news-key],#callsNews > article[data-news-key]').filter(a=>!a.hidden).length}
+function refreshNewsMetric(){if(typeof state==='undefined'||!state)return;values.news=newsCount();updateMetrics()}
 function updateMetrics(){
  for(const n of all("[data-ln-count],[data-ln-metric]")){const k=n.dataset.lnCount||n.dataset.lnMetric,v=values[k];const label=v==null?(n.hasAttribute("data-ln-metric")?"در دسترس نیست":""):fa(v)+(n.hasAttribute("data-ln-count")?" مورد":"");if(n.textContent!==label)n.textContent=label}
 }

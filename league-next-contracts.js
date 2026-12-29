@@ -42,7 +42,21 @@ const c52Label=a=>a==null?'بدون بند فسخ':toFaDigits(String(a))+' می�
 function c52Amount(value){const raw=englishDigits(value).trim();if(!raw)return null;if(!/^([1-9]|1[0-9]|20)$/.test(raw))throw Error('بند فسخ فقط یکی از اعداد صحیح ۱ تا ۲۰ میلیون است.');return raw}
 function c52Input(value){return '<label>بند فسخ (میلیون تومان مجازی)<select name="release_clause"><option value="" '+(value==null?'selected':'')+'>بدون بند فسخ</option>'+Array.from({length:20},(_,i)=>i+1).map(n=>'<option value="'+n+'" '+(value!=null&&Number(value)===n?'selected':'')+'>'+toFaDigits(n)+' میلیون</option>').join('')+'</select><small class="muted">فقط مبلغ صحیح از ۱ تا ۲۰ میلیون</small></label>'}
 function c52Consent(){return '<label><input type="checkbox" name="player" required> رضایت داوطلبانه بازیکن تأیید شده است.</label><label><input type="checkbox" name="captain" required> موافقت کاپیتان ثبت شده است.</label>'}
-function c47SetupNotice(){const w=c47?.initial_setup;if(!w||typeof w.market_open!=='boolean')return '';const dates={'۸/۱':'دوشنبه ۷ دی، ساعت ۸ صبح','۸/۴':'دوشنبه ۷ دی، ساعت ۲۳:۵۹'};const extensions=Array.isArray(w.team_extensions)?w.team_extensions.filter(e=>e&&Object.hasOwn(dates,e.team)&&e.open===true&&(c47.admin===true||c47.captain===e.team)):[];const base='<p class="notice">'+(w.market_open?(extensions.length?'مهلت عمومی تنظیم قرارداد اولیه پایان یافت. قراردادهای معتبر قبلی به قوت خود باقی‌اند.':'مهلت تنظیم قرارداد اولیه پایان یافت. قراردادهای معتبر قبلی به قوت خود باقی‌اند؛ تمدید و قرارداد پس از انتقال تابع قوانین لیگ است.'):'مهلت تنظیم قرارداد اولیه تا یکشنبه ۶ دی، ساعت ۲۳:۵۹ است.')+'</p>';return base}
+function c47SetupNotice(){
+ const live=typeof marketAvailable!=='undefined'&&marketAvailable&&typeof marketData!=='undefined'&&c47?.season===league?.meta?.seasonId?marketData.initial_setup:null;
+ const w=live||c47?.initial_setup;if(!w||typeof w.market_open!=='boolean')return '';
+ function deadline(raw){
+  const d=new Date(raw);if(!raw||!Number.isFinite(d.getTime()))return null;
+  const time=new Intl.DateTimeFormat('fa-IR',{timeZone:'Asia/Tehran',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+  const parts=time.formatToParts(d),midnight=parts.find(p=>p.type==='hour')?.value==='۰۰'&&parts.find(p=>p.type==='minute')?.value==='۰۰';
+  const display=midnight?new Date(d.getTime()-60000):d;
+  return new Intl.DateTimeFormat('fa-IR',{timeZone:'Asia/Tehran',weekday:'long',day:'numeric',month:'long'}).format(display).replace('،','')+'، ساعت '+time.format(display);
+ }
+ const extensions=Array.isArray(w.team_extensions)?w.team_extensions.filter(e=>e&&e.open===true&&(c47.admin===true||c47.captain===e.team)):[];
+ const general=deadline(w.cutoff_at);
+ const base='<p class="notice">'+(w.market_open?(extensions.length?'مهلت عمومی تنظیم قرارداد اولیه پایان یافت. قراردادهای معتبر قبلی به قوت خود باقی‌اند.':'مهلت تنظیم قرارداد اولیه پایان یافت. قراردادهای معتبر قبلی به قوت خود باقی‌اند؛ تمدید و قرارداد پس از انتقال تابع قوانین لیگ است.'):(general?'مهلت تنظیم قرارداد اولیه تا '+esc(general)+' است.':'مهلت تنظیم قرارداد اولیه در دسترس نیست.'))+'</p>';
+ return base+extensions.flatMap(e=>{const end=deadline(e.cutoff_at);return end?['<p class="notice" data-contract-team-extension="'+esc(e.team)+'">مهلت تنظیم قرارداد تیم '+esc(e.team)+' تا '+esc(end)+' تمدید شده است.</p>']:[]}).join('');
+}
 function c47OneStep(p){return c47?.one_step===true&&c47?.can_approve===true&&typeof c47.captain==='string'&&p.team===c47.captain;}
 function c47Card(p,profile=false){
  const h=c47.history.filter(x=>x.player===p.id),c=h.find(x=>x.season===c47.season&&['active','ending'].includes(x.status)),last=c||h[0],o=c47.offers.find(x=>x.player===p.id),allowed=!c47.closed&&(c47.admin||c47.captain===p.team);

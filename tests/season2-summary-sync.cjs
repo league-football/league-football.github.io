@@ -1,0 +1,15 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const src=fs.readFileSync(path.join(__dirname,'../league-next.js'),'utf8'),contracts=fs.readFileSync(path.join(__dirname,'../league-next-contracts.js'),'utf8');
+let rows=Array.from({length:15},()=>({hidden:false})),updated=null;
+const ctx=vm.createContext({q:()=>({}),all:()=>rows,state:{news:Array(12)},values:{},updateMetrics:()=>{updated=ctx.values.news}});
+vm.runInContext(src.slice(src.indexOf('function newsCount(){'),src.indexOf('function updateMetrics(){')),ctx);
+vm.runInContext('refreshNewsMetric()',ctx);assert.equal(updated,15);rows.push({hidden:false});vm.runInContext('refreshNewsMetric()',ctx);assert.equal(updated,16);rows.push({hidden:true});vm.runInContext('refreshNewsMetric()',ctx);assert.equal(updated,16);rows.pop();rows.pop();vm.runInContext('refreshNewsMetric()',ctx);assert.equal(updated,15);
+assert.ok(src.includes("window.addEventListener('league-call-news-rendered',refreshNewsMetric)"));assert.ok(src.includes('news:newsCount()'));
+const setup={market_open:true,cutoff_at:'2026-12-27T20:30:00Z',team_extensions:[{team:'۸/۱',open:true,cutoff_at:'2027-01-15T20:30:00Z'},{team:'۸/۴',open:true,cutoff_at:'2027-01-15T20:30:00Z'}]};
+const c=vm.createContext({c47:{admin:true,season:'1405-2',initial_setup:setup},league:{meta:{seasonId:'1405-2'}},marketAvailable:false,marketData:{},esc:String,Intl,Date});
+vm.runInContext(contracts.slice(contracts.indexOf('function c47SetupNotice(){'),contracts.indexOf('function c47OneStep(')),c);
+const notice=()=>vm.runInContext('c47SetupNotice()',c);let v=notice();assert.ok(v.includes('جمعه ۲۵ دی'));assert.ok(v.includes('۲۳:۵۹'));assert.equal((v.match(/data-contract-team-extension/g)||[]).length,2);
+c.c47.admin=false;c.c47.captain='۸/۴';v=notice();assert.ok(v.includes('تیم ۸/۴'));assert.ok(!v.includes('تیم ۸/۱'));
+c.c47.captain='۸/۲';assert.ok(!notice().includes('data-contract-team-extension'));
+c.c47.captain='۸/۴';c.marketAvailable=true;c.marketData.initial_setup={...setup,team_extensions:[{team:'۸/۴',open:true,cutoff_at:'2027-01-16T04:30:00Z'}]};v=notice();assert.ok(v.includes('شنبه ۲۶ دی'));assert.ok(v.includes('۰۸:۰۰'));
+console.log('PASS news actual 15→16→15, hidden rows excluded; live contract deadlines, admin sees both, captain own only, no public leak, server refresh');
