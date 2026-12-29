@@ -86,6 +86,7 @@ jobs:
       - run: node tests/special-finals-browser.cjs
       - run: node tests/season2-special-final-editor-browser.cjs
       - run: node tests/season2-special-trophies-browser.cjs
+      - run: node tests/season2-captain-grid-browser.cjs
       - run: node tests/special-event-news-browser.cjs
       - run: node tests/season2-unsigned-market-protection-browser.cjs
       - run: node tests/prediction-variable-browser.cjs
