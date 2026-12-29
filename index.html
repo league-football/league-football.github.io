@@ -1323,7 +1323,7 @@ function scheduleMarketNotificationRead(){
  });
 }
 // Returning to a visible, already-rendered notification view also counts as viewing it.
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)scheduleMarketNotificationRead()});
+document.addEventListener?.('visibilitychange',()=>{if(!document.hidden)scheduleMarketNotificationRead()});
 const marketStatusLabels={seller_pending:'در انتظار پاسخ فروشنده',admin_pending:'در انتظار تأیید مدیر',completed:'انتقال انجام شد',rejected:'رد شده',cancelled:'لغو شده',unavailable:'به تیم دیگری منتقل شد'};
 const marketEventLabels={contract_approved_unlisted:'پس از تأیید قرارداد، بازیکن خودکار از لیست فروش خارج شد',auto_listing_restored:'بازیکن بدون قرارداد به صورت خودکار به لیست فروش بازگردانده شد',clause_requested:'درخواست فعال کردن بند فسخ؛ در انتظار تأیید مدیر اول و رضایت بازیکن',clause_completed:'انتقال با بند فسخ نهایی شد',listed:'بازیکن در لیست فروش قرار گرفت',unlisted:'بازیکن از لیست فروش خارج شد',inquired:'استعلام خرید ثبت شد',seller_accepted:'کاپیتان فروشنده موافقت کرد',seller_accepted_no_budget:'فروشنده موافق است؛ بودجه کافی نیست',seller_rejected:'کاپیتان فروشنده مخالفت کرد',buyer_cancelled:'کاپیتان خریدار استعلام را لغو کرد',listing_removed:'استعلام با حذف لیست فروش لغو شد',admin_rejected:'مدیر درخواست را رد کرد',completed:'مدیر انتقال را نهایی کرد',sold_elsewhere:'بازیکن به تیم دیگری منتقل شد'};
 function marketDate(v){const d=new Date(v);return Number.isFinite(d.getTime())?d.toLocaleString('fa-IR',{calendar:'persian',timeZone:'Asia/Tehran',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'}):'—'}
