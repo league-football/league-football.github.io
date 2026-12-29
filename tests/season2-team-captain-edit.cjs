@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
+const src=html.slice(html.indexOf('function updateTeamRecord('),html.indexOf('function showTeamDetail('));
+const bridge=require('../league-season-bridge.js');
+const make=()=>({league:{teams:[{id:'8-1',name:'۸/۱',captain:'Old',points:0,budget:'۲۰ میلیون تومان',cups:1,note:'unchanged'}],captains:[{team:'۸/۱',name:'Old',note:'unchanged'}],weeklyFixtures:[]}});
+const values={points:'7',budget:'20',cups:'1',captain:'New',note:'unchanged'};
+const ctxt=vm.createContext({seasonBridge:{mode:'normalized'},toFaDigits:v=>String(v).replace(/\d/g,c=>'۰۱۲۳۴۵۶۷۸۹'[+c])});vm.runInContext(src,ctxt);
+let old=make(), next=ctxt.updateTeamRecord(make(),'۸/۱',values);
+assert.equal(next.league.teams[0].points,0);assert.equal(next.league.teams[0].captain,'New');assert.equal(next.league.captains[0].name,'New');assert.equal(next.league.teams[0].budget,old.league.teams[0].budget);assert.equal(next.league.teams[0].cups,1);assert.equal(bridge.changesOfficial(old,next),false);
+assert.match(html,/امتیاز رسمی \(فقط نمایش\)/);assert.equal((html.match(/readonly aria-readonly="true"/g)||[]).length>=2,true);
+ctxt.seasonBridge.mode='legacy';next=ctxt.updateTeamRecord(make(),'۸/۱',values);assert.equal(next.league.teams[0].points,7);
+console.log('PASS manager captain edit leaves stored base points and all official match totals unchanged; legacy edit retained');

@@ -879,8 +879,8 @@ function renderTable(){
 
 function updateTeamRecord(n,name,values){
  const t=n.league.teams.find(x=>x.name===name);if(!t)throw Error('تیم پیدا نشد.');
- const points=Number(values.points),budget=Number(values.budget),rawCups=String(values.cups??'').trim(),cups=rawCups===''?null:Number(rawCups),captain=String(values.captain??'').trim(),note=String(values.note??t.note??'').trim();
- if(String(values.points??'').trim()===''||!Number.isSafeInteger(points)||points<0||points>999999999)throw Error('امتیاز باید عدد صحیح و غیرمنفی باشد.');
+ const officialPoints=seasonBridge.mode==='normalized',points=officialPoints?Number(t.points):Number(values.points),budget=Number(values.budget),rawCups=String(values.cups??'').trim(),cups=rawCups===''?null:Number(rawCups),captain=String(values.captain??'').trim(),note=String(values.note??t.note??'').trim();
+ if((!officialPoints&&String(values.points??'').trim()==='')||!Number.isSafeInteger(points)||points<0||points>999999999)throw Error('امتیاز باید عدد صحیح و غیرمنفی باشد.');
  if(String(values.budget??'').trim()===''||!Number.isFinite(budget)||budget<0||budget>999999999)throw Error('بودجه معتبر نیست.');
  if(cups!==null&&(!Number.isSafeInteger(cups)||cups<0||cups>99999))throw Error('تعداد جام‌ها باید عدد صحیح و غیرمنفی باشد.');
  if(!captain||captain.length>120||note.length>1000)throw Error('نام کاپیتان یا توضیحات نامعتبر است.');
@@ -898,7 +898,7 @@ function showTeamDetail(id,editing=false){
  const detail=teamDetailsCard(t);
  const roster='<div class="card glass"><div class="section-title"><h3>بازیکنان تیم</h3></div><div class="chips">'+(league.players.filter(p=>p.team===t.name).map(p=>'<button type="button" class="chip soft-btn" data-team-player="'+esc(p.id)+'">'+esc(p.name)+'</button>').join('')||'<span class="muted">بازیکنی برای نمایش ثبت نشده است.</span>')+'</div>'+(canEdit?'<p class="muted" style="margin-top:12px">برای تغییر تیم یا اطلاعات هر بازیکن، پرونده خود او را باز کنید.</p>':'')+'</div>';
  const note=t.note?'<div class="card glass"><div class="section-title"><h3>توضیحات تیم</h3></div><p class="news-text">'+esc(t.note)+'</p></div>':'';
- const form=editing?'<div class="card glass admin-panel"><h3>ویرایش اطلاعات '+esc(t.name)+'</h3><form id="teamProfileForm"><div class="team-edit-grid"><label>امتیاز فعلی (اصلاح دستی)<input name="points" type="number" min="0" max="999999999" step="1" required value="'+esc(t.points)+'"></label><label>بودجه (میلیون تومان)<input name="budget" type="number" min="0" max="999999999" step="0.01" required value="'+esc(budgetNumber(t.budget))+'"></label><label>تعداد جام‌ها<input name="cups" type="number" min="0" max="99999" step="1" placeholder="ثبت نشده" value="'+esc(teamCupValue(t))+'"></label><label>کاپیتان<input name="captain" maxlength="120" required value="'+esc(t.captain)+'"></label></div><label>توضیحات تیم<textarea name="note" maxlength="1000">'+esc(t.note||'')+'</textarea></label><p class="muted">امتیاز با ثبت نتیجه لیگ خودکار تغییر می‌کند؛ فقط برای اصلاح دستی عدد را تغییر دهید. نام تیم شناسه ثابت مسابقات است. توضیحات ممکن است عمومی باشند؛ اطلاعات خصوصی وارد نکنید.</p><div class="form-actions"><button type="submit" class="primary-action">ذخیره پرونده تیم</button></div><div class="status-message" id="teamProfileStatus" role="status" aria-live="polite"></div></form></div>':'';
+ const form=editing?'<div class="card glass admin-panel"><h3>ویرایش اطلاعات '+esc(t.name)+'</h3><form id="teamProfileForm"><div class="team-edit-grid"><label>'+(seasonBridge.mode==='normalized'?'امتیاز رسمی (فقط نمایش)':'امتیاز فعلی (اصلاح دستی)')+'<input name="points" type="number" min="0" max="999999999" step="1" required '+(seasonBridge.mode==='normalized'?'readonly aria-readonly="true"':'')+' value="'+esc(t.points)+'"></label><label>بودجه (میلیون تومان)<input name="budget" type="number" min="0" max="999999999" step="0.01" required value="'+esc(budgetNumber(t.budget))+'"></label><label>تعداد جام‌ها<input name="cups" type="number" min="0" max="99999" step="1" placeholder="ثبت نشده" value="'+esc(teamCupValue(t))+'"></label><label>کاپیتان<input name="captain" maxlength="120" required value="'+esc(t.captain)+'"></label></div><label>توضیحات تیم<textarea name="note" maxlength="1000">'+esc(t.note||'')+'</textarea></label><p class="muted">امتیاز با ثبت نتیجه لیگ خودکار تغییر می‌کند؛ فقط برای اصلاح دستی عدد را تغییر دهید. نام تیم شناسه ثابت مسابقات است. توضیحات ممکن است عمومی باشند؛ اطلاعات خصوصی وارد نکنید.</p><div class="form-actions"><button type="submit" class="primary-action">ذخیره پرونده تیم</button></div><div class="status-message" id="teamProfileStatus" role="status" aria-live="polite"></div></form></div>':'';
  host.innerHTML=header+(editing?form:detail+note)+roster+teamPositionPanel(t);
  bindProLinks(host);host.querySelectorAll('[data-team-player]').forEach(b=>b.onclick=()=>navigate('profile/'+b.dataset.teamPlayer));
  if(canEdit)$('#teamProfileEdit').onclick=()=>navigate(teamDetailRoute(t.name)+(editing?'':'/edit'));
@@ -1151,6 +1151,7 @@ function attachNav(){$$('[data-page]').forEach(b=>b.onclick=()=>navigate(b.datas
 
 const emptyMarket=()=>({admin:false,captain_team:null,listings:[],managed_listings:[],requests:[],events:[],unread:0,published:false});
 let marketData=emptyMarket(),marketAvailable=false,marketTab='list',marketRefreshing=false,marketMessage='';
+let marketReadScheduled=false,marketReadAttemptKey=null;
 function marketCanRemove(pid){return (marketData.managed_listings||[]).find(x=>x.player_id===pid)?.can_remove!==false}
 function marketRemovalControl(pid,label){return marketCanRemove(pid)?marketButton('unlist',pid,null,label):'<span class="market-sale-tag">خروج بازیکن بدون قرارداد فقط با اجازه مدیر اول</span>'}
 function marketCaptain(){return passwordSetup?null:marketData.captain_team}
@@ -1304,8 +1305,25 @@ function marketBind(root){
  root.querySelectorAll('[data-market-profile]').forEach(b=>b.onclick=()=>navigate('profile/'+b.dataset.marketProfile));
 }
 function renderMarketNav(){
- document.querySelectorAll('.market-unread').forEach(b=>{const count=Math.max(0,Number(marketData?.unread)||0);b.hidden=count===0;b.textContent=toFaDigits(Math.min(99,count))+(count>99?'+':'')});window.LeagueNext?.marketRefresh();renderTransferSaleList();
+ const count=Math.max(0,Number(marketData?.unread)||0);if(count===0)marketReadAttemptKey=null;
+ document.querySelectorAll('.market-unread').forEach(b=>{b.hidden=count===0;b.textContent=toFaDigits(Math.min(99,count))+(count>99?'+':'');b.title='اعلان‌های خوانده‌نشده مرکز معاملات';b.setAttribute('aria-label',toFaDigits(count)+' اعلان خوانده‌نشده')});window.LeagueNext?.marketRefresh();renderTransferSaleList();
 }
+// Acknowledge only after the actual notification log has been rendered and is visible.
+// This is the existing account-scoped read action, never a listing/transfer action.
+function marketNotificationTab(){return marketTab==='events'||(marketTab==='log'&&marketAdmin())}
+function scheduleMarketNotificationRead(){
+ if(marketReadScheduled||!marketNotificationTab()||!marketAvailable||!(Number(marketData.unread)>0)||!marketData.events?.length)return;
+ marketReadScheduled=true;
+ requestAnimationFrame(()=>{
+  marketReadScheduled=false;
+  if(preview||busy||passwordSetup||authWorking||document.hidden||!marketNotificationTab()||location.hash.split('/')[0]!=='#market'||!$('#marketPage.active')||!marketAvailable||!(marketCaptain()||marketAdmin())||!session?.user?.id||!(Number(marketData.unread)>0)||!marketData.events?.length)return;
+  const key=JSON.stringify([session.user.id,marketData.unread,marketData.events]);
+  if(marketReadAttemptKey===key)return;
+  marketReadAttemptKey=key;void marketDo('read',null,null,null);
+ });
+}
+// Returning to a visible, already-rendered notification view also counts as viewing it.
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)scheduleMarketNotificationRead()});
 const marketStatusLabels={seller_pending:'در انتظار پاسخ فروشنده',admin_pending:'در انتظار تأیید مدیر',completed:'انتقال انجام شد',rejected:'رد شده',cancelled:'لغو شده',unavailable:'به تیم دیگری منتقل شد'};
 const marketEventLabels={contract_approved_unlisted:'پس از تأیید قرارداد، بازیکن خودکار از لیست فروش خارج شد',auto_listing_restored:'بازیکن بدون قرارداد به صورت خودکار به لیست فروش بازگردانده شد',clause_requested:'درخواست فعال کردن بند فسخ؛ در انتظار تأیید مدیر اول و رضایت بازیکن',clause_completed:'انتقال با بند فسخ نهایی شد',listed:'بازیکن در لیست فروش قرار گرفت',unlisted:'بازیکن از لیست فروش خارج شد',inquired:'استعلام خرید ثبت شد',seller_accepted:'کاپیتان فروشنده موافقت کرد',seller_accepted_no_budget:'فروشنده موافق است؛ بودجه کافی نیست',seller_rejected:'کاپیتان فروشنده مخالفت کرد',buyer_cancelled:'کاپیتان خریدار استعلام را لغو کرد',listing_removed:'استعلام با حذف لیست فروش لغو شد',admin_rejected:'مدیر درخواست را رد کرد',completed:'مدیر انتقال را نهایی کرد',sold_elsewhere:'بازیکن به تیم دیگری منتقل شد'};
 function marketDate(v){const d=new Date(v);return Number.isFinite(d.getTime())?d.toLocaleString('fa-IR',{calendar:'persian',timeZone:'Asia/Tehran',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'}):'—'}
@@ -1332,7 +1350,7 @@ function renderMarketPage(){
  if(ct||adm)items.push(['events','اعلان‌ها']);
  if(!items.some(x=>x[0]===marketTab))marketTab='list';
  tabs.innerHTML=items.map(([id,label])=>'<button type="button" class="'+(marketTab===id?'selected':'')+'" data-market-tab="'+id+'">'+label+(id==='inbox'?' · '+toFaDigits(marketData.requests.filter(r=>r.seller===ct&&r.status==='seller_pending').length):id==='admin'?' · '+toFaDigits(marketData.requests.filter(r=>r.status==='admin_pending').length):id==='events'&&marketData.unread?' · '+toFaDigits(marketData.unread):'')+'</button>').join('');
- tabs.querySelectorAll('[data-market-tab]').forEach(b=>b.onclick=()=>{marketTab=b.dataset.marketTab;renderMarketPage()});
+ tabs.querySelectorAll('[data-market-tab]').forEach(b=>b.onclick=()=>{if(!marketNotificationTab()&&['events','log'].includes(b.dataset.marketTab))marketReadAttemptKey=null;marketTab=b.dataset.marketTab;renderMarketPage()});
  if(marketTab==='list'){
   const entries=marketSaleEntries();
   root.innerHTML=entries.length?'<div class="market-list-grid">'+entries.map(p=>'<article class="market-request"><button class="league-table-link" type="button" data-market-profile="'+esc(p.id)+'">'+esc(p.name)+'</button><p class="muted">تیم '+esc(p.team)+'</p>'+marketPlayerControl(p)+(marketClause(p)?'<button type="button" class="soft-btn" data-market-contract="'+esc(p.id)+'">مشاهده قرارداد ←</button>':'')+'</article>').join('')+'</div>':'<div class="empty">بازیکنی در بازار فروش آنلاین ثبت نشده است.</div>';
@@ -1351,7 +1369,7 @@ function renderMarketPage(){
   const log=marketData.events||[];
   root.innerHTML='<div class="market-action-row"><span class="muted">آخرین ۲۰۰ فعالیت · زمان ایران</span>'+marketButton('read',null,null,'علامت‌گذاری اعلان‌ها به‌عنوان خوانده‌شده')+'</div>'+(log.length?log.map(e=>'<article class="market-log"><strong>'+esc(marketEventLabels[e.event]||e.event)+'</strong><p>'+esc(e.actor_role==='system'?'سامانه لیگ':e.actor_role==='admin'?'مدیر لیگ':e.actor_team?'کاپیتان '+e.actor_team:'کاپیتان')+' · '+esc(marketName(e.player_id))+(e.buyer?' · خریدار '+esc(e.buyer):'')+(e.seller?' · فروشنده '+esc(e.seller):'')+'</p><small>'+esc(marketDate(e.created_at))+'</small></article>').join(''):'<div class="empty">هنوز اعلانی وجود ندارد.</div>');
  }
- marketBind(root);renderMarketNav();
+ marketBind(root);renderMarketNav();if(marketNotificationTab())scheduleMarketNotificationRead();
 }
 async function marketDo(action,pid,rid,button){
  if(busy||passwordSetup)return;
@@ -1642,7 +1660,7 @@ function organizeAdminEditor(){
  activateAdminSection(adminSection);
 }
 
-function renderEditor(){const ed=$('#adminEditor');ed.hidden=false;ed.innerHTML=`<section id="quickReportEditor"></section><section id="weeklyMatchEditor"></section><section id="weeklyAwardsEditor"></section><details><summary>جدول لیگ، بودجه‌ها و جام‌ها</summary><form id="teamsForm">${league.teams.map((t,i)=>`<div class="editor-item"><h4>${esc(t.name)}</h4><label>امتیاز<input name="points${i}" type="number" min="0" step="1" required value="${t.points}"></label><label>بودجه (میلیون تومان)<input name="budget${i}" type="number" min="0" step="0.01" required value="${budgetNumber(t.budget)}"></label><label>🏆 تعداد جام‌ها<input name="cups${i}" type="number" min="0" step="1" max="99999" placeholder="ثبت نشده" value="${esc(teamCupValue(t))}"></label><label>کاپیتان<input name="captain${i}" value="${esc(t.captain)}" required></label></div>`).join('')}<button class="primary-action">ذخیره جدول</button></form></details><div class="form-actions"><button class="soft-btn" data-page-link="players" id="goPlayers">ویرایش پرونده بازیکنان</button><button class="soft-btn" id="backup">دریافت پشتیبان کامل JSON</button></div>${collections.map(([path,label,fs],i)=>`<details><summary>${label}</summary><div id="col${i}"></div><button class="soft-btn" data-add="${i}">افزودن مورد</button><button class="primary-action" data-save="${i}">ذخیره این بخش</button></details>`).join('')}<details><summary>انتشار اطلاعات شخصی و راه‌های ارتباطی</summary><p class="muted">فقط پس از رضایت بازیکنان، صاحبان شماره‌ها و مسئولان گروه‌ها، نمایش عمومی را فعال کنید.</p><label><input id="pubPlayers" type="checkbox" ${state.publishPlayers?'checked':''}> نمایش عمومی پرونده‌ها و نام‌ها</label><label><input id="pubContacts" type="checkbox" ${state.publishContacts?'checked':''}> نمایش عمومی شماره‌ها و لینک‌های دعوت</label><button class="primary-action" id="publishSave">ذخیره تنظیمات انتشار</button></details>`;
+function renderEditor(){const ed=$('#adminEditor');ed.hidden=false;ed.innerHTML=`<section id="quickReportEditor"></section><section id="weeklyMatchEditor"></section><section id="weeklyAwardsEditor"></section><details><summary>جدول لیگ، بودجه‌ها و جام‌ها</summary><form id="teamsForm">${league.teams.map((t,i)=>`<div class="editor-item"><h4>${esc(t.name)}</h4><label>${seasonBridge.mode==='normalized'?'امتیاز رسمی (فقط نمایش)':'امتیاز'}<input name="points${i}" type="number" min="0" step="1" required ${seasonBridge.mode==='normalized'?'readonly aria-readonly="true"':''} value="${t.points}"></label><label>بودجه (میلیون تومان)<input name="budget${i}" type="number" min="0" step="0.01" required value="${budgetNumber(t.budget)}"></label><label>🏆 تعداد جام‌ها<input name="cups${i}" type="number" min="0" step="1" max="99999" placeholder="ثبت نشده" value="${esc(teamCupValue(t))}"></label><label>کاپیتان<input name="captain${i}" value="${esc(t.captain)}" required></label></div>`).join('')}<button class="primary-action">ذخیره جدول</button></form></details><div class="form-actions"><button class="soft-btn" data-page-link="players" id="goPlayers">ویرایش پرونده بازیکنان</button><button class="soft-btn" id="backup">دریافت پشتیبان کامل JSON</button></div>${collections.map(([path,label,fs],i)=>`<details><summary>${label}</summary><div id="col${i}"></div><button class="soft-btn" data-add="${i}">افزودن مورد</button><button class="primary-action" data-save="${i}">ذخیره این بخش</button></details>`).join('')}<details><summary>انتشار اطلاعات شخصی و راه‌های ارتباطی</summary><p class="muted">فقط پس از رضایت بازیکنان، صاحبان شماره‌ها و مسئولان گروه‌ها، نمایش عمومی را فعال کنید.</p><label><input id="pubPlayers" type="checkbox" ${state.publishPlayers?'checked':''}> نمایش عمومی پرونده‌ها و نام‌ها</label><label><input id="pubContacts" type="checkbox" ${state.publishContacts?'checked':''}> نمایش عمومی شماره‌ها و لینک‌های دعوت</label><button class="primary-action" id="publishSave">ذخیره تنظیمات انتشار</button></details>`;
  const finish=async n=>{try{await save(n);renderAdmin();message(preview?'در مرورگر ذخیره شد.':'در سرور ذخیره شد.');return true}catch(err){message(err.message);return false}};
  renderQuickReportEditor(finish);
  renderWeeklyMatchEditor(finish);

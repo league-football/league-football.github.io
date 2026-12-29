@@ -1,0 +1,23 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const src=fs.readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8');
+const extract=(a,b)=>src.slice(src.indexOf(a),src.indexOf(b,src.indexOf(a)));
+let frames=[],rpcCalls=[],saleRefresh=0,metricRefresh=0,events={},calls=0,fail=false;
+const badges=[{},{}].map(b=>({...b,setAttribute(k,v){this[k]=v}}));
+const doc={hidden:false,querySelectorAll:s=>(assert.equal(s,'.market-unread'),badges),addEventListener:(k,fn)=>events[k]=fn};
+const ctx=vm.createContext({document:doc,window:{LeagueNext:{marketRefresh(){metricRefresh++}}},location:{hash:'#market'},$:(s)=>s==='#marketPage.active'?{}:{textContent:''},requestAnimationFrame:fn=>frames.push(fn),toFaDigits:v=>String(v).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]),renderTransferSaleList:()=>saleRefresh++,marketReadScheduled:false,marketReadAttemptKey:null,preview:false,busy:false,passwordSetup:false,authWorking:false,marketTab:'events',marketAvailable:true,marketData:{unread:1,events:[{id:'one',created_at:'2026-12-29T00:00:00Z'}],listings:[{player_id:'actual-sale'}],requests:[]},session:{user:{id:'cap1'}},marketCaptain:()=>true,marketAdmin:()=>false,league:{players:[]},marketSetupBlocked:()=>false,connectionGuard:()=>{},connectionWrite:async(scope,name,args)=>{rpcCalls.push([scope,name,args]);if(fail)throw Error('offline');return {...ctx.marketData,unread:0}},fetchState:async()=>{},renderAll:()=>{},renderMarketPage:()=>{},renderConnection:()=>{},alert:()=>{},marketMessage:''});
+vm.runInContext(extract('function renderMarketNav(){','const marketStatusLabels='),ctx);vm.runInContext(extract('async function marketDo(','async function pollMarket'),ctx);
+const render=()=>vm.runInContext('renderMarketNav();scheduleMarketNotificationRead()',ctx);
+const flush=async()=>{while(frames.length){frames.shift()();await new Promise(r=>setImmediate(r));}};
+(async()=>{
+ctx.location.hash='#transfers/history';render();await flush();assert.equal(rpcCalls.length,0);assert.equal(badges[0].hidden,false);assert.equal(badges[0].textContent,'۱');
+ctx.location.hash='#market';ctx.marketTab='list';render();await flush();assert.equal(rpcCalls.length,0);
+ctx.marketTab='events';ctx.document.hidden=true;render();await flush();assert.equal(rpcCalls.length,0);
+ctx.document.hidden=false;events.visibilitychange();await flush();assert.equal(rpcCalls.length,1);assert.equal(rpcCalls[0][0],'market');assert.equal(rpcCalls[0][1],'league_market_action');assert.equal(rpcCalls[0][2].action,'read');assert.equal(rpcCalls[0][2].player_id_arg,null);assert.equal(rpcCalls[0][2].request_id_arg,null);assert.equal(rpcCalls[0][2].confirm_player,false);assert.equal(badges.every(b=>b.hidden),true);assert.equal(ctx.marketData.listings[0].player_id,'actual-sale');assert.ok(saleRefresh&&metricRefresh);
+render();await flush();assert.equal(rpcCalls.length,1);
+ctx.marketData={...ctx.marketData,unread:1,events:[{id:'new'}]};render();await flush();assert.equal(rpcCalls.length,2);assert.equal(badges.every(b=>b.hidden),true);
+ctx.marketData={...ctx.marketData,unread:1,events:[{id:'failure'}]};fail=true;render();await flush();render();await flush();assert.equal(rpcCalls.length,3);assert.equal(badges.every(b=>!b.hidden),true);
+ctx.marketData={...ctx.marketData,events:[{id:'different'}]};ctx.session=null;render();await flush();assert.equal(rpcCalls.length,3);
+ctx.session={user:{id:'cap1'}};ctx.preview=true;render();await flush();assert.equal(rpcCalls.length,3);
+ctx.preview=false;ctx.marketTab='log';fail=false;render();await flush();assert.equal(rpcCalls.length,3);ctx.marketAdmin=()=>true;render();await flush();assert.equal(rpcCalls.length,4);assert.ok(src.includes("if(marketNotificationTab())scheduleMarketNotificationRead()"));
+console.log('PASS history/browse/hidden untouched; authenticated live notifications issue only scoped read; server acknowledgement clears both badges; sale retained; new event recognized; failed write not hidden/replayed; anonymous/preview no write');
+})().catch(e=>{console.error(e);process.exit(1)});
