@@ -28,7 +28,7 @@ function c47RefreshDay(){
 function c47Reset(){c47epoch++;c47=null;c47msg=''}
 function c47Compact(p){
  const history=c47.history.filter(x=>x.player===p.id),c=history.find(x=>x.season===c47.season&&['active','ending'].includes(x.status)),o=c47.offers.find(x=>x.player===p.id),last=c||history[0];
- const label=c?c47DisplayStatus(c):o?'در انتظار تأیید':last?c47DisplayStatus(last):'ثبت نشده';
+ const label=c?c47DisplayStatus(c):o?'در انتظار تأیید':last?'قرارداد قبلی: '+c47DisplayStatus(last)+(last.season!==c47.season?' (فصل گذشته)':''):'ثبت نشده';
  const summary=c?'قرارداد با '+c.team+' · '+(c.duration==='season'?'تا پایان فصل':c.end?'تا '+c47DateRange(c).end:c47dur(c.duration)):o?'پیشنهاد قرارداد · '+c47dur(o.duration):'قرارداد فعال ثبت نشده';
  return '<div class="market-player-wrap ln-contract-wrap"><button type="button" class="player-card ln-contract-open" data-c47-profile="'+esc(p.id)+'"><div class="player-top"><div class="avatar" aria-hidden="true">'+esc(String(p.name||'').charAt(0))+'</div><div><h4>'+esc(p.name)+'</h4><div class="muted">تیم '+esc(p.team)+'</div></div></div><div class="price">'+esc(summary)+'</div><div class="meta">'+esc(label)+' · مشاهده قرارداد ←</div></button>'+marketClauseControl(p)+'</div>';
 }

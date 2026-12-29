@@ -1,0 +1,16 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const source=fs.readFileSync('league-next-contracts.js','utf8'),html=fs.readFileSync('index.html','utf8');
+const before=source.slice(0,source.indexOf('function c47RefreshDay')),compact=source.slice(source.indexOf('function c47Compact'),source.indexOf('function c47PendingLinks'));
+const context=vm.createContext({toFaDigits:s=>String(s).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]),esc:s=>String(s),marketClauseControl:()=>'',displayStoredDate:s=>s});
+vm.runInContext(before+compact+'\nfunction card(history,offers){c47={history,offers,season:"current",today:"2026-12-29"};return c47Compact({id:"p",name:"نمونه",team:"۸/۱"});}',context);
+const prev={season:'old',player:'p',status:'season_end',duration:'season',team:'۸/۱'},active={...prev,season:'current',status:'active'};
+let old=context.card([prev],[]);assert.match(old,/قرارداد فعال ثبت نشده/);assert.match(old,/قرارداد قبلی: پایان فصل \(فصل گذشته\)/);
+let current=context.card([active,prev],[]);assert.match(current,/قرارداد با ۸\/۱ · تا پایان فصل/);assert.match(current,/فعال · مشاهده قرارداد/);assert.doesNotMatch(current,/قرارداد قبلی/);
+let pending=context.card([prev],[{player:'p',duration:'21'}]);assert.match(pending,/پیشنهاد قرارداد · ۳ هفته/);assert.match(pending,/در انتظار تأیید/);assert.doesNotMatch(pending,/فصل گذشته/);
+let expired=context.card([{...prev,season:'current',status:'expired'}],[]);assert.match(expired,/قرارداد قبلی: منقضی‌شده/);assert.doesNotMatch(expired,/فصل گذشته/);
+let empty=context.card([],[]);assert.match(empty,/قرارداد فعال ثبت نشده/);assert.match(empty,/ثبت نشده · مشاهده قرارداد/);
+const digitLine=html.match(/const toFaDigits = [^;]+;/)[0],displayLine=html.match(/const display=[^;]+;/)[0];
+assert.ok(html.includes('جام: ${toFaDigits(display(p.cups))}'));
+const d=vm.runInNewContext(digitLine+displayLine+'[toFaDigits(display(2)),toFaDigits(display(0)),toFaDigits(display(null))]',{esc:String});
+assert.equal(d.join('|'),'۲|۰|در انتظار اعلام رسمی');
+console.log('PASS current, pending, expired, old and missing contract labels; trophy digits without altering data');
