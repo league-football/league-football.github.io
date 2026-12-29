@@ -1,0 +1,14 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const src=fs.readFileSync(path.join(__dirname,'../league-pro.js'),'utf8');
+const ctx=vm.createContext({league:{meta:{championTarget:100}},esc:String,toFaDigits:String});
+vm.runInContext(src.slice(0,src.indexOf('function validPlayed')),ctx);
+const render=(p,target)=>{ctx.league.meta.championTarget=target;return ctx.championshipCard({name:'۸/۱',rank:2,points:p})};
+const val=html=>Number(html.match(/aria-valuenow="([^"]+)"/)[1]);
+assert.equal(val(render(7,100)),7);
+assert.equal(val(render(1,3)),33.33);
+assert.equal(val(render(100,100)),100);
+assert.equal(val(render(111,100)),100);
+assert.equal(val(render(-7,100)),0);
+assert.match(render(7,100),/width:7%/);
+assert.match(render(7,100),/93 امتیاز تا قهرمانی/);
+console.log('PASS championship progress: exact 7%, sensible fractional targets, clamps and score unchanged');
