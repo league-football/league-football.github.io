@@ -34,6 +34,7 @@ jobs:
           node tests/season2-contract-team-extension-pglite.mjs
           node tests/special-finals-pglite.mjs
           node tests/season2-special-final-editor-pglite.mjs
+          node tests/season2-special-trophies-pglite.mjs
           node tests/season2-single-manager-approval-pglite.mjs
           node tests/season2-unsigned-market-protection-pglite.mjs
           CONTRACT_LATE=1 node tests/season2-contract-policy-pglite.mjs
@@ -84,6 +85,7 @@ jobs:
       - run: node tests/season2-sdk-local-browser.cjs
       - run: node tests/special-finals-browser.cjs
       - run: node tests/season2-special-final-editor-browser.cjs
+      - run: node tests/season2-special-trophies-browser.cjs
       - run: node tests/special-event-news-browser.cjs
       - run: node tests/season2-unsigned-market-protection-browser.cjs
       - run: node tests/prediction-variable-browser.cjs
@@ -105,3 +107,4 @@ jobs:
           name: TFK-dashboard-laptop-preview
           path: qa-preview/league-preview-laptop.zip
           retention-days: 7
+
