@@ -19,6 +19,40 @@ function convert(core,fixtures,standings,legacy,stats=null){
  return {id:core.id,title:core.title,status:core.status,teams,matches,core,standings};
 }
 function changesOfficial(before,after){const a=before?.league,b=after?.league;if(!a||!b)return true;const points=x=>arr(x.teams).map(t=>[String(t.id||t.name),Number(t.points)]).sort((a,b)=>a[0].localeCompare(b[0]));return JSON.stringify(arr(a.weeklyFixtures))!==JSON.stringify(arr(b.weeklyFixtures))||JSON.stringify(points(a))!==JSON.stringify(points(b))}
-async function read(client,legacy){if(!client||!legacy)return {mode:'legacy'};try{const c=await client.rpc('league_season_core_view',{id_arg:null});if(c.error||!c.data)return {mode:String(legacy.meta?.seasonId||'1405')==='1405'?'legacy':'unavailable'};if(c.data.revision==null)return {mode:'legacy',core:c.data};if(String(legacy.meta?.seasonId||'1405')!==c.data.id)return {mode:'unavailable'};const [m,s]=await Promise.all([client.rpc('league_match_v2_list',{sid:c.data.id}),client.rpc('league_match_v2_standings',{sid:c.data.id})]);if(m.error||s.error)return {mode:'unavailable',core:c.data};let stats=null;if(Array.isArray(m.data)&&m.data.some(v=>v.status==='approved')){try{const st=await client.rpc('league_stats_read',{season_arg:c.data.id});if(!st.error&&st.data?.available===true)stats=st.data}catch{}}const projection=convert(c.data,m.data,s.data,legacy,stats);return projection?{mode:'normalized',projection}:{mode:'unavailable',core:c.data}}catch{return {mode:'unavailable'}}}
+async function read(client,legacy){
+ if(!client||!legacy)return {mode:'legacy'};
+ const sid=String(legacy.meta?.seasonId||'1405');
+ // For an already active normalized season, all four read-only RPCs have the
+ // same known season ID. Run them together; never project until the live
+ // current-season core validates that ID. A changed pointer fails closed.
+ const parallel=legacy.meta?.seasonStatus==='active'&&sid!=='1405';
+ const statsRead=id=>Promise.resolve().then(()=>client.rpc('league_stats_read',{season_arg:id})).catch(()=>null);
+ const matchReads=id=>Promise.all([client.rpc('league_match_v2_list',{sid:id}),client.rpc('league_match_v2_standings',{sid:id})]);
+ try{
+  const cRead=client.rpc('league_season_core_view',{id_arg:null});
+  const pending=parallel?matchReads(sid):null;
+  if(pending)pending.catch(()=>{});
+  const pendingStats=parallel?statsRead(sid):null;
+  const c=await cRead;
+  if(c.error||!c.data)return {mode:sid==='1405'?'legacy':'unavailable'};
+  if(c.data.revision==null)return {mode:'legacy',core:c.data};
+  if(sid!==c.data.id)return {mode:'unavailable'};
+  const [m,s]=await (pending||matchReads(c.data.id));
+  if(m.error||s.error)return {mode:'unavailable',core:c.data};
+  let stats=null;
+  if(Array.isArray(m.data)&&m.data.some(v=>v.status==='approved')){
+   let st=await (pendingStats||statsRead(c.data.id));
+   if(!st?.error&&st?.data?.available===true){
+    // If a real match was approved while the parallel reads were running,
+    // retry the stats once; convert still requires exact event revisions.
+    const revisions=new Map(arr(st.data.fixtures).map(f=>[f.id,f.revision]));
+    if(parallel&&m.data.some(v=>v.status==='approved'&&revisions.has(v.id)&&revisions.get(v.id)!==v.revision))st=await statsRead(c.data.id);
+    if(!st?.error&&st?.data?.available===true)stats=st.data;
+   }
+  }
+  const projection=convert(c.data,m.data,s.data,legacy,stats);
+  return projection?{mode:'normalized',projection}:{mode:'unavailable',core:c.data};
+ }catch{return {mode:'unavailable'}}
+}
 return Object.freeze({convert,changesOfficial,read,legacyGoals});
 });
