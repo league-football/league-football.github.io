@@ -37,6 +37,8 @@ jobs:
           node tests/season2-special-trophies-pglite.mjs
           node tests/season2-single-manager-approval-pglite.mjs
           node tests/season2-unsigned-market-protection-pglite.mjs
+          node tests/season2-current-rules-pglite.mjs
+          node tests/monthly-budget-reset-pglite.mjs
           CONTRACT_LATE=1 node tests/season2-contract-policy-pglite.mjs
   native-concurrency:
     runs-on: ubuntu-latest
@@ -92,6 +94,7 @@ jobs:
       - run: node tests/prediction-variable-browser.cjs
       - run: node tests/season2-match-slot-minutes-browser.cjs
       - run: node tests/season2-market-clause-separation-browser.cjs
+      - run: node tests/season2-current-rules-browser.cjs
       - run: |
           set -e
           for f in tests/season2-variable-teams.cjs tests/season2-preview-browser.cjs tests/season2-lab-browser.cjs tests/season2-role-ui-browser.cjs tests/season2-core-manager-integrated.mjs tests/season2-account-browser.cjs tests/season2-account-normalized-browser.cjs tests/season2-normalized-ops-preview-browser.cjs tests/season2-statistics-browser.cjs tests/season2-assistant-current-browser.cjs tests/season2-experience-browser.cjs tests/season2-cup-browser.cjs tests/sitewide-news-pins.cjs tests/team-formation-news-browser.cjs tests/news-theme-browser.cjs tests/team-correction-browser.cjs tests/referee-renewal-browser.cjs tests/goal-difference.cjs tests/pregame-referee-display.cjs tests/season2-draw-referee-browser.cjs tests/season2-manager-result-browser.cjs tests/season2-match-detail-localization-browser.cjs tests/season2-dashboard-points-budget-browser.cjs tests/season2-team-formation-corrected-browser.cjs tests/goal-difference-browser.cjs tests/season2-closure-browser.cjs tests/calls-browser.cjs tests/season2-contract-cutover-browser.cjs tests/season2-contract-team-extension-browser.cjs; do node "$f"; done
@@ -108,4 +111,5 @@ jobs:
           name: TFK-dashboard-laptop-preview
           path: qa-preview/league-preview-laptop.zip
           retention-days: 7
+
 
