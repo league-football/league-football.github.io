@@ -9,6 +9,7 @@
   const mode=new URLSearchParams(location.search).get('demoRole');
   if(['player','captain','referee','manager','manager2','public'].includes(mode))write('role',mode);
   const role=()=>read('role','player');
+  const demoRecovery=new URLSearchParams(location.search).get('demoPasswordRecovery')==='1';
   const teams=Array.from({length:teamCount},(_,i)=>'۸/'+('۰۱۲۳۴۵۶۷۸۹'[i+1]));
   const players=Array.from({length:teamCount*3},(_,i)=>({id:'demo-p'+(i+1),name:'بازیکن نمونه '+(i+1),team:teams[Math.floor(i/3)],position:['مهاجم','مدافع','دروازه‌بان'][i%3],number:i+1,foot:'راست',price:2+i%4,goals:9-i,cups:0,contract:'دائمی',note:'داده کاملاً ساختگی'}));
   const squad=teams.map((name,i)=>({name,points:Math.max(0,18-i*3),budget:(8+i*2)+' میلیون تومان',captain:players[i*3].name,cups:0,note:'تیم نمونه'}));
@@ -124,6 +125,7 @@
       case 'league_player_enroll_admin':{
         if(!isAdmin())return err('manager required');
         const rows=read('enrollment',[{id:'demo-p4',name:'بازیکن نمونه ۴',team:teams[1],login_name:'demo-p4',status:'ready'},{id:'demo-p5',name:'بازیکن نمونه ۵',team:teams[1],login_name:'demo-p5',status:'pending_verification',account_kind:'existing'}]);
+        if(demoRecovery&&!rows.some(x=>x.id==='demo-p1'))rows.push({id:'demo-p1',name:'بازیکن نمونه ۱',team:teams[0],login_name:'demo-p1',status:'linked'});
         const issuer=role()==='manager';
         if(op==='list')return ok({players:rows.map(x=>({...x,can_finalize:!issuer&&x.status==='pending_verification'})),can_issue:issuer,reviewer_configured:true});
         const row=rows.find(x=>x.id===args.player_id);
@@ -191,11 +193,23 @@
     }
   }
   const promise=v=>{const p=Promise.resolve(v);p.abortSignal=()=>p;return p};
-  const sdk={createClient:()=>({auth:{getUser:async()=>({data:{user:user()}}),getSession:async()=>({data:{session:session()}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}),signInWithPassword:async()=>({data:{session:session()},error:null}),signOut:async()=>{write('role','public');return {error:null}},resetPasswordForEmail:async()=>err('غیرفعال در پیش‌نمایش'),updateUser:async()=>err('غیرفعال در پیش‌نمایش')},rpc:(n,p)=>promise(dispatch(n,p)),storage:{from:()=>({createSignedUrl:async()=>err('preview only')})}})};
+  const sdk={createClient:(url,key,options)=>options?.auth?.storageKey==='tfk-recovery-temporary'?(()=>{
+    let recovered=null;
+    return {auth:{verifyOtp:async args=>{
+      if(!demoRecovery||args?.type!=='recovery'||args.token_hash!=='a'.repeat(56)||!read('recoveryIssued',false))return err('invalid or used synthetic token');
+      write('recoveryIssued',false);recovered={id:'demo-recovery-player',email:'demo-player@league-player.example.com',email_confirmed_at:'2026-12-01',app_metadata:{league_player_alias:true}};return ok({user:recovered,session:{user:recovered,access_token:'synthetic-recovery-session'}})
+    },updateUser:async attrs=>recovered&&typeof attrs.password==='string'?ok({user:recovered}):err('no recovery session'),signOut:async()=>{recovered=null;return {error:null}}}};
+  })():({auth:{getUser:async()=>({data:{user:user()}}),getSession:async()=>({data:{session:session()}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}),signInWithPassword:async()=>({data:{session:session()},error:null}),signOut:async()=>{write('role','public');return {error:null}},resetPasswordForEmail:async()=>err('غیرفعال در پیش‌نمایش'),updateUser:async()=>err('غیرفعال در پیش‌نمایش')},rpc:(n,p)=>promise(dispatch(n,p)),storage:{from:()=>({createSignedUrl:async()=>err('preview only')})}})};
   window.supabase=sdk;
   // Refuse outbound network access even if a future runtime path calls fetch.
   const realFetch=window.fetch.bind(window);
-  window.fetch=(resource,opts)=>{const u=new URL(resource instanceof Request?resource.url:resource,location.href);return u.origin===location.origin&&(!opts?.method||['GET','HEAD'].includes(opts.method.toUpperCase()))?realFetch(resource,opts):Promise.reject(Error('Isolated preview: network blocked'))};
+  window.fetch=(resource,opts)=>{const u=new URL(resource instanceof Request?resource.url:resource,location.href);
+    if(demoRecovery&&u.origin==='https://preview-backend.invalid'&&u.pathname==='/functions/v1/player-password-recovery'&&opts?.method==='POST'){
+      let d;try{d=JSON.parse(opts.body)}catch{}
+      if(role()!=='manager'||d?.player_id!=='demo-p1'||d.consent!==true)return Promise.resolve(new Response(JSON.stringify({error:'synthetic authorization required'}),{status:403}));
+      write('recoveryIssued',true);return Promise.resolve(new Response(JSON.stringify({ok:true,code:'a'.repeat(56),player_name:'بازیکن نمونه ۱'}),{status:200,headers:{'Content-Type':'application/json'}}));
+    }
+    return u.origin===location.origin&&(!opts?.method||['GET','HEAD'].includes(opts.method.toUpperCase()))?realFetch(resource,opts):Promise.reject(Error('Isolated preview: network blocked'))};
   document.addEventListener('DOMContentLoaded',()=>{
     const banner=document.createElement('div');banner.id='isolated-preview-banner';banner.dir='rtl';banner.style.cssText='padding:8px 12px;background:#24466b;color:#fff;text-align:center;font:13px/1.5 Tahoma,Arial,sans-serif;position:relative;z-index:10000';banner.textContent='پیش‌نمایش خصوصی · داده ساختگی · ';
     const a=document.createElement('a');a.textContent='تغییر حساب آزمایشی';a.href='/preview-launch.html';a.target='_top';a.style.color='#fff';banner.append(a);document.body.prepend(banner);

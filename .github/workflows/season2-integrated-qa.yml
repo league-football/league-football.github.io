@@ -39,6 +39,7 @@ jobs:
           node tests/season2-unsigned-market-protection-pglite.mjs
           node tests/season2-current-rules-pglite.mjs
           node tests/monthly-budget-reset-pglite.mjs
+          node tests/season2-password-recovery-pglite.mjs
           CONTRACT_LATE=1 node tests/season2-contract-policy-pglite.mjs
   native-concurrency:
     runs-on: ubuntu-latest
@@ -95,6 +96,7 @@ jobs:
       - run: node tests/season2-match-slot-minutes-browser.cjs
       - run: node tests/season2-market-clause-separation-browser.cjs
       - run: node tests/season2-current-rules-browser.cjs
+      - run: node tests/season2-password-recovery-browser.cjs
       - run: |
           set -e
           for f in tests/season2-variable-teams.cjs tests/season2-preview-browser.cjs tests/season2-lab-browser.cjs tests/season2-role-ui-browser.cjs tests/season2-core-manager-integrated.mjs tests/season2-account-browser.cjs tests/season2-account-normalized-browser.cjs tests/season2-normalized-ops-preview-browser.cjs tests/season2-statistics-browser.cjs tests/season2-assistant-current-browser.cjs tests/season2-experience-browser.cjs tests/season2-cup-browser.cjs tests/sitewide-news-pins.cjs tests/team-formation-news-browser.cjs tests/news-theme-browser.cjs tests/team-correction-browser.cjs tests/referee-renewal-browser.cjs tests/goal-difference.cjs tests/pregame-referee-display.cjs tests/season2-draw-referee-browser.cjs tests/season2-manager-result-browser.cjs tests/season2-match-detail-localization-browser.cjs tests/season2-dashboard-points-budget-browser.cjs tests/season2-team-formation-corrected-browser.cjs tests/goal-difference-browser.cjs tests/season2-closure-browser.cjs tests/calls-browser.cjs tests/season2-contract-cutover-browser.cjs tests/season2-contract-team-extension-browser.cjs; do node "$f"; done
@@ -113,3 +115,53 @@ jobs:
           retention-days: 7
 
 
+  native-password-recovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: synthetic-local-only
+        ports:
+          - 5432:5432
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGDATABASE: postgres
+      PGPASSWORD: synthetic-local-only
+      PGRST_JWT_SECRET: synthetic-local-only-recovery-jwt-secret-at-least-32-characters
+      TFK_RECOVERY_AUTH_TEST: disposable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Launch isolated Auth
+        run: |
+          psql -X -v ON_ERROR_STOP=1 <<'SQL'
+          create schema auth;
+          create schema extensions;
+          create role anon nologin;
+          create role authenticated nologin;
+          create role service_role nologin;
+          create role supabase_auth_admin login password 'synthetic-auth-only';
+          alter schema auth owner to supabase_auth_admin;
+          grant usage,create on schema public,extensions to supabase_auth_admin;
+          grant create on database postgres to supabase_auth_admin;
+          alter role supabase_auth_admin set search_path = auth,public,extensions;
+          SQL
+          docker run --detach --rm --name tfk-recovery-gotrue --network host \
+            -e GOTRUE_API_HOST=127.0.0.1 -e GOTRUE_API_PORT=9999 \
+            -e API_EXTERNAL_URL=http://127.0.0.1:9999 \
+            -e GOTRUE_DB_DRIVER=postgres -e GOTRUE_DB_DATABASE_URL=postgres://supabase_auth_admin:synthetic-auth-only@127.0.0.1:5432/postgres \
+            -e DB_NAMESPACE=auth -e GOTRUE_SITE_URL=http://127.0.0.1:3000 \
+            -e GOTRUE_DISABLE_SIGNUP=true -e GOTRUE_EXTERNAL_EMAIL_ENABLED=true -e GOTRUE_MAILER_AUTOCONFIRM=true \
+            -e GOTRUE_JWT_ADMIN_ROLES=service_role -e GOTRUE_JWT_AUD=authenticated -e GOTRUE_JWT_DEFAULT_GROUP_NAME=authenticated \
+            -e GOTRUE_JWT_EXP=3600 -e GOTRUE_JWT_SECRET="$PGRST_JWT_SECRET" -e GOTRUE_JWT_ISSUER=http://127.0.0.1:9999 \
+            supabase/gotrue:v2.199.0
+      - run: node tests/season2-password-recovery-native.mjs
+      - if: always()
+        run: docker stop tfk-recovery-gotrue || true
