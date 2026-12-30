@@ -1,0 +1,16 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const source=fs.readFileSync(require('node:path').join(__dirname,'..','league-next.js'),'utf8');
+const code=source.slice(source.indexOf('const releaseSeed='),source.indexOf('function releaseLink('));
+const memory=new Map(),storage={getItem:k=>memory.get(k)||null,setItem:(k,v)=>memory.set(k,v)};
+const run=(storage)=>{const c=vm.createContext({localStorage:storage});vm.runInContext(code,c);return c};
+const get=c=>JSON.parse(vm.runInContext('JSON.stringify(siteReleases)',c));
+const good={id:12345,head_sha:'a'.repeat(40),updated_at:'2026-12-29T21:12:27Z',path:'dynamic/pages/pages-build-deployment',head_branch:'main',status:'completed',conclusion:'success'};
+const c=run(storage);c.rows=[good,{...good,id:23,head_sha:'b'.repeat(40),head_branch:'preview'},{...good,id:24,head_sha:'c'.repeat(40),conclusion:'failure'},null];
+vm.runInContext('siteReleases=verifiedSiteReleases(rows,siteReleases);cacheConfirmedSiteReleases(siteReleases)',c);
+assert.equal(get(c)[0].id,12345);assert.equal(get(c).some(x=>x.id===23||x.id===24),false);
+const reload=run(storage);assert.equal(get(reload)[0].id,12345);assert.equal(get(reload).filter(x=>x.sha===good.head_sha).length,1);
+reload.rows=[{...good,id:12346,updated_at:'2026-12-30T00:00:00Z'}];vm.runInContext('siteReleases=verifiedSiteReleases(rows,siteReleases);cacheConfirmedSiteReleases(siteReleases)',reload);assert.equal(get(run(storage))[0].id,12346);
+memory.set('tfk-public-pages-release-history-v1','invalid');assert.ok(get(run(storage)).length>0);
+assert.ok(get(run({getItem(){throw Error('disabled')},setItem(){throw Error('disabled')}})).length>0);
+assert.match(source,/siteReleases=verifiedSiteReleases\(data\.workflow_runs,siteReleases\);cacheConfirmedSiteReleases\(siteReleases\);releaseError=false/);
+console.log('PASS cached verified releases persist across reload, latest replaces prior, failed/preview rejected, malformed or disabled storage falls back');
