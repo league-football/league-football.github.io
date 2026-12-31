@@ -16,3 +16,7 @@
 #leaguePinMessage{font-size:12px;margin:6px 0;color:inherit}
 [data-news-key]{scroll-margin-top:16px}
 .call-news-status{display:inline-block;font-size:12px;font-weight:bold;border:1px solid #6a9cdb66;border-radius:12px;padding:3px 9px;margin:0 0 6px}
+
+/* Explicit palettes: account/assistant/archive do not all define the main dashboard variables. */
+:root[data-theme=light] .league-pinned-global .league-pinned-link{background:#e7eff8;color:#244b77;border-color:#9ab1cc}
+:root[data-theme=dark] .league-pinned-global .league-pinned-link{background:#1a2b43;color:#deebfc;border-color:#5276a3}
