@@ -1,0 +1,21 @@
+name: Sitewide pin route QA
+on:
+  push:
+    branches: ['preview/pin-route-20261231']
+permissions:
+  contents: read
+jobs:
+  pin-route:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright terser@5.44.0
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/build-league-runtime.cjs --check
+      - run: node tests/pin-account-entry-route.cjs
+      - run: node tests/sitewide-pin-theme.cjs
+      - run: node tests/sitewide-news-pins.cjs

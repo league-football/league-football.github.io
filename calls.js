@@ -50,7 +50,7 @@ window.LeagueCalls=(()=>{
  function card(r){
  const a=document.createElement('article'),p=document.createElement('p'),link=document.createElement('a'),c=poster(r)
  a.className='call-card'
- p.textContent=r.body+' — '+sign;if(renewedReferee(r))p.style.whiteSpace='pre-line';link.href=c.toDataURL();link.download='league.png';link.textContent='دریافت پوستر PNG';link.addEventListener('click',()=>{if(c.dataset.posterTheme!==resolvedTheme())paintPoster(c,r);link.href=c.toDataURL()});a.append(c,p,link);if(renewedReferee(r)){const entry=document.createElement('a');entry.href='/account/#referee';entry.textContent='ورود مستقیم به مرکز داوری';entry.style.cssText='display:block;margin:10px 0;font-weight:800';a.append(entry)}return a
+ p.textContent=r.body+' — '+sign;if(renewedReferee(r))p.style.whiteSpace='pre-line';link.href=c.toDataURL();link.download='league.png';link.textContent='دریافت پوستر PNG';link.addEventListener('click',()=>{if(c.dataset.posterTheme!==resolvedTheme())paintPoster(c,r);link.href=c.toDataURL()});a.append(c,p,link);if(renewedReferee(r)){const entry=document.createElement('a');entry.href='/account/?v=pin-theme-4#referee';entry.textContent='ورود مستقیم به مرکز داوری';entry.style.cssText='display:block;margin:10px 0;font-weight:800';a.append(entry)}return a
  }
  async function news(el,api){
  if(!el)return;
